@@ -4,7 +4,8 @@ import type { PublicPageData } from "@/lib/publicPage/types";
 import styles from "../site.module.css";
 import { Section } from "./shared";
 
-/* Galéria. Varianty (CSS): grid (klasik, minimal), tall (šport, vysoké dlaždice), mosaic (wellness, mozaika).
+/* Galéria. Varianty (CSS): grid (minimal; klasik ako „bento“ s veľkou prvou fotkou), tall (šport, vysoké dlaždice),
+   mosaic (wellness, mozaika).
    Obrázky sú object-fit: cover a načítavajú sa lenivo. */
 export async function Gallery({ page, spec, band }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt" }) {
   if (page.galleryUrls.length === 0) return null;

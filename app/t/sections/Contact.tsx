@@ -8,10 +8,11 @@ import styles from "../site.module.css";
 import { GlobeIcon, PinIcon, Section } from "./shared";
 
 /* Kontakt: vľavo krátky text + miesto, online a siete, vpravo formulár záujemcu (v náhľade vypnutý) s výberom služby.
-   Kotva je #kontakt — vedie na ňu tlačidlo v lište, v hrdinovi aj pri službách (tie navyše službu vo formulári vyberú). */
-export async function Contact({ page, spec, band, preview }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt"; preview: boolean }) {
+   Kotva je #kontakt — vedie na ňu tlačidlo v lište, v hrdinovi aj pri službách (tie navyše službu vo formulári vyberú).
+   Blok „Sleduj ma“ len keď ho chce recept šablóny (`socials`); inak sú siete v hrdinovi pod tlačidlom a v päte. */
+export async function Contact({ page, spec, band, preview, socials: showSocials }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt"; preview: boolean; socials: boolean }) {
   const t = await getTranslations("publicPage");
-  const socials = SOCIAL_KINDS.filter((k) => page.socials[k]);
+  const socials = showSocials ? SOCIAL_KINDS.filter((k) => page.socials[k]) : [];
   const hasInfo = !!page.location || page.online;
   return (
     <Section id={SECTION_ANCHOR.contact} kind="contact" variant={spec.variant} band={band}>

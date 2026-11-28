@@ -9,8 +9,8 @@
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AppLink as Link } from "@/app/components/AppLink";
-import { normalizeHex } from "@/lib/branding/colors";
-import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, pageAccentTone, paletteSwatchBackground, type PaletteId } from "@/lib/publicPage/palettes";
+import { hexToRgb, normalizeHex, rgbToHex } from "@/lib/branding/colors";
+import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, pageAccentTone, paletteSwatchBackground, parseRgba, type PaletteId } from "@/lib/publicPage/palettes";
 import { TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
 import { saveTemplateAction, type TemplateState } from "./publicPageActions";
 import b from "./branding.module.css";
@@ -43,8 +43,9 @@ function Pane(p: { x: number; y: number; w: number; h: number; r: number; fill: 
   );
 }
 
-/** Schematický náhľad webu šablóny (plávajúca lišta, hrdina, ceny — sklo nad farebnými škvrnami) — čisté SVG, bez obrázkov. */
-function Thumb({ id }: { id: TemplateId }) {
+/** Schematický náhľad webu šablóny (plávajúca lišta, hrdina, ceny — sklo nad farebnými škvrnami) — čisté SVG, bez obrázkov.
+ *  Šablóna s paletou (Klasik) sa kreslí vo farbách práve vybranej palety a vlastnej farby tlačidiel. */
+function Thumb({ id, palette, accent }: { id: TemplateId; palette: PaletteId; accent: string | null }) {
   const common = { viewBox: "0 0 120 84", width: "100%", height: "100%", "aria-hidden": true, focusable: false } as const;
   if (id === "sport") {
     return (
@@ -128,31 +129,79 @@ function Thumb({ id }: { id: TemplateId }) {
       </svg>
     );
   }
+  return <KlasikThumb palette={palette} accent={accent} />;
+}
+
+/** rgba(...) z palety → farba + krytie pre SVG (zlý tvar = priehľadná). */
+function svgRgba(s: string): { color: string; opacity: number } {
+  const c = parseRgba(s);
+  return c ? { color: `rgb(${c.r}, ${c.g}, ${c.b})`, opacity: c.a } : { color: "#000", opacity: 0 };
+}
+
+/** Lineárne zmiešanie dvoch #rrggbb (t = podiel b). */
+function mixHex(a: string, b: string, t: number): string {
+  const x = hexToRgb(a);
+  const y = hexToRgb(b);
+  return rgbToHex({ r: x.r + (y.r - x.r) * t, g: x.g + (y.g - x.g) * t, b: x.b + (y.b - x.b) * t });
+}
+
+/* Klasik 2.0 v miniatúre vo farbách vybranej palety (a vlastnej farby tlačidiel): plávajúca lišta, meno, tlačidlo
+   a krúžky sietí pod ním, fotka v sklenenom ráme so štítkami, cenník so zvýraznenou kartou v strede. */
+function KlasikThumb({ palette, accent }: { palette: PaletteId; accent: string | null }) {
+  const p = PALETTES[palette];
+  const tone = pageAccentTone(p, accent);
+  const dark = p.tone === "dark";
+  const glass = `rgb(${p.glassRgb.split(" ").join(", ")})`;
+  const pane = { fill: glass, op: dark ? 0.72 : 0.66, edge: "#ffffff", edgeOp: dark ? 0.22 : 0.95 };
+  const [b1, b2, b3, , , b6] = tone.blobs.map(svgRgba);
+  const photo = mixHex(p.ink, p.bg, dark ? 0.62 : 0.72);
+  const line = mixHex(p.ink, p.bg, 0.82);
   return (
-    <svg {...common}>
-      <rect width="120" height="84" fill="#e9f0fb" />
-      <Blob id="tka" cx={14} cy={8} r={46} color="#6ebeff" opacity={0.85} />
-      <Blob id="tkb" cx={112} cy={22} r={36} color="#8c87ff" opacity={0.7} />
-      <Blob id="tkc" cx={18} cy={66} r={30} color="#6ee8dc" opacity={0.55} />
-      <Blob id="tkd" cx={108} cy={74} r={30} color="#beaaff" opacity={0.6} />
-      <Pane x={8} y={4} w={104} h={10} r={5} fill="#fff" op={0.7} edge="#fff" edgeOp={1} />
-      <rect x={14} y={7.8} width={20} height={2.6} rx={1.3} fill="#0c1a3a" />
-      <rect x={58} y={8.2} width={8} height={1.8} rx={0.9} fill="#4f628b" />
-      <rect x={70} y={8.2} width={8} height={1.8} rx={0.9} fill="#4f628b" />
-      <rect x={88} y={6} width={20} height={5.4} rx={2.7} fill="#4258f0" />
-      <Pane x={8} y={20} w={20} h={5} r={2.5} fill="#fff" op={0.7} edge="#fff" edgeOp={1} />
-      <rect x={8} y={29} width={50} height={5.8} rx={2} fill="#0c1a3a" />
-      <rect x={8} y={37} width={36} height={5.8} rx={2} fill="#0c1a3a" />
-      <rect x={8} y={46} width={44} height={2.4} rx={1.2} fill="#4f628b" />
-      <rect x={8} y={52} width={20} height={5.8} rx={2.9} fill="#4258f0" />
-      <Pane x={74} y={18} w={38} h={40} r={10} fill="#fff" op={0.6} edge="#fff" edgeOp={1} />
-      <rect x={77} y={21} width={32} height={34} rx={7} fill="#b9c8e6" />
-      <Pane x={8} y={63} w={32} h={16} r={7} fill="#fff" op={0.6} edge="#fff" edgeOp={1} />
-      <Pane x={44} y={63} w={32} h={16} r={7} fill="#fff" op={0.6} edge="#fff" edgeOp={1} />
-      <Pane x={80} y={63} w={32} h={16} r={7} fill="#fff" op={0.6} edge="#fff" edgeOp={1} />
-      <rect x={13} y={67} width={14} height={4} rx={1.5} fill="#4258f0" />
-      <rect x={49} y={67} width={14} height={4} rx={1.5} fill="#4258f0" />
-      <rect x={85} y={67} width={14} height={4} rx={1.5} fill="#4258f0" />
+    <svg viewBox="0 0 120 84" width="100%" height="100%" aria-hidden focusable={false}>
+      <rect width="120" height="84" fill={p.bg} />
+      <Blob id="tka" cx={10} cy={6} r={48} color={b1.color} opacity={b1.opacity} />
+      <Blob id="tkb" cx={114} cy={20} r={40} color={b2.color} opacity={b2.opacity} />
+      <Blob id="tkc" cx={12} cy={70} r={30} color={b3.color} opacity={b3.opacity} />
+      <Blob id="tkd" cx={110} cy={78} r={30} color={b6.color} opacity={b6.opacity} />
+      <Pane x={6} y={4} w={108} h={9} r={4.5} {...pane} />
+      <rect x={11} y={7.3} width={17} height={2.4} rx={1.2} fill={p.ink} />
+      <rect x={52} y={7.7} width={7} height={1.6} rx={0.8} fill={p.ink3} />
+      <rect x={62} y={7.7} width={7} height={1.6} rx={0.8} fill={p.ink3} />
+      <rect x={72} y={7.7} width={7} height={1.6} rx={0.8} fill={p.ink3} />
+      <rect x={92} y={5.6} width={19} height={4.8} rx={2.4} fill={tone.fill} />
+      {/* meno, nadpis, tlačidlá a siete */}
+      <rect x={8} y={20} width={44} height={6.2} rx={2} fill={p.ink} />
+      <rect x={8} y={28.4} width={30} height={6.2} rx={2} fill={p.ink} />
+      <rect x={8} y={37.6} width={40} height={2.2} rx={1.1} fill={p.ink3} />
+      <rect x={8} y={43} width={23} height={5.6} rx={2.8} fill={tone.fill} />
+      <Pane x={33} y={43} w={15} h={5.6} r={2.8} {...pane} />
+      {[0, 1, 2, 3].map((i) => (
+        <circle key={i} cx={10.5 + i * 5.2} cy={53.6} r={1.9} fill={glass} fillOpacity={pane.op} stroke={p.ink3} strokeOpacity={0.55} strokeWidth={0.5} />
+      ))}
+      {/* fotka v ráme so štítkami */}
+      <Pane x={73} y={16} w={38} h={42} r={8.5} {...pane} />
+      <rect x={75.6} y={18.6} width={32.8} height={36.8} rx={6.4} fill={photo} />
+      <circle cx={92} cy={31} r={5.4} fill={mixHex(photo, "#ffffff", 0.35)} />
+      <path d="M81 55.4c0-8 5-11.6 11-11.6s11 3.6 11 11.6Z" fill={mixHex(photo, p.ink, 0.35)} />
+      <Pane x={68} y={21} w={17} h={4.6} r={2.3} {...pane} />
+      <circle cx={70.5} cy={23.3} r={1.3} fill={tone.fill} />
+      <Pane x={70} y={48} w={19} h={4.6} r={2.3} {...pane} />
+      <circle cx={72.5} cy={50.3} r={1.3} fill={tone.fill} />
+      {/* cenník: zvýraznená karta v strede je vyššie, má rám a tlačidlo v akcente */}
+      {[8, 44, 80].map((x, i) => {
+        const featured = i === 1;
+        const y = featured ? 61 : 63;
+        return (
+          <g key={x}>
+            <Pane x={x} y={y} w={32} h={featured ? 20 : 18} r={5} {...pane} edge={featured ? tone.fill : pane.edge} edgeOp={featured ? 1 : pane.edgeOp} />
+            <rect x={x + 4} y={y + 3.4} width={13} height={3.2} rx={1} fill={p.ink} />
+            <rect x={x + 4} y={y + 8.4} width={20} height={1.2} rx={0.6} fill={line} />
+            <rect x={x + 4} y={y + 11} width={16} height={1.2} rx={0.6} fill={line} />
+            <rect x={x + 4} y={y + (featured ? 14.6 : 13.6)} width={24} height={2.6} rx={1.3} fill={featured ? tone.fill : glass} fillOpacity={featured ? 1 : 0.9} />
+            {featured && <rect x={x + 10} y={y - 1.6} width={12} height={3.2} rx={1.6} fill={tone.fill} />}
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -238,7 +287,7 @@ export function TemplatePicker({
                 <label className={tp.label}>
                   <input type="radio" name="template" value={id} checked={picked === id} onChange={() => setPicked(id)} className={tp.radio} />
                   <span className={tp.thumb}>
-                    <Thumb id={id} />
+                    <Thumb id={id} palette={pickedPalette} accent={accent} />
                   </span>
                   <span className={tp.name}>
                     {t(`names.${id}`)}

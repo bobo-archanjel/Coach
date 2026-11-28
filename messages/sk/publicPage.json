@@ -127,7 +127,7 @@
     "servicePrice": "Cena",
     "servicePricePlaceholder": "od 49 € / mesiac",
     "serviceDesc": "Popis",
-    "serviceDescHint": "Každý riadok sa na stránke zobrazí ako bod so ✓.",
+    "serviceDescHint": "Každú výhodu napíš na nový riadok — šablóna Klasik ich ukáže ako zoznam so ✓.",
     "serviceFeatured": "Najobľúbenejšia",
     "serviceFeaturedHint": "Jednu službu môžeš označiť ako „Najobľúbenejšia“ — na stránke sa zvýrazní.",
     "addService": "Pridať službu",
@@ -294,7 +294,7 @@
       "wellness": "Wellness"
     },
     "descriptions": {
-      "klasik": "Čistý, dôveryhodný web s cenníkom v kartách.",
+      "klasik": "Moderný sklenený web vo farbách podľa teba a s výrazným cenníkom.",
       "sport": "Tmavý, drzý gym web s veľkou fotkou a výrazným písmom.",
       "minimal": "Elegantný časopisecký web: serif, vzduch, cenník.",
       "wellness": "Jemný, teplý web so zaoblenými tvarmi a oblúkovou fotkou."
@@ -345,6 +345,14 @@
   },
   "serviceCta": "Mám záujem",
   "serviceCtaLabel": "Mám záujem: {name}",
+  "pricing": {
+    "intro": "Vyber si, čo ti sedí — ozvem sa ti a spolu doladíme detaily.",
+    "featured": "Najobľúbenejšia",
+    "cta": "Chcem toto",
+    "ctaLabel": "Chcem toto: {name}",
+    "help": "Nevieš si vybrať?",
+    "helpLink": "Napíš mi"
+  },
   "contact": {
     "lead": "Vyplň krátky formulár — ozvem sa ti a dohodneme ďalší krok.",
     "where": "Kde ma nájdeš",

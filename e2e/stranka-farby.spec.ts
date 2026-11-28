@@ -6,7 +6,7 @@ import { TEMPLATES, TEMPLATE_IDS, recipeFor } from "../lib/publicPage/templates"
 import { isMissingColumnError, omitKeys, withColumnFallback } from "../lib/columnFallback";
 import skPublic from "../messages/sk/publicPage.json";
 import csPublic from "../messages/cs/publicPage.json";
-import { sessionLogin } from "./helpers/sessionLogin";
+import { cachedSessionLogin } from "./helpers/sessionLogin";
 import { adminClient, colorColumnsExist, seedPublicPage, trainerIdByEmail, type Seeded } from "./helpers/publicPageSeed";
 
 /**
@@ -33,6 +33,9 @@ const VAR_KEYS = ["--bg", "--ink", "--ink-2", "--ink-3", "--glass-rgb", "--glass
 /** Hodnoty premenných sú len hex, rgba(…), „r g b“ alebo číslo — nikdy voľný text. */
 const SAFE_VALUE = /^(#[0-9a-f]{6}|rgba\(\d{1,3}, \d{1,3}, \d{1,3}, (0|1|0?\.\d+)\)|\d{1,3} \d{1,3} \d{1,3}|0?\.\d+|1)$/;
 const blobsOf = (vars: Record<string, string>) => [1, 2, 3, 4, 5, 6].map((i) => vars[`--blob-${i}`]);
+/** Odkaz pri službe, ktorý ju vyberie vo formulári: cenník Klasiku „Chcem toto“, ostatné šablóny „Mám záujem“. */
+const pickLabel = (template: (typeof TEMPLATE_IDS)[number], name: string) =>
+  recipeFor(template).sections.some((s) => s.kind === "services" && s.variant === "pricing") ? `Chcem toto: ${name}` : `Mám záujem: ${name}`;
 
 // ------------------------------------------------------------------ čisté testy
 
@@ -194,7 +197,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     await seeded?.restore();
   });
   test.beforeEach(async ({ page, baseURL }) => {
-    await sessionLogin(page, trainerEmail!, baseURL!);
+    await cachedSessionLogin(page, trainerEmail!, baseURL!);
   });
 
   const cssVar = (page: Page, name: string) => page.getByTestId("public-trainer-page").evaluate((el, n) => getComputedStyle(el).getPropertyValue(n).trim(), name);
@@ -305,13 +308,13 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     expect(w.sw).toBeLessThanOrEqual(w.iw);
   });
 
-  test("Najobľúbenejšia: jedna zaškrtnutá odškrtne ostatné, uloží sa a stránka ju označí; hint ✓ pri popise", async ({ page }) => {
+  test("Najobľúbenejšia: jedna zaškrtnutá odškrtne ostatné, uloží sa a stránka ju označí; hint k bodom popisu", async ({ page }) => {
     test.skip(!cols.featured, NOT_MIGRATED);
     test.slow();
     await resetLook();
     await page.goto("/dashboard/nastavenia?sekcia=stranka");
     const group = page.getByRole("group", { name: "Služby" });
-    await expect(group.getByText("Každý riadok sa na stránke zobrazí ako bod so ✓.").first()).toBeVisible();
+    await expect(group.getByText("Každú výhodu napíš na nový riadok — šablóna Klasik ich ukáže ako zoznam so ✓.").first()).toBeVisible();
     await expect(group.getByText("Jednu službu môžeš označiť ako „Najobľúbenejšia“")).toBeVisible();
     const f = (i: number) => page.getByTestId(`service-featured-${i}`);
     await f(1).check();
@@ -385,7 +388,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
   });
 
   for (const id of TEMPLATE_IDS) {
-    test(`náhľad ${id} (vypnutý formulár): „Mám záujem“ pri službe vyberie službu vo formulári`, async ({ page }) => {
+    test(`náhľad ${id} (vypnutý formulár): odkaz pri službe vyberie službu vo formulári`, async ({ page }) => {
       await page.goto(`${PREVIEW}?sablona=${id}`);
       const root = page.getByTestId("public-trainer-page");
       await expect(root).toHaveAttribute("data-template", id);
@@ -394,14 +397,14 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
       await expect(select.locator("option")).toHaveText(["Ešte neviem — poraď mi", "Online vedenie · od 49 € / mesiac", "Osobný tréning · 35 € / hodina", "Úvodná konzultácia · zadarmo"]);
       await expect(select).toHaveValue("");
       await expect(root.getByTestId("lead-service-picked")).toHaveCount(0);
-      await root.locator("#sluzby").getByRole("link", { name: "Mám záujem: Osobný tréning" }).click();
+      await root.locator("#sluzby").getByRole("link", { name: pickLabel(id, "Osobný tréning") }).click();
       await expect(root.getByTestId("lead-service-picked")).toContainText("Vybraná služba: Osobný tréning · 35 € / hodina");
       await expect(select).toHaveValue("Osobný tréning");
       await expect(select).toBeDisabled();
     });
   }
 
-  test("verejná stránka: „Mám záujem“ vyberie službu, výber sa dá zmeniť; odoslanie uloží službu (desktop)", async ({ page, baseURL }, testInfo) => {
+  test("verejná stránka: „Chcem toto“ vyberie službu, výber sa dá zmeniť; odoslanie uloží službu (desktop)", async ({ page, baseURL }, testInfo) => {
     test.slow();
     // verejná stránka sa kešuje (5 min / do uloženia v nastaveniach) — preto len jedno načítanie za beh, šablóna klasik
     await admin!.from("trainer_public_profiles").update({ published: true, template: "klasik" }).eq("trainer_id", seeded!.trainerId);
@@ -410,7 +413,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     await expect(root).toHaveAttribute("data-template", "klasik");
     const select = root.getByTestId("lead-service");
     await expect(select).toBeEnabled();
-    await root.locator("#sluzby").getByRole("link", { name: "Mám záujem: Osobný tréning" }).click();
+    await root.locator("#sluzby").getByRole("link", { name: pickLabel("klasik", "Osobný tréning") }).click();
     await expect(page).toHaveURL(/#kontakt$/);
     await expect(select).toHaveValue("Osobný tréning");
     await expect(root.getByTestId("lead-service-picked")).toContainText("Osobný tréning");
@@ -422,7 +425,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
 
     // odoslanie len raz za beh (desktop) — limity formulára sú na IP
     if (testInfo.project.name !== "desktop") return;
-    await root.locator("#sluzby").getByRole("link", { name: "Mám záujem: Úvodná konzultácia" }).click();
+    await root.locator("#sluzby").getByRole("link", { name: pickLabel("klasik", "Úvodná konzultácia") }).click();
     await expect(select).toHaveValue("Úvodná konzultácia");
     const email = `qa.farby.form+${Date.now()}@example.com`;
     await root.locator("#lead-name").fill("QA Farby Formulár");

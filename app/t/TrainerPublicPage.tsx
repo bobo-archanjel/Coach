@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { brandStyle } from "@/lib/branding/theme";
 import { pageColorVars, paletteFor } from "@/lib/publicPage/palettes";
-import { recipeFor, visibleSections, type SectionSpec } from "@/lib/publicPage/templates";
+import { recipeFor, visibleSections, type SectionSpec, type TemplateRecipe } from "@/lib/publicPage/templates";
 import type { PublicPageData } from "@/lib/publicPage/types";
 import { TEMPLATE_FONT_CLASS } from "./fonts";
 import { About } from "./sections/About";
@@ -26,10 +26,19 @@ import styles from "./site.module.css";
    Tón je pevný podľa šablóny, takže stránka nepotrebuje cookie → dá sa cachovať (ISR). Rozloženie sa riadi šírkou
    kontajnera (@container), nie okna — rovnako vyzerá na /t/<handle> aj v rámčeku náhľadu v dashboarde. */
 
-function renderSection(spec: SectionSpec, page: PublicPageData, band: "base" | "alt", preview: boolean, all: SectionSpec[]) {
+function renderSection(spec: SectionSpec, page: PublicPageData, band: "base" | "alt", preview: boolean, all: SectionSpec[], recipe: TemplateRecipe) {
   switch (spec.kind) {
     case "hero":
-      return <Hero key="hero" page={page} spec={spec} hasServices={all.some((s) => s.kind === "services")} hasAbout={all.some((s) => s.kind === "about")} />;
+      return (
+        <Hero
+          key="hero"
+          page={page}
+          spec={spec}
+          hasServices={all.some((s) => s.kind === "services")}
+          hasAbout={all.some((s) => s.kind === "about")}
+          socials={recipe.socials === "hero"}
+        />
+      );
     case "about":
       return <About key="about" page={page} spec={spec} band={band} />;
     case "services":
@@ -39,7 +48,7 @@ function renderSection(spec: SectionSpec, page: PublicPageData, band: "base" | "
     case "gallery":
       return <Gallery key="gallery" page={page} spec={spec} band={band} />;
     case "contact":
-      return <Contact key="contact" page={page} spec={spec} band={band} preview={preview} />;
+      return <Contact key="contact" page={page} spec={spec} band={band} preview={preview} socials={recipe.socials === "contact"} />;
   }
 }
 
@@ -76,7 +85,7 @@ export function TrainerPublicPage({ page, preview = false, previewBanner }: { pa
         <Nav page={page} sections={sections} />
         <main>
           {/* pozadia sa striedajú medzi vykreslenými sekciami (hrdina = základ) */}
-          {sections.map((spec, i) => renderSection(spec, page, i % 2 === 0 ? "base" : "alt", preview, sections))}
+          {sections.map((spec, i) => renderSection(spec, page, i % 2 === 0 ? "base" : "alt", preview, sections, recipe))}
         </main>
         <Footer page={page} preview={preview} />
       </div>

@@ -45,6 +45,25 @@
   color: var(--ink-2);
   font-weight: 600;
 }
+/* klasik: vybraná služba ako sklenený štítok s plnou fajkou v akcente (farby z palety — čitateľné aj v tmavej) */
+:global([data-template="klasik"]) .picked {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 16px 10px 10px;
+  border-color: color-mix(in srgb, var(--a) 45%, transparent);
+  background: linear-gradient(var(--a-soft), var(--a-soft)), rgb(var(--glass-rgb) / 0.5);
+  box-shadow: inset 0 1px 0 var(--hi), 0 14px 28px -20px var(--a-glow);
+}
+:global([data-template="klasik"]) .picked svg {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--a);
+  color: var(--a-on);
+}
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

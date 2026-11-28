@@ -37,6 +37,27 @@ export async function sessionLogin(page: Page, email: string, baseURL: string): 
   await page.context().addCookies(jar.map((c) => ({ ...c, url: baseURL })));
 }
 
+/**
+ * Ako sessionLogin, ale prihlási sa len raz za beh (proces workera) pre daný e-mail a adresu — ďalšie testy dostanú
+ * tie isté cookies. Šetrí limit Supabase Auth na overenia (veľa prihlásení za sebou → „Request rate limit reached“).
+ * Session (access token) platí hodinu; middleware ju pri navigácii len overuje (getClaims), neobnovuje.
+ */
+const sessionCache = new Map<string, { name: string; value: string; domain: string; path: string }[]>();
+export async function cachedSessionLogin(page: Page, email: string, baseURL: string): Promise<void> {
+  const key = `${email}|${baseURL}`;
+  const cached = sessionCache.get(key);
+  if (cached) {
+    await page.context().addCookies(cached);
+    return;
+  }
+  await sessionLogin(page, email, baseURL);
+  const cookies = await page.context().cookies(baseURL);
+  sessionCache.set(
+    key,
+    cookies.filter((c) => c.name.startsWith("sb-")).map(({ name, value, domain, path }) => ({ name, value, domain, path })),
+  );
+}
+
 /** Id používateľa podľa e-mailu (service role) — namiesto signInWithPassword, ktoré CAPTCHA odmietne. */
 export async function userIdByEmail(email: string): Promise<string> {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {

@@ -36,20 +36,23 @@ export interface TemplateRecipe {
   /** odkiaľ sú farby: "palette" = paleta stránky + voliteľná vlastná farba tlačidiel (lib/publicPage/palettes.ts),
    *  "brand" = vlastné farby šablóny s akcentom podľa farby značky trénera */
   colors: "palette" | "brand";
+  /** kde sú odkazy na siete (okrem päty): "hero" = ikonky pod hlavným tlačidlom hrdinu, "contact" = blok „Sleduj ma“ v kontakte */
+  socials: "hero" | "contact";
   sections: SectionSpec[];
 }
 
 export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
-  // dôveryhodný profesionálny web: dvojstĺpcový hrdina, cenník v 3 kartách, referencie na tónovanom páse
+  // moderný web trénera v sklenenom štýle: dvojstĺpcový hrdina so sieťami pod tlačidlom, cenník, ktorý predáva
+  // (variant „pricing“: veľká cena, body so ✓, zvýraznená služba), bez referencií (píše ich tréner, nepôsobia dôveryhodne)
   klasik: {
     id: "klasik",
     tone: "light",
     colors: "palette",
+    socials: "hero",
     sections: [
       { kind: "hero", variant: "split" },
       { kind: "about", variant: "split" },
-      { kind: "services", variant: "cards" },
-      { kind: "testimonials", variant: "cards" },
+      { kind: "services", variant: "pricing" },
       { kind: "gallery", variant: "grid" },
       { kind: "contact", variant: "split" },
     ],
@@ -59,6 +62,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     id: "sport",
     tone: "dark",
     colors: "brand",
+    socials: "contact",
     sections: [
       { kind: "hero", variant: "cover" },
       { kind: "about", variant: "split" },
@@ -73,6 +77,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     id: "minimal",
     tone: "light",
     colors: "brand",
+    socials: "contact",
     sections: [
       { kind: "hero", variant: "editorial" },
       { kind: "about", variant: "editorial" },
@@ -87,6 +92,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     id: "wellness",
     tone: "light",
     colors: "brand",
+    socials: "contact",
     sections: [
       { kind: "hero", variant: "arch" },
       { kind: "about", variant: "centered" },

@@ -70,6 +70,10 @@ export interface SeedOptions {
   pageAccent?: string | null;
   /** 0091: poradie (od 0) služby označenej ako „Najobľúbenejšia“ */
   featured?: number;
+  /** popisy služieb podľa poradia (undefined = predvolený popis), napr. viac riadkov = body so ✓ v cenníku Klasiku */
+  serviceDescriptions?: (string | undefined)[];
+  /** odkazy na siete (predvolene Instagram + web) */
+  socials?: Record<string, string>;
 }
 
 export interface Seeded {
@@ -112,7 +116,7 @@ export async function seedPublicPage(admin: SupabaseClient, trainerId: string, o
       location: "Bratislava, Ružinov",
       online: true,
       specializations: ["silový tréning", "chudnutie", "mobilita"],
-      socials: { instagram: "https://instagram.com/qa-trener", web: "https://example.com" },
+      socials: opt.socials ?? { instagram: "https://instagram.com/qa-trener", web: "https://example.com" },
     };
     if (opt.template) profile.template = opt.template;
     if (opt.palette) profile.palette = opt.palette;
@@ -126,7 +130,12 @@ export async function seedPublicPage(admin: SupabaseClient, trainerId: string, o
       { name: "Online vedenie", description: "Plán tréningov a jedálnička, týždenná kontrola a správy počas týždňa.", price_text: "od 49 € / mesiac" },
       { name: "Osobný tréning", description: "Hodina v štúdiu, technika cvikov a program na mieru.", price_text: "35 € / hodina" },
       { name: "Úvodná konzultácia", description: "", price_text: "zadarmo" },
-    ].slice(0, nSvc);
+      { name: "Tréning vo dvojici", description: "Hodina pre dvoch — s partnerom alebo kamarátkou.", price_text: "50 € / hodina" },
+      { name: "Balík 10 tréningov", description: "10 osobných tréningov s platnosťou 3 mesiace.", price_text: "320 € / balík" },
+      { name: "Jedálniček na mieru", description: "Jedálniček podľa tvojho cieľa a chuti.", price_text: "79 €" },
+    ]
+      .slice(0, nSvc)
+      .map((s, i) => (opt.serviceDescriptions?.[i] !== undefined ? { ...s, description: opt.serviceDescriptions[i]! } : s));
     if (svc.length) {
       // hromadný insert: všetky riadky musia mať rovnaké kľúče (chýbajúci kľúč by PostgREST poslal ako NULL, nie default)
       const rows = svc.map((s, i) => ({ trainer_id: trainerId, position: i, ...s, ...(opt.featured !== undefined ? { featured: opt.featured === i } : {}) }));
