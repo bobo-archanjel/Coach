@@ -75,6 +75,11 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-11-28** — **Klasik 2.0, farby verejnej stránky a výber služby vo formulári** (`feature/stranka-sablony`, **migrácia `0091_public_page_colors.sql`**).
+  - Nastavenia → Verejná stránka → „Vzhľad stránky“: pri Klasiku 8 paliet (Oceán, Polárna žiara, Západ slnka, Les, Malina, Piesok, Polnoc, Neón) + voliteľná vlastná farba tlačidiel; nezávislé od farby značky. Náhľad aj s neuloženými farbami (`?paleta=`, `?akcent=`).
+  - Klasik 2.0: bez referencií, ikonky sietí pod „Chcem trénovať s tebou“, fotka v sklenenom ráme so štítkami zo skutočných údajov, predajný cenník (veľká cena, riadky popisu ako ✓ zoznam, „Najobľúbenejšia“ služba, „Chcem toto“), pozadie z farieb palety s plynulými prechodmi; OG obrázok podľa palety. Ostatné šablóny bez zmeny.
+  - Formulár záujemcu (všetky šablóny): klik na službu ju vyberie vo formulári („Vybraná služba: …“); služba sa ukáže v e-maile trénerovi, v zozname aj detaile záujemcu. Po chybe zo servera sa vyplnené polia už nevymažú.
+  - Technicky: `palette`, `page_accent`, `trainer_services.featured`, `trainer_leads.service_name`, RPC vracia nové polia; appka funguje aj pred migráciou (fallback bez nových stĺpcov, `lib/columnFallback.ts`).
 - **2026-11-28** — **Šablóny verejnej stránky trénera** (`feature/stranka-sablony`, **migrácia `0090_public_page_template.sql`**).
   - Nastavenia → Verejná stránka: výber zo 4 šablón (Klasik, Šport, Minimal, Wellness) s náhľadom na vlastných údajoch pred uložením (`?sablona=`); obsah ostáva rovnaký, mení sa len vzhľad.
   - Šablóny vyzerajú ako samostatný web trénera (nie dizajn appky): horné menu s kotvami + CTA, plnošírkové sekcie, kontakt s formulárom, pätička; vlastné písma (next/font) a farby, farba značky trénera ako akcent. Klasik (predvolená) sa zmenil aj pre existujúce stránky.
