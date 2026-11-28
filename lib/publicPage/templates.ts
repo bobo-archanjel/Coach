@@ -31,8 +31,11 @@ export interface SectionSpec {
 
 export interface TemplateRecipe {
   id: TemplateId;
-  /** pevný tón šablóny — nezávisí od témy aplikácie ani telefónu (stránka sa kešuje, bez cookie) */
+  /** pevný tón šablóny — nezávisí od témy aplikácie ani telefónu (stránka sa kešuje, bez cookie); pri palete určuje tón paleta */
   tone: "light" | "dark";
+  /** odkiaľ sú farby: "palette" = paleta stránky + voliteľná vlastná farba tlačidiel (lib/publicPage/palettes.ts),
+   *  "brand" = vlastné farby šablóny s akcentom podľa farby značky trénera */
+  colors: "palette" | "brand";
   sections: SectionSpec[];
 }
 
@@ -41,6 +44,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
   klasik: {
     id: "klasik",
     tone: "light",
+    colors: "palette",
     sections: [
       { kind: "hero", variant: "split" },
       { kind: "about", variant: "split" },
@@ -54,6 +58,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
   sport: {
     id: "sport",
     tone: "dark",
+    colors: "brand",
     sections: [
       { kind: "hero", variant: "cover" },
       { kind: "about", variant: "split" },
@@ -67,6 +72,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
   minimal: {
     id: "minimal",
     tone: "light",
+    colors: "brand",
     sections: [
       { kind: "hero", variant: "editorial" },
       { kind: "about", variant: "editorial" },
@@ -80,6 +86,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
   wellness: {
     id: "wellness",
     tone: "light",
+    colors: "brand",
     sections: [
       { kind: "hero", variant: "arch" },
       { kind: "about", variant: "centered" },

@@ -17,6 +17,34 @@
   font-size: 13.5px;
   font-weight: 600;
 }
+/* „Vybraná služba: …“ nad formulárom (po kliknutí na „Mám záujem“ pri službe) */
+.picked {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border-radius: var(--r-field);
+  border: 1px solid color-mix(in srgb, var(--a) 32%, transparent);
+  background: var(--a-soft);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.picked svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--a-ink);
+}
+.picked strong {
+  font-weight: 800;
+}
+.pickedPrice {
+  color: var(--ink-2);
+  font-weight: 600;
+}
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

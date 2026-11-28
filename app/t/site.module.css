@@ -173,15 +173,42 @@
   --edge: linear-gradient(150deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.3) 36%, rgba(255, 255, 255, 0.12) 62%, rgba(255, 255, 255, 0.9));
 }
 
+/* klasik s tmavou paletou (midnight, neon — data-theme podľa palety): čiary, polia, sklo a stavové farby pre tmavý tón.
+   Farby pozadia, textu, skla, škvŕn a akcentu dáva paleta inline (pageColorVars, lib/publicPage/palettes.ts). */
+.root[data-template="klasik"][data-theme="dark"] {
+  --line: rgba(255, 255, 255, 0.13);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --field-bg: rgba(255, 255, 255, 0.07);
+  --glass-op-2: 0.8;
+  --sheen: rgba(255, 255, 255, 0.1);
+  --hi: rgba(255, 255, 255, 0.3);
+  --lo: rgba(0, 0, 0, 0.4);
+  --shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(0, 0, 0, 0.25);
+  --chip-edge: rgba(255, 255, 255, 0.2);
+  --edge: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.07) 36%, rgba(255, 255, 255, 0.05) 62%, color-mix(in srgb, var(--a) 60%, transparent));
+  --err: #ff9d94;
+  --err-soft: rgba(255, 90, 76, 0.16);
+  --ok: #8fe3a9;
+  --ok-soft: rgba(80, 200, 120, 0.16);
+}
+
 /* prehliadač bez backdrop-filter: sklo je takmer nepriesvitné, aby text ostal čitateľný */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .root {
     --glass-op: 0.9;
     --glass-op-2: 0.96;
   }
-  .root[data-template="sport"] {
+  .root[data-template="sport"],
+  .root[data-template="klasik"][data-theme="dark"] {
     --glass-op: 0.92;
     --glass-op-2: 0.97;
+  }
+  /* klasik má krytie skla z palety v inline štýle — bez rozostrenia ho treba prebiť */
+  .root[data-template="klasik"] {
+    --glass-op: 0.9 !important;
+  }
+  .root[data-template="klasik"][data-theme="dark"] {
+    --glass-op: 0.92 !important;
   }
 }
 
@@ -235,12 +262,13 @@
   }
 }
 
-.root[data-template="klasik"] .bg i:nth-child(1) { --x: 8%;  --y: 4%;  --s: 85; --c: rgba(110, 190, 255, 0.95); }
-.root[data-template="klasik"] .bg i:nth-child(2) { --x: 92%; --y: 12%; --s: 70; --c: rgba(140, 135, 255, 0.81); }
-.root[data-template="klasik"] .bg i:nth-child(3) { --x: 14%; --y: 34%; --s: 60; --c: rgba(110, 232, 220, 0.65); }
-.root[data-template="klasik"] .bg i:nth-child(4) { --x: 90%; --y: 52%; --s: 75; --c: rgba(190, 170, 255, 0.72); }
-.root[data-template="klasik"] .bg i:nth-child(5) { --x: 8%;  --y: 74%; --s: 75; --c: rgba(120, 190, 255, 0.78); }
-.root[data-template="klasik"] .bg i:nth-child(6) { --x: 88%; --y: 94%; --s: 65; --c: color-mix(in srgb, var(--a) 52%, transparent); }
+/* klasik: farby škvŕn z palety stránky (--blob-*; záloha = paleta ocean) */
+.root[data-template="klasik"] .bg i:nth-child(1) { --x: 8%;  --y: 4%;  --s: 85; --c: var(--blob-1, rgba(110, 190, 255, 0.95)); }
+.root[data-template="klasik"] .bg i:nth-child(2) { --x: 92%; --y: 12%; --s: 70; --c: var(--blob-2, rgba(140, 135, 255, 0.81)); }
+.root[data-template="klasik"] .bg i:nth-child(3) { --x: 14%; --y: 34%; --s: 60; --c: var(--blob-3, rgba(110, 232, 220, 0.65)); }
+.root[data-template="klasik"] .bg i:nth-child(4) { --x: 90%; --y: 52%; --s: 75; --c: var(--blob-4, rgba(190, 170, 255, 0.72)); }
+.root[data-template="klasik"] .bg i:nth-child(5) { --x: 8%;  --y: 74%; --s: 75; --c: var(--blob-5, rgba(120, 190, 255, 0.78)); }
+.root[data-template="klasik"] .bg i:nth-child(6) { --x: 88%; --y: 94%; --s: 65; --c: var(--blob-6, color-mix(in srgb, var(--a) 52%, transparent)); }
 
 .root[data-template="sport"] .bg i:nth-child(1) { --x: 10%; --y: 4%;  --s: 90; --c: rgba(112, 42, 225, 0.62); }
 .root[data-template="sport"] .bg i:nth-child(2) { --x: 94%; --y: 12%; --s: 60; --c: color-mix(in srgb, var(--a) 24%, transparent); }

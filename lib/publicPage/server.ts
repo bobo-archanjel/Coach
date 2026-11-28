@@ -4,10 +4,13 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { brandingPublicUrl } from "@/lib/branding/server";
-import { deriveBrandTheme } from "@/lib/branding/colors";
+import { deriveBrandTheme, normalizeHex } from "@/lib/branding/colors";
 import { cleanLine, cleanMultiline } from "@/lib/branding/validation";
 import { isOwnBrandPath } from "@/lib/branding/image";
+import { withColumnFallback } from "@/lib/columnFallback";
 import { isHandleShape } from "./handle";
+import { coercePalette } from "./palettes";
+import { readServices } from "./profile";
 import { readSocials } from "./socials";
 import { coerceTemplate } from "./templates";
 import type { PublicPageData } from "./types";
@@ -36,6 +39,9 @@ interface RpcPage {
   gallery?: unknown;
   testimonials?: unknown;
   template?: unknown;
+  /** 0091 — pred migráciou chýba (→ predvolená paleta, bez vlastnej farby) */
+  palette?: unknown;
+  page_accent?: unknown;
 }
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
@@ -64,13 +70,7 @@ export function toPublicPage(row: RpcPage): PublicPageData | null {
     online: row.online === true,
     specializations: arr(row.specializations).map((s) => cleanLine(s)).filter(Boolean).slice(0, 8),
     socials: readSocials(row.socials),
-    services: arr(row.services)
-      .map((s) => {
-        const o = obj(s);
-        return { name: cleanLine(o.name), description: cleanMultiline(o.description), priceText: cleanLine(o.price_text) };
-      })
-      .filter((s) => s.name)
-      .slice(0, 6),
+    services: readServices(row.services),
     testimonials: arr(row.testimonials)
       .map((t) => {
         const o = obj(t);
@@ -87,6 +87,8 @@ export function toPublicPage(row: RpcPage): PublicPageData | null {
     photoUrl: brandingPublicUrl(pathOk(row.photo_path, "photo")),
     theme: deriveBrandTheme(accent),
     template: coerceTemplate(row.template),
+    palette: coercePalette(row.palette),
+    pageAccent: normalizeHex(row.page_accent),
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
   };
 }
@@ -139,19 +141,22 @@ export async function listPublicPages(): Promise<{ handle: string; updatedAt: st
 
 const PROFILE_COLS = "handle, published, headline, bio, location, online, specializations, socials, updated_at";
 
-/** Riadok stránky vrátane `template`; pred migráciou 0090 stĺpec chýba → dopyt sa zopakuje bez neho. */
+/** Stĺpce riadku stránky od najnovšej migrácie: 0091 (palette, page_accent) → 0090 (template) → 0083. */
+export const PROFILE_COLUMN_SETS = [`${PROFILE_COLS}, template, palette, page_accent`, `${PROFILE_COLS}, template`, PROFILE_COLS] as const;
+/** Stĺpce služieb: 0091 (featured) → 0083. Bez fallbacku by chýbajúci stĺpec = prázdne služby a ďalšie uloženie by ich zmazalo. */
+export const SERVICE_COLUMN_SETS = ["name, description, price_text, featured", "name, description, price_text"] as const;
+
+/** Riadok stránky vrátane `template` / `palette` / `page_accent`; pred migráciou 0090 / 0091 sa dopyt zopakuje bez nich. */
 async function loadOwnProfile(supabase: SupabaseClient, trainerId: string) {
-  const full = await supabase.from("trainer_public_profiles").select(`${PROFILE_COLS}, template`).eq("trainer_id", trainerId).maybeSingle();
-  if (!full.error) return full;
-  if (!/template/i.test(full.error.message)) return full;
-  return supabase.from("trainer_public_profiles").select(PROFILE_COLS).eq("trainer_id", trainerId).maybeSingle();
+  const { res } = await withColumnFallback(PROFILE_COLUMN_SETS, (cols) => supabase.from("trainer_public_profiles").select(cols).eq("trainer_id", trainerId).maybeSingle());
+  return res;
 }
 
 /** Vlastná stránka trénera (aj nepublikovaná) cez bežný klient a RLS — pre nastavenia a náhľad. */
 export async function loadOwnPage(supabase: SupabaseClient, trainerId: string): Promise<{ page: PublicPageData | null; published: boolean; row: OwnRow | null }> {
   const [profile, services, gallery, testimonials, branding, trainerProfile] = await Promise.all([
     loadOwnProfile(supabase, trainerId),
-    supabase.from("trainer_services").select("name, description, price_text").eq("trainer_id", trainerId).order("position"),
+    withColumnFallback(SERVICE_COLUMN_SETS, (cols) => supabase.from("trainer_services").select(cols).eq("trainer_id", trainerId).order("position")).then((r) => r.res),
     supabase.from("trainer_gallery").select("id, path").eq("trainer_id", trainerId).order("position"),
     supabase.from("trainer_testimonials").select("author, body").eq("trainer_id", trainerId).order("position"),
     supabase.from("trainer_branding").select("brand_name, accent_color, logo_path, logo_dark_path, photo_path").eq("trainer_id", trainerId).maybeSingle(),

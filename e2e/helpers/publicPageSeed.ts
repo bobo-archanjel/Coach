@@ -7,6 +7,7 @@ import sharp from "sharp";
  * Dočasné dáta verejnej stránky QA trénera (service role): riadok stránky, služby, referencie, galéria
  * (fotky v buckete `branding`), fotka a značka. Pred zápisom sa uloží snímka pôvodných riadkov a
  * `restore()` ich vráti späť (a zmaže nahrané objekty) — QA tréner po teste ostane ako bol.
+ * Snímka berie všetky existujúce stĺpce (select *), takže funguje pred migráciou 0091 aj po nej.
  */
 
 const TABLES = ["trainer_public_profiles", "trainer_services", "trainer_testimonials", "trainer_gallery", "trainer_branding"] as const;
@@ -29,6 +30,20 @@ export async function templateColumnExists(admin: SupabaseClient): Promise<boole
   return !error;
 }
 
+/** Stĺpce migrácie 0091 (farby stránky, zvýraznená služba, služba záujemcu) existujú? */
+export async function colorColumnsExist(admin: SupabaseClient): Promise<{ colors: boolean; featured: boolean; leadService: boolean }> {
+  const [colors, featured, leadService] = await Promise.all([
+    admin.from("trainer_public_profiles").select("palette, page_accent").limit(1),
+    admin.from("trainer_services").select("featured").limit(1),
+    admin.from("trainer_leads").select("service_name").limit(1),
+  ]);
+  return { colors: !colors.error, featured: !featured.error, leadService: !leadService.error };
+}
+
+/** Chyba „stĺpec neexistuje“ (pred migráciou) — zápis sa zopakuje bez nových stĺpcov. */
+const missingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
+const without = <T extends Record<string, unknown>>(row: T, keys: string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k)));
+
 /** Umelá „fotka“ (teplý prechod + silueta) ako webp — zdroj pre štýlové snímky. */
 async function fakePhoto(kind: "portrait" | "scene", hue: number, size = 800): Promise<Buffer> {
   const bg = `hsl(${hue},45%,${kind === "portrait" ? 62 : 55}%)`;
@@ -50,6 +65,11 @@ export interface SeedOptions {
   accent?: string | null;
   brandName?: string;
   template?: string;
+  /** 0091: paleta a vlastná farba tlačidiel stránky (bez stĺpcov sa vynechajú) */
+  palette?: string;
+  pageAccent?: string | null;
+  /** 0091: poradie (od 0) služby označenej ako „Najobľúbenejšia“ */
+  featured?: number;
 }
 
 export interface Seeded {
@@ -95,7 +115,10 @@ export async function seedPublicPage(admin: SupabaseClient, trainerId: string, o
       socials: { instagram: "https://instagram.com/qa-trener", web: "https://example.com" },
     };
     if (opt.template) profile.template = opt.template;
+    if (opt.palette) profile.palette = opt.palette;
+    if (opt.pageAccent !== undefined) profile.page_accent = opt.pageAccent;
     let r = await admin.from("trainer_public_profiles").insert(profile);
+    if (r.error && missingColumn(r.error) && (opt.palette || opt.pageAccent !== undefined)) r = await admin.from("trainer_public_profiles").insert(without(profile, ["palette", "page_accent"]));
     if (r.error) throw new Error(`profile: ${r.error.message}`);
 
     const nSvc = opt.services ?? 3;
@@ -105,7 +128,10 @@ export async function seedPublicPage(admin: SupabaseClient, trainerId: string, o
       { name: "Úvodná konzultácia", description: "", price_text: "zadarmo" },
     ].slice(0, nSvc);
     if (svc.length) {
-      r = await admin.from("trainer_services").insert(svc.map((s, i) => ({ trainer_id: trainerId, position: i, ...s })));
+      // hromadný insert: všetky riadky musia mať rovnaké kľúče (chýbajúci kľúč by PostgREST poslal ako NULL, nie default)
+      const rows = svc.map((s, i) => ({ trainer_id: trainerId, position: i, ...s, ...(opt.featured !== undefined ? { featured: opt.featured === i } : {}) }));
+      r = await admin.from("trainer_services").insert(rows);
+      if (r.error && missingColumn(r.error) && opt.featured !== undefined) r = await admin.from("trainer_services").insert(rows.map((row) => without(row, ["featured"])));
       if (r.error) throw new Error(`services: ${r.error.message}`);
     }
 

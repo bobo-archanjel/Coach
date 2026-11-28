@@ -23,6 +23,10 @@ import { brandingPublicUrl } from "@/lib/branding/server";
 import { PublicPageForm, type PublicPageInitial } from "./PublicPageForm";
 import { TemplatePicker } from "./TemplatePicker";
 import { coerceTemplate } from "@/lib/publicPage/templates";
+import { coercePalette } from "@/lib/publicPage/palettes";
+import { normalizeHex } from "@/lib/branding/colors";
+import { withColumnFallback } from "@/lib/columnFallback";
+import { PROFILE_COLUMN_SETS, SERVICE_COLUMN_SETS } from "@/lib/publicPage/server";
 import { mailSiteUrl } from "@/lib/mail/config";
 import { siteUrl } from "@/lib/site";
 import { trainerSubdomainBase } from "@/lib/publicPage/subdomain";
@@ -68,21 +72,36 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
         return full.error ? await supabase.from("trainer_branding").select(base).eq("trainer_id", user.id).maybeSingle() : full;
       })(),
       Promise.all([
-        (async () => {
-          // `template` pridáva až 0090 — bez nej sa dopyt zopakuje bez stĺpca a šablóny sú vypnuté
-          const cols = "handle, published, headline, bio, location, online, specializations, socials";
-          const full = await supabase.from("trainer_public_profiles").select(`${cols}, template`).eq("trainer_id", user.id).maybeSingle();
-          if (!full.error) return { ...full, templateReady: true };
-          const bare = await supabase.from("trainer_public_profiles").select(cols).eq("trainer_id", user.id).maybeSingle();
-          return { ...bare, templateReady: false };
-        })(),
-        supabase.from("trainer_services").select("name, description, price_text").eq("trainer_id", user.id).order("position"),
+        // `template` pridáva 0090, `palette` + `page_accent` 0091 — bez nich sa dopyt zopakuje bez stĺpcov (šablóny / farby vypnuté)
+        withColumnFallback(PROFILE_COLUMN_SETS, (cols) => supabase.from("trainer_public_profiles").select(cols).eq("trainer_id", user.id).maybeSingle()).then(({ res, level }) => ({
+          ...res,
+          templateReady: level <= 1,
+          colorsReady: level === 0,
+        })),
+        // `featured` pridáva 0091. KRITICKÉ: bez fallbacku by chýbajúci stĺpec = prázdne služby v editore a ďalšie uloženie by ich zmazalo
+        withColumnFallback(SERVICE_COLUMN_SETS, (cols) => supabase.from("trainer_services").select(cols).eq("trainer_id", user.id).order("position")).then(({ res, level }) => ({
+          ...res,
+          featuredReady: level === 0,
+        })),
         supabase.from("trainer_gallery").select("id, path").eq("trainer_id", user.id).order("position"),
         supabase.from("trainer_testimonials").select("author, body").eq("trainer_id", user.id).order("position"),
       ]),
     ]);
     brandingRow = (res.data as Record<string, string | null> | null) ?? null;
-    const pr = (prof.error ? null : prof.data) as { handle: string; published: boolean; headline: string; bio: string; location: string; online: boolean; specializations: string[]; socials: unknown; template?: string } | null;
+    const pr = (prof.error ? null : prof.data) as {
+      handle: string;
+      published: boolean;
+      headline: string;
+      bio: string;
+      location: string;
+      online: boolean;
+      specializations: string[];
+      socials: unknown;
+      template?: string;
+      palette?: string;
+      page_accent?: string | null;
+    } | null;
+    const svcRows = (svc.error ? [] : (svc.data ?? [])) as unknown as { name: string; description: string; price_text: string; featured?: boolean }[];
     publicInitial = {
       handle: pr?.handle ?? "",
       published: pr?.published ?? false,
@@ -92,7 +111,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       online: pr?.online ?? false,
       specializations: pr?.specializations ?? [],
       socials: readSocials(pr?.socials),
-      services: ((svc.error ? [] : svc.data) ?? []).map((s) => ({ name: s.name as string, description: s.description as string, priceText: s.price_text as string })),
+      services: svcRows.map((s) => ({ name: s.name, description: s.description, priceText: s.price_text, featured: s.featured === true })),
       testimonials: ((tst.error ? [] : tst.data) ?? []).map((r) => ({ author: r.author as string, body: r.body as string })),
       gallery: ((gal.error ? [] : gal.data) ?? []).flatMap((g) => {
         const url = brandingPublicUrl(g.path as string);
@@ -102,19 +121,22 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       saved: !!pr,
       template: coerceTemplate(pr?.template),
       templateReady: prof.templateReady,
+      palette: coercePalette(pr?.palette),
+      pageAccent: normalizeHex(pr?.page_accent),
+      colorsReady: prof.colorsReady,
+      featuredReady: svc.featuredReady,
+      // stránka, služby alebo referencie sa nenačítali (výpadok) → uloženie by ich prepísalo prázdnymi, preto sa zakáže
+      loadFailed: !!prof.error || !!svc.error || !!tst.error,
     };
     return { brandingUnlocked, brandingRow, publicInitial };
   });
 
   // záujemcovia z verejnej stránky (RLS: len vlastní) — súbežne s ostatnými; pred 0083 tabuľka chýba → error, nie pád
+  // `service_name` pridáva 0091 — bez stĺpca sa zoznam načíta bez vybranej služby
   const leadsP = user
-    ? supabase
-        .from("trainer_leads")
-        .select("id, name, email, goal, status, created_at")
-        .eq("trainer_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(300)
-        .then(({ data, error }) => ({ rows: (error ? [] : (data ?? [])) as LeadRow[], error: !!error }))
+    ? withColumnFallback(["id, name, email, goal, status, created_at, service_name", "id, name, email, goal, status, created_at"], (cols) =>
+        supabase.from("trainer_leads").select(cols).eq("trainer_id", user.id).order("created_at", { ascending: false }).limit(300),
+      ).then(({ res: { data, error } }) => ({ rows: (error ? [] : (data ?? [])) as unknown as LeadRow[], error: !!error }))
     : Promise.resolve({ rows: [] as LeadRow[], error: false });
 
   const siteHost = (() => {
@@ -288,7 +310,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
             ) : (
               <>
                 <LockedNotice testId="public-page-locked" feature="publicPage" title={tp("locked.title")} text={tp("locked.text")} linkLabel={tp("locked.upgrade")} />
-                <TemplatePicker initial="klasik" ready={false} hasPage={false} disabledReason="locked" />
+                <TemplatePicker initial="klasik" ready={false} hasPage={false} disabledReason="locked" colorsReady={false} />
               </>
             )}
           </div>

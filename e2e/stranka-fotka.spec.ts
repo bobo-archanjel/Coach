@@ -89,13 +89,14 @@ test.describe.serial("hlavná fotka vo Verejnej stránke (DB)", () => {
     const second = await photoPath();
     expect(second).toBeTruthy();
     expect(await objectExists(second!)).toBe(true);
-    expect(await objectExists(first!)).toBe(false);
+    // akcia zmaže starý súbor až po zápise do DB — počkať, nie čítať hneď
+    await expect.poll(() => objectExists(first!), { timeout: 20_000 }).toBe(false);
 
     // 5) odstránenie
     await page.reload();
     await page.getByTestId("public-photo").getByRole("button", { name: "Odstrániť" }).click();
     await expect.poll(photoPath, { timeout: 20_000 }).toBeNull();
-    expect(await objectExists(second!)).toBe(false);
+    await expect.poll(() => objectExists(second!), { timeout: 20_000 }).toBe(false);
     await expect(page.getByTestId("public-photo").getByTestId("public-photo-img")).toHaveCount(0);
   });
 });

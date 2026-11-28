@@ -5,13 +5,19 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { getMyTrainerBilling } from "@/lib/billing/server";
 import { loadOwnPage } from "@/lib/publicPage/server";
 import { isTemplateId } from "@/lib/publicPage/templates";
+import { isPaletteId } from "@/lib/publicPage/palettes";
+import { normalizeHex } from "@/lib/branding/colors";
 import { TrainerPublicPage } from "@/app/t/TrainerPublicPage";
 import styles from "../branding.module.css";
 
 /* „Náhľad“ verejnej stránky — READ-ONLY, vidí ho len prihlásený tréner s Business (layout dashboardu overuje
    session a rolu). Číta VLASTNÉ dáta cez RLS (aj nepublikované), formulár je v náhľade vypnutý. Neexistuje-li
-   stránka alebo tréner nemá Business, vráti sa do nastavení. */
-export default async function PublicPagePreview({ searchParams }: { searchParams: Promise<{ sablona?: string | string[] }> }) {
+   stránka alebo tréner nemá Business, vráti sa do nastavení.
+   Neuložený výber z karty „Vzhľad stránky“: ?sablona=<id>&paleta=<id>&akcent=<rrggbb | paleta> — každá hodnota sa
+   overí (neplatná sa ignoruje), „akcent=paleta“ = bez vlastnej farby tlačidiel. */
+type Query = { sablona?: string | string[]; paleta?: string | string[]; akcent?: string | string[] };
+
+export default async function PublicPagePreview({ searchParams }: { searchParams: Promise<Query> }) {
   const {
     data: { user },
   } = await getUser();
@@ -22,11 +28,28 @@ export default async function PublicPagePreview({ searchParams }: { searchParams
   if (!page) redirect("/dashboard/nastavenia");
   const t = await getTranslations("publicPage.preview");
   const tt = await getTranslations("publicPage.templates");
-  // ?sablona=<id> — náhľad vlastných dát v inej šablóne bez uloženia (neplatná hodnota sa ignoruje)
-  const raw = (await searchParams).sablona;
-  const tpl = Array.isArray(raw) ? raw[0] : raw;
-  const shown = isTemplateId(tpl) ? { ...page, template: tpl } : page;
-  const banner = isTemplateId(tpl) ? tt("previewBanner", { name: tt(`names.${tpl}`) }) : published ? t("banner") : t("bannerDraft");
+  // náhľad vlastných dát v inom vzhľade bez uloženia (neplatné hodnoty sa ignorujú)
+  const q = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const tpl = one(q.sablona);
+  const pal = one(q.paleta);
+  const acc = one(q.akcent);
+  const accent = acc === "paleta" ? null : normalizeHex(acc);
+  const accentSet = acc === "paleta" || accent !== null;
+  const shown = {
+    ...page,
+    ...(isTemplateId(tpl) ? { template: tpl } : {}),
+    ...(isPaletteId(pal) ? { palette: pal } : {}),
+    ...(accentSet ? { pageAccent: accent } : {}),
+  };
+  const colorsChanged = isPaletteId(pal) || accentSet;
+  const banner = colorsChanged
+    ? tt("previewBannerPalette", { name: tt(`names.${shown.template}`), palette: tt(`palettes.${shown.palette}`) })
+    : isTemplateId(tpl)
+      ? tt("previewBanner", { name: tt(`names.${tpl}`) })
+      : published
+        ? t("banner")
+        : t("bannerDraft");
 
   return (
     <div className={styles.pvPage} data-testid="public-page-preview-page">

@@ -1,14 +1,17 @@
 "use client";
 
-// Nastavenia → „Verejná stránka“ → výber šablóny vzhľadu. Šablóna mení len prezentáciu (obsah ostáva),
-// takže prepnutie o nič nepripraví. Skupina rádiových volieb (šípky/Tab fungujú natívne), „Náhľad“
-// otvorí vlastné dáta v danej šablóne bez uloženia. Pravidlá (Business, existujúca stránka, hodnota)
-// znova overuje server (saveTemplateAction).
+// Nastavenia → „Verejná stránka“ → karta „Vzhľad stránky“: šablóna a pri šablóne s paletou (Klasik) aj farby
+// stránky — 8 paliet a voliteľná vlastná farba tlačidiel. Mení sa len prezentácia (obsah ostáva), takže prepnutie
+// o nič nepripraví. Rádiové skupiny (šípky/Tab fungujú natívne), „Náhľad“ otvorí vlastné dáta vo vybranom vzhľade
+// bez uloženia (?sablona=&paleta=&akcent=). Jedno tlačidlo uloží šablónu aj farby. Pravidlá (Business, existujúca
+// stránka, hodnoty) znova overuje server (saveTemplateAction); farby sa posielajú len keď je ich blok zapnutý.
 
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AppLink as Link } from "@/app/components/AppLink";
-import { TEMPLATE_IDS, type TemplateId } from "@/lib/publicPage/templates";
+import { normalizeHex } from "@/lib/branding/colors";
+import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, pageAccentTone, paletteSwatchBackground, type PaletteId } from "@/lib/publicPage/palettes";
+import { TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
 import { saveTemplateAction, type TemplateState } from "./publicPageActions";
 import b from "./branding.module.css";
 import tp from "./templatePicker.module.css";
@@ -156,16 +159,63 @@ function Thumb({ id }: { id: TemplateId }) {
 
 export type PickerDisabled = "locked" | null;
 
-export function TemplatePicker({ initial, ready, hasPage, disabledReason }: { initial: TemplateId; ready: boolean; hasPage: boolean; disabledReason: PickerDisabled }) {
+const PREVIEW_PATH = "/dashboard/nastavenia/stranka-nahlad";
+
+export function TemplatePicker({
+  initial,
+  ready,
+  hasPage,
+  disabledReason,
+  palette = DEFAULT_PALETTE,
+  pageAccent = null,
+  colorsReady = false,
+}: {
+  initial: TemplateId;
+  ready: boolean;
+  hasPage: boolean;
+  disabledReason: PickerDisabled;
+  /** uložená paleta a vlastná farba tlačidiel (null = farba palety) */
+  palette?: PaletteId;
+  pageAccent?: string | null;
+  /** stĺpce farieb existujú (migrácia 0091 prebehla) */
+  colorsReady?: boolean;
+}) {
   const t = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(saveTemplateAction, initialState);
   const active: TemplateId = state.saved && state.template ? state.template : initial;
+  const activePalette: PaletteId = state.saved && state.palette ? state.palette : palette;
+  const activeAccent: string | null = state.saved && state.pageAccent !== undefined ? state.pageAccent : pageAccent;
   const [picked, setPicked] = useState<TemplateId>(initial);
+  const [pickedPalette, setPickedPalette] = useState<PaletteId>(palette);
+  const [accent, setAccent] = useState<string | null>(pageAccent);
+  // naposledy vybraná vlastná farba (po vypnutí a zapnutí sa vráti) a rozpísaný hex v textovom poli
+  const [lastAccent, setLastAccent] = useState<string | null>(pageAccent);
+  const [hexDraft, setHexDraft] = useState((pageAccent ?? "").toUpperCase());
 
   // dôvod vypnutia: tarifa → ešte neuložená stránka → databáza bez migrácie
   const reason = disabledReason === "locked" ? t("disabled.locked") : !hasPage ? t("disabled.needPage") : !ready ? t("disabled.notReady") : null;
   const disabled = reason !== null;
-  const dirty = picked !== active;
+  // farby stránky má zatiaľ len šablóna s paletou (Klasik); bez migrácie 0091 sú vypnuté a nič sa neposiela
+  const colorsShown = TEMPLATES[picked].colors === "palette";
+  const colorsOn = colorsShown && colorsReady && !disabled;
+  const dirty = picked !== active || (colorsOn && (pickedPalette !== activePalette || accent !== activeAccent));
+
+  function changeAccent(next: string | null) {
+    setAccent(next);
+    setHexDraft((next ?? "").toUpperCase());
+    if (next) setLastAccent(next);
+  }
+
+  /** Náhľad bez uloženia: šablóna + pri palete aj neuložené farby (akcent=paleta = bez vlastnej farby). */
+  function previewHref(id: TemplateId): string {
+    const q = new URLSearchParams({ sablona: id });
+    if (TEMPLATES[id].colors === "palette" && colorsReady) {
+      q.set("paleta", pickedPalette);
+      if (accent) q.set("akcent", accent.slice(1));
+      else if (activeAccent) q.set("akcent", "paleta");
+    }
+    return `${PREVIEW_PATH}?${q.toString()}`;
+  }
 
   return (
     <section className={tp.wrap} aria-labelledby="tpl-title" data-testid="template-picker">
@@ -197,7 +247,7 @@ export function TemplatePicker({ initial, ready, hasPage, disabledReason }: { in
                   <span className={tp.desc}>{t(`descriptions.${id}`)}</span>
                 </label>
                 {hasPage && (
-                  <Link href={`/dashboard/nastavenia/stranka-nahlad?sablona=${id}`} className={tp.preview} data-testid={`template-preview-${id}`}>
+                  <Link href={previewHref(id)} className={tp.preview} data-testid={`template-preview-${id}`}>
                     {t("preview")}
                   </Link>
                 )}
@@ -205,12 +255,99 @@ export function TemplatePicker({ initial, ready, hasPage, disabledReason }: { in
             );
           })}
         </fieldset>
+
+        <div className={tp.colors} data-testid="page-colors">
+          <h5 className={tp.colorsTitle}>{t("colorsTitle")}</h5>
+          {!colorsShown ? (
+            <p className={tp.colorsNote} data-testid="page-colors-klasik-only">
+              {t("colorsOnlyPalette", { name: t("names.klasik") })}
+            </p>
+          ) : (
+            <>
+              <p className={b.hint}>{t("colorsHint")}</p>
+              {!colorsReady && !disabled && (
+                <p className={tp.note} role="note" data-testid="page-colors-note">
+                  {t("colorsNotReady")}
+                </p>
+              )}
+              <fieldset className={tp.palettes} disabled={!colorsOn || pending}>
+                <legend className={tp.legend}>{t("paletteLegend")}</legend>
+                {PALETTE_IDS.map((id) => {
+                  const p = PALETTES[id];
+                  const on = pickedPalette === id;
+                  // bodka = farba tlačidiel v tejto palete (pri vybranej aj s vlastnou farbou)
+                  const dot = pageAccentTone(p, on ? accent : null).fill;
+                  return (
+                    <label key={id} className={`${tp.pal} ${on ? tp.palOn : ""}`} data-palette-option={id}>
+                      <input type="radio" name="palette" value={id} checked={on} onChange={() => setPickedPalette(id)} className={tp.radio} />
+                      <span className={tp.palSwatch} style={{ background: paletteSwatchBackground(p, on ? accent : null) }} data-tone={p.tone} aria-hidden="true">
+                        <span className={tp.palDot} style={{ background: dot }} />
+                      </span>
+                      <span className={tp.palName}>
+                        {t(`palettes.${id}`)}
+                        {colorsReady && id === activePalette && active === "klasik" && <span className={tp.badge}>{t("active")}</span>}
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+
+              {/* fieldset len kvôli vypnutiu všetkých ovládačov naraz; názov nesie samotný checkbox */}
+              <fieldset className={tp.accent} disabled={!colorsOn || pending}>
+                <label className={tp.check}>
+                  <input
+                    type="checkbox"
+                    checked={accent !== null}
+                    onChange={(e) => changeAccent(e.target.checked ? (lastAccent ?? PALETTES[pickedPalette].accent) : null)}
+                    data-testid="page-accent-toggle"
+                  />
+                  <span>{t("customAccent")}</span>
+                </label>
+                {accent !== null && (
+                  <div className={b.colorRow}>
+                    <input type="color" className={b.picker} value={accent} aria-label={t("customAccentPicker")} onChange={(e) => changeAccent(normalizeHex(e.target.value) ?? accent)} data-testid="page-accent-color" />
+                    <input
+                      className={`${b.input} ${tp.hex}`}
+                      value={hexDraft}
+                      maxLength={7}
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      aria-label={t("customAccentHex")}
+                      onChange={(e) => {
+                        setHexDraft(e.target.value);
+                        const next = normalizeHex(e.target.value);
+                        if (next) {
+                          setAccent(next);
+                          setLastAccent(next);
+                        }
+                      }}
+                      onBlur={() => setHexDraft((accent ?? "").toUpperCase())}
+                      data-testid="page-accent-hex"
+                    />
+                    <button type="button" className={b.linkBtn} onClick={() => changeAccent(null)} data-testid="page-accent-reset">
+                      {t("usePaletteAccent")}
+                    </button>
+                  </div>
+                )}
+                <p className={b.hint}>{t("customAccentHint")}</p>
+              </fieldset>
+              {colorsOn && <input type="hidden" name="page_accent" value={accent ?? ""} />}
+              {hasPage && colorsReady && (
+                <Link href={previewHref("klasik")} className={tp.preview} data-testid="page-colors-preview">
+                  {t("previewColors")}
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+
         <div className={tp.actions}>
           <button type="submit" className="btn btn-primary" disabled={disabled || pending || !dirty} data-testid="template-save">
             {pending ? t("saving") : t("save")}
           </button>
           <span role="status" aria-live="polite" className={tp.status}>
-            {state.error ? <span className={tp.err}>{state.error}</span> : state.saved && !dirty ? t("saved") : null}
+            {state.error ? <span className={tp.err}>{state.error}</span> : state.notice ? <span className={tp.warn}>{state.notice}</span> : state.saved && !dirty ? t("saved") : null}
           </span>
         </div>
       </form>

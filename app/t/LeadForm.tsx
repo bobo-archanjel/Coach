@@ -3,22 +3,47 @@
 // Formulár „Chcem trénovať s tebou“ na verejnej stránke trénera. Zobrazenie a pohodlie — všetko
 // (validáciu, Turnstile, limity, zápis) znova overuje server (app/t/[handle]/actions.ts).
 // Honeypot `hp` je skryté pole (mimo obrazovky, tabIndex -1, autocomplete off) — človek ho nevyplní.
+// Výber služby (voliteľný): „Mám záujem“ pri službe (sections/ServicePick) pošle udalosť `fp:pick-service` → služba
+// sa vyberie a hore sa ukáže „Vybraná služba: …“ (aria-live). Funguje aj vo vypnutom formulári v náhľade.
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TurnstileScript, useTurnstile } from "@/app/components/Turnstile";
 import { LEAD_EXPERIENCE, LEAD_GOALS, LEAD_LIMITS_TEXT } from "@/lib/publicPage/leads";
 import { charLength } from "@/lib/branding/validation";
 import { submitLeadAction, type LeadFormState } from "./[handle]/actions";
+import { PICK_SERVICE_EVENT } from "./sections/ServicePick";
 import styles from "./leadForm.module.css";
 
 const initial: LeadFormState = { error: null, sent: false };
 
-export function LeadForm({ handle, disabled = false, privacyHref }: { handle: string; disabled?: boolean; privacyHref: string }) {
+export interface LeadFormService {
+  name: string;
+  price: string;
+}
+
+export function LeadForm({ handle, disabled = false, privacyHref, services = [] }: { handle: string; disabled?: boolean; privacyHref: string; services?: LeadFormService[] }) {
   const t = useTranslations("publicPage.lead");
   const [state, formAction, pending] = useActionState(submitLeadAction, initial);
   const [message, setMessage] = useState("");
+  const [service, setService] = useState("");
+  // čakanie na token Turnstile pred odoslaním (tlačidlo je vtedy už vypnuté — žiadne dvojité odoslanie)
+  const [preparing, setPreparing] = useState(false);
   const turnstile = useTurnstile();
+  // názvy služieb ako jeden reťazec (stála hodnota pre závislosti efektu; názov služby neobsahuje zalomenie riadku)
+  const namesKey = services.map((s) => s.name).join("\n");
+
+  useEffect(() => {
+    const names = namesKey ? namesKey.split("\n") : [];
+    function onPick(e: Event) {
+      const name = (e as CustomEvent<unknown>).detail;
+      if (typeof name === "string" && names.includes(name)) setService(name);
+    }
+    window.addEventListener(PICK_SERVICE_EVENT, onPick);
+    return () => window.removeEventListener(PICK_SERVICE_EVENT, onPick);
+  }, [namesKey]);
+
+  const picked = services.find((s) => s.name === service) ?? null;
 
   if (state.sent) {
     return (
@@ -32,20 +57,52 @@ export function LeadForm({ handle, disabled = false, privacyHref }: { handle: st
     );
   }
 
-  // token Turnstile sa pridá až pri odoslaní (je jednorazový a vypršanie rieši widget sám)
-  async function submit(formData: FormData) {
-    formData.set("turnstile", await turnstile.waitForToken(6_000));
-    // po await sme mimo prechodu akcie formulára — dispatch useActionState musí ísť cez startTransition
-    startTransition(() => formAction(formData));
-    turnstile.reset();
+  // Odoslanie cez onSubmit (nie <form action={…}>): React by formulár po akcii sám vynuloval, takže po chybe zo servera
+  // by návštevník prišiel o vyplnené polia a vybraná služba by sa rozišla so stavom. Token Turnstile sa pridá až pri
+  // odoslaní (je jednorazový a vypršanie rieši widget sám).
+  async function submit(form: HTMLFormElement) {
+    if (preparing || pending) return;
+    setPreparing(true);
+    try {
+      const formData = new FormData(form);
+      formData.set("turnstile", await turnstile.waitForToken(6_000));
+      // dispatch useActionState mimo akcie formulára musí ísť cez startTransition
+      startTransition(() => formAction(formData));
+      turnstile.reset();
+    } finally {
+      setPreparing(false);
+    }
   }
 
   return (
     <>
       <p className={styles.formIntro}>{t("intro")}</p>
       {disabled && <p className={styles.note}>{t("previewNote")}</p>}
+      {services.length > 0 && (
+        <div aria-live="polite" aria-atomic="true">
+          {picked && (
+            <p className={styles.picked} data-testid="lead-service-picked">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              <span>
+                {t("servicePicked")} <strong>{picked.name}</strong>
+                {picked.price && <span className={styles.pickedPrice}> · {picked.price}</span>}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
       {!disabled && <TurnstileScript />}
-      <form action={submit} className={`${styles.form} ${disabled ? styles.formDisabled : ""}`} data-testid="lead-form" noValidate={false}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit(e.currentTarget);
+        }}
+        className={`${styles.form} ${disabled ? styles.formDisabled : ""}`}
+        data-testid="lead-form"
+        noValidate={false}
+      >
         <input type="hidden" name="handle" value={handle} />
         <div className={styles.trap} aria-hidden="true">
           <label>
@@ -108,6 +165,21 @@ export function LeadForm({ handle, disabled = false, privacyHref }: { handle: st
           </label>
           <input id="lead-avail" name="availability" className={styles.input} maxLength={LEAD_LIMITS_TEXT.availabilityMax} placeholder={t("availabilityPlaceholder")} disabled={disabled} />
         </div>
+        {services.length > 0 && (
+          <div className={`${styles.field} ${styles.span2}`}>
+            <label className={styles.label} htmlFor="lead-service">
+              {t("service")} <span className={styles.opt}>{t("optional")}</span>
+            </label>
+            <select id="lead-service" name="service" className={styles.select} value={service} onChange={(e) => setService(e.target.value)} disabled={disabled} data-testid="lead-service">
+              <option value="">{t("serviceNone")}</option>
+              {services.map((s, i) => (
+                <option key={`${i}-${s.name}`} value={s.name}>
+                  {s.price ? `${s.name} · ${s.price}` : s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className={`${styles.field} ${styles.span2}`}>
           <label className={styles.label} htmlFor="lead-message">
             {t("message")} <span className={styles.opt}>{t("optional")}</span>
@@ -147,8 +219,8 @@ export function LeadForm({ handle, disabled = false, privacyHref }: { handle: st
         )}
 
         <div className={styles.span2}>
-          <button type="submit" className={styles.submit} disabled={pending || disabled} data-testid="lead-submit">
-            {pending ? t("sending") : t("submit")}
+          <button type="submit" className={styles.submit} disabled={pending || preparing || disabled} data-testid="lead-submit">
+            {pending || preparing ? t("sending") : t("submit")}
           </button>
         </div>
       </form>

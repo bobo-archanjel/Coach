@@ -15,8 +15,11 @@ import { trainerBlock } from "@/lib/billing/server";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { dbErr } from "@/lib/dbError";
 import { MAX_UPLOAD_BYTES } from "@/lib/branding/validation";
+import { normalizeHex } from "@/lib/branding/colors";
 import { processBrandImage, removeBrandImage, storeBrandImage } from "@/lib/branding/upload";
+import { isMissingColumnError, omitKeys } from "@/lib/columnFallback";
 import { validateHandle } from "@/lib/publicPage/handle";
+import { isPaletteId, type PaletteId } from "@/lib/publicPage/palettes";
 import { LIMITS, validateProfile } from "@/lib/publicPage/profile";
 import { PUBLIC_PAGE_TAG } from "@/lib/publicPage/server";
 import { isTemplateId, type TemplateId } from "@/lib/publicPage/templates";
@@ -33,6 +36,11 @@ export interface TemplateState {
   saved: boolean;
   /** uložená šablóna (po úspechu) */
   template?: TemplateId;
+  /** uložená paleta a vlastná farba tlačidiel — len keď ich formulár poslal a uložili sa (null = farba palety) */
+  palette?: PaletteId;
+  pageAccent?: string | null;
+  /** uložené s upozornením (šablóna áno, farby čakajú na migráciu 0091) */
+  notice?: string | null;
 }
 
 export interface HandleCheckState {
@@ -72,7 +80,11 @@ function refreshPublic(...handles: (string | null | undefined)[]) {
   revalidatePath("/dashboard/nastavenia");
 }
 
-/** Uloží šablónu vzhľadu (mení len prezentáciu). Stránka musí už existovať; pred migráciou 0090 stĺpec chýba → vľúdna hláška. */
+/**
+ * Uloží vzhľad stránky (mení len prezentáciu): šablónu a ak ich formulár poslal (blok farieb pri šablóne s paletou),
+ * aj paletu a vlastnú farbu tlačidiel — chýbajúce pole = uložená hodnota sa nemení. Stránka musí už existovať.
+ * Pred migráciou 0090 stĺpec šablóny chýba → vľúdna hláška; pred 0091 chýbajú farby → uloží sa aspoň šablóna + upozornenie.
+ */
 export async function saveTemplateAction(_prev: TemplateState, formData: FormData): Promise<TemplateState> {
   const t = await getTranslations("publicPage.settings.errors");
   const guard = await requirePageTrainer();
@@ -83,21 +95,41 @@ export async function saveTemplateAction(_prev: TemplateState, formData: FormDat
   const template = formData.get("template");
   if (!isTemplateId(template)) return { error: t("templateInvalid"), saved: false };
 
+  const colors: { palette?: PaletteId; page_accent?: string | null } = {};
+  if (formData.has("palette")) {
+    const palette = formData.get("palette");
+    if (!isPaletteId(palette)) return { error: t("paletteInvalid"), saved: false };
+    colors.palette = palette;
+  }
+  if (formData.has("page_accent")) {
+    const raw = formData.get("page_accent");
+    const filled = typeof raw === "string" && raw.trim() !== "";
+    const accent = filled ? normalizeHex(raw) : null;
+    if (filled && !accent) return { error: t("pageAccentInvalid"), saved: false };
+    colors.page_accent = accent;
+  }
+  const withColors = Object.keys(colors).length > 0;
+
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("trainer_public_profiles")
-    .update({ template, updated_at: new Date().toISOString() })
-    .eq("trainer_id", trainerId)
-    .select("handle");
+  const now = new Date().toISOString();
+  const update = (values: Record<string, unknown>) => supabase.from("trainer_public_profiles").update(values).eq("trainer_id", trainerId).select("handle");
+  let { data, error } = await update({ template, ...colors, updated_at: now });
+  let notice: string | null = null;
+  if (error && withColors && isMissingColumnError(error)) {
+    // stĺpce farieb ešte neexistujú (0091 nebehla) → aspoň šablóna
+    ({ data, error } = await update({ template, updated_at: now }));
+    if (!error) notice = t("colorsUnavailable");
+  }
   if (error) {
-    // stĺpec ešte neexistuje (0090 nebehla)
-    if (error.code === "42703" || error.code === "PGRST204" || /template/i.test(error.message ?? "")) return { error: t("templateUnavailable"), saved: false };
+    // stĺpec šablóny ešte neexistuje (0090 nebehla)
+    if (isMissingColumnError(error) || /template/i.test(error.message ?? "")) return { error: t("templateUnavailable"), saved: false };
     return { error: await dbErr(error, "actions"), saved: false };
   }
   const row = data?.[0] as { handle?: string } | undefined;
   if (!row) return { error: t("templateNeedPage"), saved: false };
   refreshPublic(row.handle);
-  return { error: null, saved: true, template };
+  if (notice) return { error: null, saved: true, template, notice };
+  return { error: null, saved: true, template, palette: colors.palette, pageAccent: "page_accent" in colors ? colors.page_accent : undefined, notice: null };
 }
 
 /** Uloží celú stránku: adresa, zverejnenie, texty, odkazy, služby a referencie (jeden payload JSON). */
@@ -168,7 +200,14 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
   }
 
   // služby a referencie: upsert podľa pozície + zmazanie prebytočných (nikdy nie „zmaž všetko a vlož“ — chyba v polovici by stratila dáta)
-  const { error: svcErr } = await syncList(supabase, "trainer_services", trainerId, v.services.map((s, i) => ({ trainer_id: trainerId, position: i, name: s.name, description: s.description, price_text: s.priceText })));
+  // `featured` pridáva až 0091 — bez stĺpca sa služby uložia bez zvýraznenia
+  const { error: svcErr } = await syncList(
+    supabase,
+    "trainer_services",
+    trainerId,
+    v.services.map((s, i) => ({ trainer_id: trainerId, position: i, name: s.name, description: s.description, price_text: s.priceText, featured: s.featured === true })),
+    ["featured"],
+  );
   if (svcErr) return { error: await dbErr(svcErr, "actions"), saved: false };
   const { error: tErr } = await syncList(supabase, "trainer_testimonials", trainerId, v.testimonials.map((r, i) => ({ trainer_id: trainerId, position: i, author: r.author, body: r.body })));
   if (tErr) return { error: await dbErr(tErr, "actions"), saved: false };
@@ -177,14 +216,17 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
   return { error: null, saved: true, handle: handle.value };
 }
 
+/** Upsert zoznamu podľa pozície + zmazanie prebytočných. `optional` = stĺpce z novšej migrácie: keď chýbajú, zápis sa zopakuje bez nich. */
 async function syncList(
   supabase: Awaited<ReturnType<typeof createClient>>,
   table: "trainer_services" | "trainer_testimonials",
   trainerId: string,
   rows: Record<string, unknown>[],
+  optional: string[] = [],
 ): Promise<{ error: { message?: string; code?: string } | null }> {
   if (rows.length > 0) {
-    const { error } = await supabase.from(table).upsert(rows, { onConflict: "trainer_id,position" });
+    let { error } = await supabase.from(table).upsert(rows, { onConflict: "trainer_id,position" });
+    if (error && optional.length > 0 && isMissingColumnError(error)) ({ error } = await supabase.from(table).upsert(omitKeys(rows, optional), { onConflict: "trainer_id,position" }));
     if (error) return { error };
   }
   const { error } = await supabase.from(table).delete().eq("trainer_id", trainerId).gte("position", rows.length);

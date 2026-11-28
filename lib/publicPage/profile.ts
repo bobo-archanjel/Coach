@@ -44,6 +44,8 @@ export interface ServiceInput {
   name: string;
   description: string;
   priceText: string;
+  /** „Najobľúbenejšia“ služba — po validácii najviac jedna (prvá zaškrtnutá) */
+  featured?: boolean;
 }
 
 export interface TestimonialInput {
@@ -104,13 +106,17 @@ export function validateProfile(raw: {
   const socials = validateSocials(raw.socials);
   if (!socials.ok) return { ok: false, code: socials.code, kind: socials.kind };
 
-  // služby: prázdne riadky (bez názvu, popisu aj ceny) sa vynechajú
+  // služby: prázdne riadky (bez názvu, popisu aj ceny) sa vynechajú; „Najobľúbenejšia“ najviac jedna — prvá zaškrtnutá
+  // (v DB to nedrží unikátny index, viď 0091 — upsert podľa pozície by pri presune zvýraznenia narazil)
   const servicesRaw = Array.isArray(raw.services) ? (raw.services as unknown[]) : [];
   const services: ServiceInput[] = [];
+  let featuredSeen = false;
   for (const item of servicesRaw) {
     const o = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
-    const s = { name: cleanLine(o.name), description: cleanMultiline(o.description), priceText: cleanLine(o.priceText) };
+    const s = { name: cleanLine(o.name), description: cleanMultiline(o.description), priceText: cleanLine(o.priceText), featured: o.featured === true };
     if (!s.name && !s.description && !s.priceText) continue;
+    if (s.featured && featuredSeen) s.featured = false;
+    if (s.featured) featuredSeen = true;
     services.push(s);
   }
   if (services.length > LIMITS.services) return { ok: false, code: "tooManyServices" };
@@ -141,4 +147,26 @@ export function validateProfile(raw: {
     ok: true,
     value: { headline, bio, location, online: raw.online === true || raw.online === "1" || raw.online === "on", specializations, socials: socials.value, services, testimonials },
   };
+}
+
+/**
+ * Služby z DB (jsonb z RPC aj riadky tabuľky — stĺpec price_text): texty sa čistia ešte raz, bez názvu sa vynechajú,
+ * najviac 6 a zvýraznená najviac jedna (prvá). Pred migráciou 0091 `featured` chýba → nič nie je zvýraznené.
+ */
+export function readServices(raw: unknown): { name: string; description: string; priceText: string; featured: boolean }[] {
+  const list = Array.isArray(raw) ? raw : [];
+  let featuredSeen = false;
+  return list
+    .map((item) => {
+      const o = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+      return { name: cleanLine(o.name), description: cleanMultiline(o.description), priceText: cleanLine(o.price_text), featured: o.featured === true };
+    })
+    .filter((s) => s.name)
+    .slice(0, LIMITS.services)
+    .map((s) => {
+      if (!s.featured) return s;
+      if (featuredSeen) return { ...s, featured: false };
+      featuredSeen = true;
+      return s;
+    });
 }

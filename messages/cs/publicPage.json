@@ -55,6 +55,9 @@
     "availabilityPlaceholder": "např. pracovní dny večer",
     "message": "Zpráva",
     "messagePlaceholder": "Čeho chceš dosáhnout, máš nějaká omezení nebo otázky?",
+    "service": "Která služba tě zajímá?",
+    "serviceNone": "Ještě nevím — poraď mi",
+    "servicePicked": "Vybraná služba:",
     "consent": "Souhlasím se zpracováním osobních údajů z formuláře za účelem kontaktování ze strany trenéra. Údaje se uchovávají nejvýše 12 měsíců.",
     "privacyLink": "Zásady ochrany osobních údajů",
     "submit": "Odeslat",
@@ -124,10 +127,14 @@
     "servicePrice": "Cena",
     "servicePricePlaceholder": "od 49 € / měsíc",
     "serviceDesc": "Popis",
+    "serviceDescHint": "Každý řádek se na stránce zobrazí jako bod s ✓.",
+    "serviceFeatured": "Nejoblíbenější",
+    "serviceFeaturedHint": "Jednu službu můžeš označit jako „Nejoblíbenější“ — na stránce se zvýrazní.",
     "addService": "Přidat službu",
     "removeService": "Odebrat službu {n}",
     "testimonialsTitle": "Reference od klientů",
     "testimonialsHint": "Max. {max}. Na stránce jsou označené jako reference od klientů. Přidej je jen se souhlasem klienta, bez hodnocení hvězdičkami.",
+    "testimonialsHiddenNote": "Šablona {name} reference nezobrazuje — uvidí je jen ostatní šablony.",
     "testimonialAuthor": "Jméno nebo iniciály",
     "testimonialAuthorPlaceholder": "Jana K.",
     "testimonialBody": "Text reference",
@@ -139,7 +146,7 @@
     "photoChange": "Změnit",
     "photoRemove": "Odstranit",
     "photoUploading": "Nahrávám…",
-    "needBranding": "Logo a barvu nastavíš v sekci Moje značka výše.",
+    "needBranding": "Logo a barvu značky nastavíš v záložce Značka. Šablona Klasik má vlastní barvy stránky (Vzhled stránky výše).",
     "galleryTitle": "Galerie",
     "galleryHint": "Max. {max} fotek. Nahrají se hned, fotka se před nahráním zmenší.",
     "galleryAdd": "Přidat fotku",
@@ -149,6 +156,7 @@
     "save": "Uložit stránku",
     "saving": "Ukládám…",
     "saved": "Stránka je uložená.",
+    "loadFailed": "Stránku, služby nebo reference se nepodařilo načíst. Obnov stránku — uložení je vypnuté, aby se nic nepřepsalo.",
     "errors": {
       "notSignedIn": "Nejsi přihlášen.",
       "notTrainer": "Tato akce je jen pro trenéry.",
@@ -184,7 +192,10 @@
       "decodeFailed": "Obrázek se nepodařilo zpracovat.",
       "templateInvalid": "Tato šablona neexistuje.",
       "templateNeedPage": "Nejdřív ulož stránku.",
-      "templateUnavailable": "Šablony budou dostupné po aktualizaci databáze."
+      "templateUnavailable": "Šablony budou dostupné po aktualizaci databáze.",
+      "paletteInvalid": "Tato paleta neexistuje.",
+      "pageAccentInvalid": "Barva tlačítek musí být ve tvaru #RRGGBB.",
+      "colorsUnavailable": "Šablona je uložená. Barvy budou dostupné po aktualizaci databáze."
     }
   },
   "dash": {
@@ -214,6 +225,7 @@
     "received": "Přišlo {date}",
     "email": "E-mail",
     "phone": "Telefon",
+    "service": "Služba",
     "goal": "Cíl",
     "experience": "Zkušenosti",
     "availability": "Kdy se hodí",
@@ -265,15 +277,16 @@
     "bannerDraft": "Stránka zatím není zveřejněná — vidíš ji jen ty."
   },
   "templates": {
-    "title": "Šablona stránky",
-    "subtitle": "Vyber si, jak stránka vypadá. Texty, služby, fotky i barva zůstávají stejné, takže přepnutí o nic nepřijdeš.",
+    "title": "Vzhled stránky",
+    "subtitle": "Vyber si šablonu a barvy stránky. Texty, služby a fotky zůstávají stejné, takže přepnutím o nic nepřijdeš.",
     "legend": "Šablona veřejné stránky",
     "active": "Aktivní",
     "preview": "Náhled",
-    "save": "Uložit šablonu",
+    "save": "Uložit vzhled",
     "saving": "Ukládám…",
-    "saved": "Šablona je uložená.",
+    "saved": "Vzhled stránky je uložený.",
     "previewBanner": "Náhled šablony „{name}“ s tvými údaji — zatím není uložená.",
+    "previewBannerPalette": "Náhled šablony „{name}“ v paletě „{palette}“ s tvými údaji — zatím není uložená.",
     "names": {
       "klasik": "Klasik",
       "sport": "Sport",
@@ -290,7 +303,28 @@
       "locked": "Šablony jsou součástí tarifu Business.",
       "needPage": "Nejdřív ulož stránku (adresu a texty), pak si vybereš šablonu.",
       "notReady": "Šablony budou dostupné po aktualizaci databáze."
-    }
+    },
+    "colorsTitle": "Barvy stránky",
+    "colorsHint": "Paleta určí pozadí, sklo i barvy textu stránky. Barva značky z aplikace se tu nepoužije.",
+    "colorsOnlyPalette": "Vlastní barvy stránky má zatím jen šablona {name}. Ostatní šablony mají své barvy a akcent podle barvy značky.",
+    "colorsNotReady": "Barvy budou dostupné po aktualizaci databáze.",
+    "paletteLegend": "Barevná paleta",
+    "palettes": {
+      "ocean": "Oceán",
+      "aurora": "Polární záře",
+      "sunset": "Západ slunce",
+      "forest": "Les",
+      "berry": "Malina",
+      "sand": "Písek",
+      "midnight": "Půlnoc",
+      "neon": "Neon"
+    },
+    "customAccent": "Vlastní barva tlačítek",
+    "customAccentHint": "Tlačítka a zvýraznění budou v tvé barvě. Odstín se podle potřeby ztmaví nebo zesvětlí, aby byl text čitelný.",
+    "customAccentPicker": "Vybrat barvu tlačítek",
+    "customAccentHex": "Barva tlačítek ve tvaru #RRGGBB",
+    "usePaletteAccent": "Použít barvu palety",
+    "previewColors": "Náhled s těmito barvami"
   },
   "nav": {
     "label": "Hlavní navigace",
@@ -310,6 +344,7 @@
     "contact": "Ozvi se mi"
   },
   "serviceCta": "Mám zájem",
+  "serviceCtaLabel": "Mám zájem: {name}",
   "contact": {
     "lead": "Vyplň krátký formulář — ozvu se ti a domluvíme další krok.",
     "where": "Kde mě najdeš",

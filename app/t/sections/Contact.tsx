@@ -7,8 +7,8 @@ import { LeadForm } from "../LeadForm";
 import styles from "../site.module.css";
 import { GlobeIcon, PinIcon, Section } from "./shared";
 
-/* Kontakt: vľavo krátky text + miesto, online a siete, vpravo formulár záujemcu (v náhľade vypnutý).
-   Kotva je #kontakt — vedie na ňu tlačidlo v lište, v hrdinovi aj pri službách. */
+/* Kontakt: vľavo krátky text + miesto, online a siete, vpravo formulár záujemcu (v náhľade vypnutý) s výberom služby.
+   Kotva je #kontakt — vedie na ňu tlačidlo v lište, v hrdinovi aj pri službách (tie navyše službu vo formulári vyberú). */
 export async function Contact({ page, spec, band, preview }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt"; preview: boolean }) {
   const t = await getTranslations("publicPage");
   const socials = SOCIAL_KINDS.filter((k) => page.socials[k]);
@@ -60,7 +60,7 @@ export async function Contact({ page, spec, band, preview }: { page: PublicPageD
           )}
         </div>
         <div className={styles.formCard}>
-          <LeadForm handle={page.handle} disabled={preview} privacyHref={`${siteUrl()}/ochrana-sukromia`} />
+          <LeadForm handle={page.handle} disabled={preview} privacyHref={`${siteUrl()}/ochrana-sukromia`} services={page.services.map((s) => ({ name: s.name, price: s.priceText }))} />
         </div>
       </div>
     </Section>

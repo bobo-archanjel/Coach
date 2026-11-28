@@ -2,6 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { DEFAULT_TEMPLATE, SECTION_ANCHOR, TEMPLATES, TEMPLATE_IDS, coerceTemplate, isTemplateId, recipeFor, visibleSections } from "../lib/publicPage/templates";
+import { PALETTE_IDS } from "../lib/publicPage/palettes";
 import type { PublicPageData } from "../lib/publicPage/types";
 import skPublic from "../messages/sk/publicPage.json";
 import csPublic from "../messages/cs/publicPage.json";
@@ -10,7 +11,8 @@ import { adminClient, seedPublicPage, templateColumnExists, trainerIdByEmail, ty
 
 /**
  * Šablóny verejnej stránky (fáza 1): 4 vzhľady, jeden obsah. Čisté testy receptov + test so skutočnou DB
- * (QA tréner s Business; dočasné dáta sa po teste vrátia do pôvodného stavu).
+ * (QA tréner s Business; dočasné dáta sa po teste vrátia do pôvodného stavu). Farby stránky (palety, 0091)
+ * testuje e2e/stranka-farby.spec.ts.
  *   E2E_TRAINER_EMAIL
  * Ak migrácia 0090 ešte nebehla (stĺpec `template` chýba), test ukladania šablóny sa preskočí; náhľady
  * (?sablona=) a vypnutý výber fungujú aj bez nej.
@@ -85,6 +87,31 @@ test.describe("šablóny — recepty", () => {
     const body = (s: string) => s.slice(s.indexOf("select jsonb_build_object("), s.indexOf("limit 1;")).replace(/\s*'template', p\.template,/, "");
     expect(body(sql)).toBe(body(old));
   });
+
+  test("migrácia 0091: palety, vlastná farba, zvýraznená služba, služba záujemcu; RPC = 0090 + nové kľúče, oprávnenia ostávajú", () => {
+    const sql = readFileSync("supabase/migrations/0091_public_page_colors.sql", "utf8");
+    expect(sql).toContain("add column if not exists palette text not null default 'ocean'");
+    // CHECK palety je zhodný so zoznamom v aplikácii (lib/publicPage/palettes.ts)
+    expect(sql).toContain(`check (palette in (${PALETTE_IDS.map((id) => `'${id}'`).join(", ")}))`);
+    expect(sql).toContain("add column if not exists page_accent text;");
+    expect(sql).toContain("check (page_accent is null or page_accent ~ '^#[0-9a-f]{6}$')");
+    expect(sql).toContain("add column if not exists featured boolean not null default false");
+    expect(sql).toContain("add column if not exists service_name text not null default ''");
+    expect(sql).toContain("check (char_length(service_name) <= 60)");
+    // idempotentné CHECKy; žiadny unikátny index na zvýraznenú službu (upsert podľa pozície) ani nový update grant na záujemcov
+    for (const c of ["trainer_public_profiles_palette_check", "trainer_public_profiles_page_accent_check", "trainer_leads_service_name_check"]) expect(sql).toContain(`drop constraint if exists ${c};`);
+    expect(sql).not.toMatch(/create unique index/i);
+    expect(sql).not.toMatch(/grant update/i);
+    expect(sql).toContain("revoke execute on function public.get_public_trainer_page(text) from public, anon, authenticated;");
+    expect(sql).toContain("grant execute on function public.get_public_trainer_page(text) to service_role;");
+    // telo funkcie = 0090 + 'palette', 'page_accent' a 'featured' pri službe (nič iné sa nezmenilo)
+    const prev = readFileSync("supabase/migrations/0090_public_page_template.sql", "utf8");
+    const body = (s: string) => s.slice(s.indexOf("create or replace function public.get_public_trainer_page"), s.indexOf("limit 1;"));
+    const next = body(sql);
+    expect(next).toContain("'template', p.template,\n    'palette', p.palette,\n    'page_accent', p.page_accent,");
+    expect(next).toContain("'price_text', s.price_text, 'featured', s.featured)");
+    expect(next.replace("\n    'palette', p.palette,\n    'page_accent', p.page_accent,", "").replace(", 'featured', s.featured)", ")")).toBe(body(prev));
+  });
 });
 
 // ------------------------------------------------------------------ skutočná DB
@@ -156,10 +183,14 @@ test.describe.serial("šablóny — náhľad, výber a verejná stránka (DB)", 
   test("výber v nastaveniach: 4 voľby, klávesnica, odkazy na náhľad", async ({ page }) => {
     await page.goto("/dashboard/nastavenia?sekcia=stranka");
     const picker = page.getByTestId("template-picker");
-    await expect(picker.getByRole("heading", { name: "Šablóna stránky" })).toBeVisible();
-    const radios = picker.getByRole("radio");
+    await expect(picker.getByRole("heading", { name: "Vzhľad stránky" })).toBeVisible();
+    const radios = picker.getByRole("group", { name: "Šablóna verejnej stránky" }).getByRole("radio");
     await expect(radios).toHaveCount(4);
-    for (const id of TEMPLATE_IDS) await expect(page.getByTestId(`template-preview-${id}`)).toHaveAttribute("href", `/dashboard/nastavenia/stranka-nahlad?sablona=${id}`);
+    // šablóna s paletou (Klasik) nesie v náhľade aj vybranú paletu (keď migrácia 0091 prebehla)
+    for (const id of TEMPLATE_IDS) {
+      const href = `/dashboard/nastavenia/stranka-nahlad?sablona=${id}`;
+      await expect(page.getByTestId(`template-preview-${id}`)).toHaveAttribute("href", recipeFor(id).colors === "palette" ? new RegExp(`^${href.replace(/[?]/g, "\\?")}(&paleta=ocean)?$`) : href);
+    }
     if (!columnReady) {
       // pred migráciou 0090: výber je vypnutý a vysvetlený
       await expect(page.getByTestId("template-picker-note")).toContainText("Šablóny budú dostupné po aktualizácii databázy");
@@ -179,7 +210,7 @@ test.describe.serial("šablóny — náhľad, výber a verejná stránka (DB)", 
     const picker = page.getByTestId("template-picker");
     await picker.getByRole("radio", { name: /Wellness/ }).check();
     await picker.getByTestId("template-save").click();
-    await expect(picker.getByText("Šablóna je uložená.")).toBeVisible();
+    await expect(picker.getByText("Vzhľad stránky je uložený.")).toBeVisible();
     await expect(picker.locator("[data-template-option='wellness']").getByText("Aktívna")).toBeVisible();
 
     const { data } = await admin!.from("trainer_public_profiles").select("template").eq("trainer_id", seeded!.trainerId).single();
