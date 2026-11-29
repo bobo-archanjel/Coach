@@ -18,7 +18,7 @@ import { PlanTemplateButton } from "./PlanTemplateButton";
 import { PlanRepeatButton } from "./PlanRepeatButton";
 import { PlanBand } from "@/app/components/PlanBand";
 import { PlanProgress } from "@/app/components/PlanProgress";
-import { buildDoneDays } from "@/lib/dashboard/planDoneDays";
+import { attachDoneComments, buildDoneDays } from "@/lib/dashboard/planDoneDays";
 import { DoneDayItem } from "./DoneDayItem";
 import { ActionEditIcon, ActionPreviewIcon } from "@/app/components/ActionIcons";
 import pa from "@/app/components/planActions.module.css";
@@ -183,7 +183,7 @@ export default async function ClientDetailPage({
             .eq("status", "completed")
             .order("completed_at", { ascending: false })
         : { data: [] };
-      return { plans, planCompletion, doneDays: buildDoneDays(doneLogs ?? []) };
+      return { plans, planCompletion, doneDays: await attachDoneComments(supabase, buildDoneDays(doneLogs ?? [])) };
     });
 
   const [

@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import dash from "../dashboard/dashboard.module.css";
-import styles from "./sectionTabs.module.css";
 
 export interface SectionTabItem {
   id: string;
@@ -16,9 +15,8 @@ export interface SectionTabItem {
  * React nody. Úvodná sekcia z `?<param>=`; prepnutie ju zapíše do adresy bez navigácie
  * (prvá sekcia parameter odstráni), takže obnovenie stránky ostane na tej istej záložke.
  *
- * layout "top"  — rad tlačidiel hore (detail klienta, tvar `.clientTabs` z dashboard.module.css)
- * layout "side" — na šírke ≥ 900px zvislé menu vľavo (sticky), pod tým rad hore; jedno DOM,
- *                 prepína sa len CSS (media query).
+ * Rad tlačidiel hore (detail klienta aj nastavenia trénera, tvar `.clientTabs` z dashboard.module.css);
+ * na mobile sa rad posúva do strán.
  */
 export function SectionTabs({
   sections,
@@ -27,7 +25,7 @@ export function SectionTabs({
   ariaLabel,
   tourPrefix,
   tourId,
-  layout = "top",
+  wide,
   clearParams,
 }: {
   sections: SectionTabItem[];
@@ -36,7 +34,8 @@ export function SectionTabs({
   ariaLabel: string;
   tourPrefix?: string;
   tourId?: string;
-  layout?: "top" | "side";
+  /** rad záložiek na celú šírku stĺpca (viac záložiek, než sa zmestí do 560px) */
+  wide?: boolean;
   /** ďalšie parametre adresy, ktoré patria len k niektorej sekcii — pri prepnutí sa odstránia */
   clearParams?: string[];
 }) {
@@ -46,7 +45,6 @@ export function SectionTabs({
     initialId && sections.some((s) => s.id === initialId) ? initialId : (sections[0]?.id ?? ""),
   );
   const active = sections.find((s) => s.id === activeId) ?? sections[0];
-  const side = layout === "side";
 
   // posuvný rad (mobil): aktívna záložka sa posunie do viditeľnej časti — aj pri otvorení cez ?<param>=
   // (posúva sa len rad záložiek, nie stránka)
@@ -71,12 +69,12 @@ export function SectionTabs({
     window.history.replaceState(window.history.state, "", url);
   };
 
-  // šípky, Home/End medzi záložkami (WAI-ARIA tabs); v bočnom rozložení aj ↑/↓
+  // šípky, Home/End medzi záložkami (WAI-ARIA tabs)
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const i = sections.findIndex((s) => s.id === active?.id);
     const n = sections.length;
-    const forward = e.key === "ArrowRight" || (side && e.key === "ArrowDown");
-    const back = e.key === "ArrowLeft" || (side && e.key === "ArrowUp");
+    const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
     const next = forward ? (i + 1) % n : back ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
     if (next < 0) return;
     e.preventDefault();
@@ -85,9 +83,9 @@ export function SectionTabs({
   }
 
   return (
-    <div className={side ? styles.side : dash.clientDetail}>
+    <div className={dash.clientDetail}>
       <div
-        className={side ? styles.sideTabs : dash.clientTabs}
+        className={`${dash.clientTabs} ${wide ? dash.clientTabsWide : ""}`}
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
@@ -96,8 +94,6 @@ export function SectionTabs({
       >
         {sections.map((s, i) => {
           const selected = s.id === active?.id;
-          const base = side ? styles.sideTab : dash.clientTab;
-          const on = side ? styles.sideTabActive : dash.clientTabActive;
           return (
             <button
               key={s.id}
@@ -110,7 +106,7 @@ export function SectionTabs({
               aria-selected={selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={selected ? 0 : -1}
-              className={`${base} ${selected ? on : ""}`}
+              className={`${dash.clientTab} ${selected ? dash.clientTabActive : ""}`}
               onClick={() => setActiveId(s.id)}
               data-tour={tourPrefix ? `${tourPrefix}${s.id}` : undefined}
             >
@@ -124,7 +120,7 @@ export function SectionTabs({
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={active ? `${baseId}-tab-${active.id}` : undefined}
-        className={side ? styles.sideContent : dash.clientDetailContent}
+        className={dash.clientDetailContent}
       >
         {active?.content}
       </div>

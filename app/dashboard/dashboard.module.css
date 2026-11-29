@@ -2262,10 +2262,6 @@ select.addClientInputSm {
   max-width: 864px;
   margin-inline: auto;
 }
-.settingsPageWide {
-  max-width: 1080px; /* zvislé menu záložiek (220px) + obsah ako širší settingsPage */
-  margin-inline: auto;
-}
 .settingsGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2525,6 +2521,10 @@ select.addClientInputSm {
 /* Grid child s tabuľkami/dlhými kartami nesmie roztiahnuť stĺpec nad jeho šírku. */
 .clientDetailContent {
   min-width: 0;
+}
+/* záložky, ktoré sa nezmestia do 560px (Nastavenia: 7 záložiek) — rad na celú šírku stĺpca */
+.clientTabsWide {
+  max-width: none;
 }
 @media (max-width: 640px) {
   .clientTabs {
@@ -3595,6 +3595,12 @@ select.addClientInputSm {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.cpDayComment {
+  flex: none;
+  display: inline-flex;
+  margin-left: -4px;
+  color: var(--accent);
 }
 .cpDayChevron {
   flex: none;

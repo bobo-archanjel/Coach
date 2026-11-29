@@ -12,7 +12,7 @@ import { getExerciseLibrary, isPlanFinished } from "@/lib/portal/data";
 import type { ExerciseOption } from "@/lib/portal/types";
 import { dbErr } from "@/lib/dbError";
 import { deleteWorkoutTemplate, saveOwnPlanAsTemplate } from "@/lib/templates";
-import { EXERCISE_NOTE_MAX } from "@/lib/workouts/exerciseNote";
+import { cleanExerciseNote } from "@/lib/workouts/exerciseNote";
 import { clampInt, optionalNum } from "@/lib/workouts/clamp";
 import { cleanSupersetId, normalizeSupersets } from "@/lib/workouts/superset";
 
@@ -121,7 +121,7 @@ function cleanEntries(raw: unknown): CleanEntry[] {
         reps: cleanText(x.reps, 20) || "10",
         load_kg: optionalNum(x.loadKg, 0, 1000),
         rest_seconds: rest === null ? null : Math.round(rest),
-        tempo: cleanText(x.note, EXERCISE_NOTE_MAX) || null,
+        tempo: cleanExerciseNote(x.note),
         superset: cleanSupersetId(x.superset),
       };
     })

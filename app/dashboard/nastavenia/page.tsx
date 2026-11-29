@@ -365,13 +365,13 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
   ];
 
   return (
-    <div className={styles.settingsPageWide}>
+    <div className={styles.settingsPage}>
       <div className={styles.pageHead}>
         <h1>{t("title")}</h1>
         <p>{t("subtitle")}</p>
       </div>
 
-      <SectionTabs sections={sections} initialId={sekcia} param="sekcia" ariaLabel={t("tabsAria")} layout="side" clearParams={["stav"]} />
+      <SectionTabs sections={sections} initialId={sekcia} param="sekcia" ariaLabel={t("tabsAria")} wide clearParams={["stav"]} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   WEIGHT_MAX_KG,
   type SetDraftRow,
 } from "@/lib/workouts/setInput";
+import { TrainerTip } from "./TrainerTip";
 import { timedSeconds } from "@/lib/workouts/timedReps";
 import { isNewPersonalRecord, progressionHint, type ExerciseHistory } from "@/lib/gamification/progression";
 import { exerciseKeyOf } from "@/lib/gamification/records";
@@ -583,7 +584,7 @@ export function WorkoutSetsFields({
             ) : (
               <>
             {/* poznámka k cviku z plánu (v dátach `tempo`) — počas tréningu po ruke */}
-            {exIdx < planExercises.length && ex.tempo && <p className={styles.logExerciseNote}>„{ex.tempo}“</p>}
+            {exIdx < planExercises.length && ex.tempo && <TrainerTip text={ex.tempo} />}
             {(() => {
               const hint = hintText(ex);
               return hint ? (

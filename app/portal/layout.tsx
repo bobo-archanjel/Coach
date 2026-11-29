@@ -26,6 +26,7 @@ import { NotificationBellSlot } from "./NotificationBell";
 import { AchievementHost } from "./AchievementHost";
 import { FinishSummaryHost } from "./FinishSummaryHost";
 import { RingsHost } from "./RingsHost";
+import { PortalCommentsProvider } from "./PortalComments";
 import { loadCosmetics } from "@/lib/gamification/cosmeticsServer";
 import { frameClassName } from "./frameClass";
 import themes from "@/app/components/clientThemes.module.css";
@@ -169,7 +170,7 @@ export default async function PortalLayout({ children }: { children: React.React
               (PortalSkeletonOverlay) prekryje presne stĺpec obsahu, nie panel/lištu */}
           <div className={s.v6Stage}>
             <main className={s.v6Main}>
-              {children}
+              <PortalCommentsProvider>{children}</PortalCommentsProvider>
               {tb && <p className={brand.poweredBy}>{tb("poweredBy")}</p>}
             </main>
             <PortalSkeletonOverlay />

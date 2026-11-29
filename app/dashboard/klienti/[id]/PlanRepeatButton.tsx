@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { ProgressionDialog, type ProgressionDay } from "@/app/portal/trening/PlanReviewView";
 import { createProgressedPlanAction, getPlanProgressionAction } from "@/app/dashboard/treningy/actions";
-import { ActionSparkIcon } from "@/app/components/ActionIcons";
+import { ActionRepeatProgressIcon } from "@/app/components/ActionIcons";
 import pa from "@/app/components/planActions.module.css";
 import styles from "../../dashboard.module.css";
 
@@ -47,7 +47,7 @@ export function PlanRepeatButton({ planId }: { planId: string }) {
         aria-busy={loading || undefined}
         data-testid="plan-repeat"
       >
-        <ActionSparkIcon />
+        <ActionRepeatProgressIcon />
         {t("repeat")}
       </button>
       {!data && error && (
