@@ -300,6 +300,7 @@ export function previewResult(kind: string): PortalTrainingResult | null {
       state: "ok",
       data: {
         ...PREVIEW,
+        hasTrainer: false,
         // aktívny je vlastný rozpracovaný plán — „Na rade“ pri najbližšom neodcvičenom tréningu
         plans: PREVIEW.plans.filter((p) => p.source === "client").map((p) => ({ ...p, isActive: p.id === "plan-own" })),
         activePlanId: "plan-own",

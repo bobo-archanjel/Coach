@@ -4,6 +4,8 @@ import styles from "./portal.module.css";
 
 export type PlansTab = "plans" | "templates";
 
+export type PlansTabOption<T extends string> = { id: T; label: string; count: number; tour?: string };
+
 /**
  * Prepínač Plány / Moje šablóny v hlavičke sekcie Tréning aj Jedálniček (namiesto zbalenej
  * karty šablón nad plánmi). Štýl .modeToggle ako Vlastné / Od trénera; počty v zátvorke.
@@ -30,10 +32,31 @@ export function PlansTabs({
   plansTour?: string;
   templatesTour?: string;
 }) {
-  const tabs = [
-    { id: "plans" as const, label: plansLabel, count: plansCount, tour: plansTour },
-    { id: "templates" as const, label: templatesLabel, count: templatesCount, tour: templatesTour },
-  ];
+  return (
+    <PlansTabsGroup
+      value={value}
+      onChange={onChange}
+      ariaLabel={ariaLabel}
+      tabs={[
+        { id: "plans", label: plansLabel, count: plansCount, tour: plansTour },
+        { id: "templates", label: templatesLabel, count: templatesCount, tour: templatesTour },
+      ]}
+    />
+  );
+}
+
+/** Všeobecný prepínač s ľubovoľným počtom volieb (Tréning: Od trénera · Vlastné · Šablóny). */
+export function PlansTabsGroup<T extends string>({
+  value,
+  onChange,
+  tabs,
+  ariaLabel,
+}: {
+  value: T;
+  onChange: (tab: T) => void;
+  tabs: PlansTabOption<T>[];
+  ariaLabel: string;
+}) {
   return (
     <div className={`${styles.modeToggle} ${styles.plTabs}`} role="radiogroup" aria-label={ariaLabel}>
       {tabs.map((tab) => (
