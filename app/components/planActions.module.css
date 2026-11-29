@@ -132,10 +132,12 @@
 /* tenký rad nad dlaždicami (klient: Nastaviť ako aktívny | Uložiť ako šablónu) — rovnako široké */
 .rowThin {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+/* na úzkom mobile (320 px) by sa dve tlačidlá s nowrap textom nezmestili → zalomia sa pod seba */
 .rowThin > * {
-  flex: 1 1 0;
+  flex: 1 1 150px;
   min-width: 0;
 }
 .rowThin .wide {

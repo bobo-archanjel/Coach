@@ -3598,8 +3598,9 @@
   background: var(--fill);
 }
 .plTabs button {
-  flex: 1;
-  padding: 9px 14px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 8px;
   white-space: nowrap;
 }
 .trHeadTabs .trBuildBtn,

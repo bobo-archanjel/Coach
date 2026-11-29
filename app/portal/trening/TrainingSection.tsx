@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import type { ExerciseOption, PortalPlan, PortalTemplate, PortalTrainingData } from "@/lib/portal/types";
+import type { ExerciseOption, PlanSource, PortalPlan, PortalTemplate, PortalTrainingData } from "@/lib/portal/types";
 import {
   chooseActivePlanAction,
   deleteClientPlanAction,
@@ -19,7 +19,7 @@ import { BuilderDialog } from "@/app/components/BuilderDialog";
 import { PlanBand } from "@/app/components/PlanBand";
 import { PlanProgress } from "@/app/components/PlanProgress";
 import { CompletedWithComments } from "../PortalComments";
-import { PlansTabs, type PlansTab } from "../PlansTabs";
+import { PlansTabsGroup } from "../PlansTabs";
 import { clearBuilderDraft, loadBuilderDraft, type PlanBuilderDraft } from "./builderDraft";
 import { clearWorkoutStarted, markWorkoutStarted } from "../workoutSession";
 import { LoggedWorkoutEditor } from "../LoggedWorkoutEditor";
@@ -59,6 +59,8 @@ function BuilderLoading() {
    odcvičený (badge "Hotovo"), plán je jednorazový — namiesto "Začať tréning"
    je nefarebné "Upraviť hodnoty" (24 h po ukončení, 0049) priamo tu v paneli,
    po uplynutí okna už len informácia, že záznam je uzavretý. */
+
+type TrainingTab = PlanSource | "templates";
 
 const PlusIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -112,13 +114,25 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
   const [confirmTplDelete, setConfirmTplDelete] = useState<string | null>(null);
   // „Náhľad“ šablóny — okno s jej dňami a cvikmi (bez úprav)
   const [previewTpl, setPreviewTpl] = useState<PortalTemplate | null>(null);
-  // Tréningové plány / Moje šablóny — prepínač v hlavičke sekcie
-  const [tab, setTab] = useState<PlansTab>("plans");
   // ?plan=<id> (odkaz z upozornenia „Nový tréningový plán“) rozbalí presne ten plán,
   // inak aktívny plán (karta Dnes)
   const searchParams = useSearchParams();
   const linkedPlanId = searchParams.get("plan");
   const linkedPlan = linkedPlanId && plans.some((p) => p.id === linkedPlanId) ? linkedPlanId : null;
+  // Od trénera · Vlastné · Šablóny — jeden prepínač v hlavičke sekcie. „Od trénera“ sa skryje
+  // klientovi bez trénera (ak mu tréner plán už nejaký dal, ostáva).
+  const counts = {
+    trainer: plans.filter((p) => p.source === "trainer").length,
+    client: plans.filter((p) => p.source === "client").length,
+  };
+  const showTrainerTab = data.hasTrainer !== false || counts.trainer > 0;
+  // Predvolená voľba: skupina odkazovaného plánu, inak aktívneho plánu, inak tá, kde plány sú
+  const [tab, setTab] = useState<TrainingTab>(() => {
+    const linked = linkedPlan ? plans.find((p) => p.id === linkedPlan) : null;
+    const active = plans.find((p) => p.isActive);
+    const src = linked?.source ?? active?.source ?? (counts.trainer > 0 || counts.client === 0 ? "trainer" : "client");
+    return src === "trainer" && !showTrainerTab ? "client" : src;
+  });
   // ?day=<id> (odkaz z upozornenia „Tréner okomentoval tréning“) otvorí rovno odcvičený deň
   const linkedDayId = searchParams.get("day");
   // Všetky plány sú rozbalené (dni + akcie hneď viditeľné). Vybraný deň — samostatný krok
@@ -213,11 +227,15 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
   // Uloženie aj zmazanie revalidujú /portal — čerstvý zoznam prichádza v odpovedi
   // akcie; router.refresh() navyše by celú stránku vykreslil zo servera druhýkrát.
   const onSaved = () => {
+    // nový vlastný plán — rovno ho ukázať v skupine Vlastné
+    if (!editing) setTab("client");
     leaveBuilder();
   };
 
   useEffect(() => {
     if (!linkedPlan) return;
+    const linkedSource = plans.find((p) => p.id === linkedPlan)?.source;
+    if (linkedSource) setTab(linkedSource);
     const linkedDay = linkedDayId ? plans.find((p) => p.id === linkedPlan)?.days.find((d) => d.id === linkedDayId) : null;
     setSelected(linkedDay && linkedDayId ? { planId: linkedPlan, dayId: linkedDayId } : null);
     setMode("list");
@@ -337,6 +355,8 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
     </header>
   );
 
+  const shownPlans = plans.filter((p) => p.source === tab);
+
   if (mode === "build") {
     // náhľad = vyhodnotenie (aj rozpracovaného plánu — rátajú sa odcvičené tréningy), nič sa nemení
     const viewOnly = previewing && editing !== null;
@@ -379,18 +399,18 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
     )}
     <section aria-label={tr("plans")} className={styles.trWrap}>
       <div className={`${styles.trHead} ${styles.trHeadTabs}`}>
-        <PlansTabs
+        <PlansTabsGroup
           value={tab}
           onChange={(next) => {
             setTab(next);
             setConfirmTplDelete(null);
           }}
-          plansLabel={tr("plans")}
-          templatesLabel={tr("myTemplates")}
-          plansCount={plans.length}
-          templatesCount={templates.length}
+          tabs={[
+            ...(showTrainerTab ? [{ id: "trainer" as const, label: tr("tabTrainer"), count: counts.trainer }] : []),
+            { id: "client" as const, label: tr("tabOwn"), count: counts.client },
+            { id: "templates" as const, label: tr("tabTemplates"), count: templates.length, tour: "training-templates" },
+          ]}
           ariaLabel={tr("tabsAria")}
-          templatesTour="training-templates"
         />
         <button
           type="button"
@@ -530,16 +550,26 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
             )}
           </div>
         )
-      ) : plans.length === 0 ? (
-        <div className={styles.panel}>
-          <p className={styles.trEmptyLead}>{tr("emptyLead")}</p>
-          <p className={styles.trEmptyBody}>
-            {tr("emptyText")} {tr("trainerHint")}
-          </p>
+      ) : shownPlans.length === 0 ? (
+        <div className={styles.panel} data-tour="training-plans" data-testid="plans-empty">
+          {tab === "trainer" ? (
+            <>
+              <p className={styles.trEmptyLead}>{tr("emptyTrainerLead")}</p>
+              <p className={styles.trEmptyBody}>{tr("emptyTrainerText")}</p>
+            </>
+          ) : (
+            <>
+              <p className={styles.trEmptyLead}>{tr("emptyOwnLead")}</p>
+              <p className={styles.trEmptyBody}>{tr("emptyText")}</p>
+              <button type="button" className={styles.trBuildBtn} onClick={() => openBuilder(null)}>
+                <PlusIcon /> {tr("ownWorkout")}
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <ul className={styles.trPlanList} data-tour="training-plans">
-          {plans.map((plan) => {
+          {shownPlans.map((plan) => {
             const selectedDay =
               selected?.planId === plan.id ? (plan.days.find((d) => d.id === selected.dayId) ?? null) : null;
             // celý plán odcvičený — „Hotovo“, aktívnym sa už nastaviť nedá (callSetActivePlan to odmietne)
@@ -838,7 +868,7 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
         </ul>
       )}
 
-      {tab === "plans" && plans.length > 1 && <p className={styles.trHint}>{tr("hint")}</p>}
+      {tab !== "templates" && shownPlans.length > 1 && <p className={styles.trHint}>{tr("hint")}</p>}
     </section>
     </>
   );

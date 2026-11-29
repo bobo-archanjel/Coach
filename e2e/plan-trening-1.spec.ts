@@ -23,7 +23,7 @@ test.describe("nový plán má „Tréning 1“", () => {
 
   test("klient: šablóna ani úprava „Tréning 1“ nepridajú", async ({ page }) => {
     await page.goto("/portal/trening?preview=ok");
-    await page.getByRole("radio", { name: /Moje šablóny/ }).click();
+    await page.getByRole("radio", { name: /Šablóny/ }).click();
     await page.getByRole("button", { name: "Použiť" }).click();
     const days = page.getByRole("group", { name: "Tréningové dni" });
     await expect(days.getByRole("button", { name: /Tréning 1/ })).toHaveCount(0);

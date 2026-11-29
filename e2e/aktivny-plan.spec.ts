@@ -23,16 +23,24 @@ test.describe("aktívny plán — náhľady", () => {
     await change.click();
     const sheet = page.getByRole("dialog", { name: "Aktívny tréningový plán" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("button")).toHaveCount(5); // zavrieť + 4 plány
+    // prepínač Od trénera 3 | Vlastné 1 — otvorí sa na skupine aktívneho plánu
+    await expect(sheet.getByRole("radio", { name: /Od trénera/ })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByRole("radio", { name: /Od trénera/ })).toContainText("3");
+    await expect(sheet.getByRole("radio", { name: /Vlastné/ })).toContainText("1");
+    await expect(sheet.getByRole("button")).toHaveCount(4); // zavrieť + 3 plány od trénera (radiá nie sú button)
+    await expect(sheet.getByRole("button", { name: /Môj ranný tréning/ })).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: /Silový 3× týždenne/ })).toHaveAttribute("aria-current", "true");
-    await expect(sheet.getByRole("button", { name: /Môj ranný tréning/ })).not.toHaveAttribute("aria-current", "true");
-    await expect(sheet.getByText("Vlastný")).toBeVisible();
     // fokus na aktívnom pláne; plán bez cvikov sa zvoliť nedá (ako v Tréningu)
     await expect(sheet.getByRole("button", { name: /Silový 3× týždenne/ })).toBeFocused();
     await expect(sheet.getByRole("button", { name: /Rozpracovaný plán/ })).toBeDisabled();
     // celý odcvičený plán: „Hotovo“, zvoliť sa nedá
     await expect(sheet.getByRole("button", { name: /Letný plán/ })).toBeDisabled();
     await expect(sheet.getByRole("button", { name: /Letný plán/ })).toContainText("Hotovo");
+    // skupina Vlastné
+    await sheet.getByRole("radio", { name: /Vlastné/ }).click();
+    await expect(sheet.getByRole("button", { name: /Môj ranný tréning/ })).not.toHaveAttribute("aria-current", "true");
+    await expect(sheet.getByRole("button", { name: /Silový 3× týždenne/ })).toHaveCount(0);
+    await expect(sheet.getByText("Vlastný")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(change).toBeFocused();
@@ -48,6 +56,9 @@ test.describe("aktívny plán — náhľady", () => {
     await page.goto("/portal/trening?preview=ok");
     // všetky plány sú rozbalené — aktívny bez tlačidla, neaktívny (nedokončený) s ním
     await expect(page.locator("#plan-plan-trainer").getByRole("button", { name: "Nastaviť ako aktívny" })).toHaveCount(0);
+    // skupina Od trénera: aktívny a odcvičený plán bez tlačidla
+    await expect(page.getByRole("button", { name: "Nastaviť ako aktívny" })).toHaveCount(0);
+    await page.getByRole("radio", { name: /Vlastné/ }).click();
     await expect(page.locator("#plan-plan-own").getByRole("button", { name: "Nastaviť ako aktívny" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Nastaviť ako aktívny" })).toHaveCount(1);
   });
@@ -144,7 +155,7 @@ test.describe("aktívny plán — reálna DB (klient aj tréner)", () => {
 
     // ---------- klient: Tréning → Nastaviť ako aktívny ----------
     await loginV6(page, env.clientEmail!);
-    await page.goto("/portal/trening");
+    await page.goto(`/portal/trening?plan=${planA}`);
     await page.locator(`#plan-${planA}`).getByRole("button", { name: "Nastaviť ako aktívny" }).click();
     await expect(page.getByText(`Na karte Dnes je teraz „${names.a}“.`)).toBeVisible({ timeout: 15_000 });
     expect(await activeId()).toBe(planA);

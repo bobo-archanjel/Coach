@@ -108,7 +108,10 @@
     "fromTrainer": "Od trenéra",
     "own": "Vlastní",
     "switching": "Přepínám…",
-    "done": "Hotovo"
+    "done": "Hotovo",
+    "tabsAria": "Zobrazit plány",
+    "tabTrainer": "Od trenéra",
+    "tabOwn": "Vlastní"
   },
   "cooperation": {
     "close": "Zavřít upozornění",
