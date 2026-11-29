@@ -9,10 +9,12 @@ test.describe("prepínač plány / moje šablóny", () => {
 
   test("Tréning: plány a šablóny v záložkách", async ({ page }) => {
     await page.goto("/portal/trening?preview=ok");
-    const plansTab = page.getByRole("radio", { name: /Tréningové plány/ });
-    const tplTab = page.getByRole("radio", { name: /Moje šablóny/ });
+    const plansTab = page.getByRole("radio", { name: /Od trénera/ });
+    const ownTab = page.getByRole("radio", { name: /Vlastné/ });
+    const tplTab = page.getByRole("radio", { name: /Šablóny/ });
     await expect(plansTab).toHaveAttribute("aria-checked", "true");
-    await expect(plansTab).toContainText("4"); // vrátane odcvičených „Letný plán“ a „Moja jesenná sila“
+    await expect(plansTab).toContainText("2"); // vrátane odcvičeného „Letný plán“
+    await expect(ownTab).toContainText("2"); // vrátane odcvičenej „Moja jesenná sila“
     await expect(tplTab).toContainText("1");
     await expect(page.getByText("Silový plán — 3× týždenne").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Použiť" })).toHaveCount(0);

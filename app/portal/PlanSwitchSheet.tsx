@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import type { PortalPlanChoice } from "@/lib/portal/types";
+import type { PlanSource, PortalPlanChoice } from "@/lib/portal/types";
 import { chooseActivePlanAction } from "@/app/portal/trening/actions";
 import { clearWorkoutStarted, isWorkoutStarted } from "@/app/portal/workoutSession";
 import s from "./portal.module.css";
@@ -87,6 +87,15 @@ function PlanSwitchSheet({
 }) {
   const t = useTranslations("today.planSwitch");
   const [pending, startTransition] = useTransition();
+  // prepínač Od trénera / Vlastné (len ak sú plány v oboch skupinách) — otvorí sa na skupine aktívneho plánu
+  const counts = {
+    trainer: choice.plans.filter((p) => p.source === "trainer").length,
+    client: choice.plans.filter((p) => p.source === "client").length,
+  };
+  const split = counts.trainer > 0 && counts.client > 0;
+  const activeSource = choice.plans.find((p) => p.id === choice.activePlanId)?.source ?? "trainer";
+  const [tab, setTab] = useState<PlanSource>(activeSource);
+  const shown = split ? choice.plans.filter((p) => p.source === tab) : choice.plans;
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // tréning práve beží (Začať tréning na Dnes) — prepnutie ho preruší
@@ -149,8 +158,24 @@ function PlanSwitchSheet({
             {t("inProgress")}
           </p>
         )}
+        {split && (
+          <div className={`${s.modeToggle} ${s.mpTabs}`} role="radiogroup" aria-label={t("tabsAria")}>
+            {(["trainer", "client"] as const).map((src) => (
+              <button
+                key={src}
+                type="button"
+                role="radio"
+                aria-checked={tab === src}
+                className={tab === src ? s.modeOn : undefined}
+                onClick={() => setTab(src)}
+              >
+                {src === "client" ? t("tabOwn") : t("tabTrainer")} <span className={s.mpTabCount}>{counts[src]}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ul className={s.psList}>
-          {choice.plans.map((plan) => {
+          {shown.map((plan) => {
             const active = plan.id === choice.activePlanId;
             // plán bez cvikov sa odcvičiť nedá a celý odcvičený už nie je čo cvičiť —
             // rovnako ako v Tréningu ho nejde zvoliť

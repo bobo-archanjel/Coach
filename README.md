@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-11-29** — **Klient: tréningové plány „Od trénera“ / „Vlastné“** (`feature/treningy-od-trenera-vlastne`, bez migrácie).
+  - Tréning: prepínač Od trénera · Vlastné · Šablóny s počtami; otvorí sa na skupine aktívneho plánu, `?plan=` prepne na skupinu plánu, nový vlastný plán → Vlastné; klient bez trénera „Od trénera“ nevidí.
+  - Dnes → „Zmeniť plán“: prepínač Od trénera | Vlastné (len keď sú plány v oboch skupinách).
+  - Karta plánu: tlačidlá „Nastaviť ako aktívny“ / „Uložiť ako šablónu“ sa na 320 px zalomia (predtým pretekali).
 - **2026-11-29** — **Šablóny verejnej stránky a Klasik 2.0 v `dev`** (merge `feature/stranka-sablony`, **migrácie `0090` a `0091`** musia byť spustené pred nasadením).
 - **2026-11-29** — **Komentáre trénera k odcvičeným tréningom, poznámka ku cviku, oprava merania, záložky nastavení hore** (`feature/fixy-merania-nastavenia`, **migrácia `0092_workout_log_comments.sql`**).
   - Komentáre trénera: k celému odcvičenému tréningu (do 1000 znakov) aj ku cviku (do 300), kedykoľvek neskôr; upraviť/zmazať. Klient ich vidí v Dnes, Tréningu a histórii, vo zvončeku „Tréner okomentoval tvoj tréning…“. Hodnoty klienta sa nemenia, zámok dokončeného tréningu ostáva. Tabuľka `workout_log_comments` (RLS, RPC `mark_workout_comments_seen`); bez migrácie sa komentáre len skryjú.

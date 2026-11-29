@@ -268,10 +268,10 @@
       },
       "plans": {
         "title": "Tvoje plány",
-        "body": "Ťukni na plán: uvidíš jeho dni a cviky, spustíš tréning alebo plán nastavíš ako aktívny. Aktívny plán sa ukazuje na karte Dnes."
+        "body": "Prepínačom hore vyberieš plány od trénera, vlastné plány alebo šablóny. Ťukni na plán: uvidíš jeho dni a cviky, spustíš tréning alebo plán nastavíš ako aktívny. Aktívny plán sa ukazuje na karte Dnes."
       },
       "templates": {
-        "title": "Moje šablóny",
+        "title": "Šablóny",
         "body": "Vlastný tréning si môžeš uložiť ako šablónu a neskôr z nej vytvoriť nový."
       }
     },

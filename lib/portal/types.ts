@@ -310,6 +310,8 @@ export interface PortalTrainingData {
   templates: PortalTemplate[];
   /** id prihláseného — rozpracovaný koncept buildera v prehliadači patrí len jemu (builderDraft.ts) */
   draftOwner: string;
+  /** má priradeného trénera — bez neho sa voľba „Od trénera“ v zozname plánov neukazuje (undefined = áno) */
+  hasTrainer?: boolean;
   /** len DEV náhľad (?preview=): vyhodnotenie hotového plánu bez servera, podľa id plánu */
   previewReview?: Record<string, PlanReview>;
 }
