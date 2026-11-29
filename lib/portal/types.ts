@@ -611,3 +611,13 @@ export type PortalAiChatResult =
   /** tréner nemá tarifu s AI Koučom (Pro/Business) alebo mu predplatné vypršalo */
   | { state: "coach_locked" }
   | { state: "error"; message?: string };
+
+/** Recept v knižnici receptov klienta (/portal/strava/recepty): text v jazyku klienta, suroviny na `servings` porcií. */
+export interface PortalLibraryRecipe extends PortalRecipe {
+  tags: string[];
+  mealSlots: string[];
+  /** makrá jednej porcie */
+  perServing: { kcal: number; proteinG: number; carbsG: number; fatG: number; grams: number };
+  /** surové suroviny so snapshotom makier — na prepočet a zápis do denníka */
+  rawIngredients: import("@/lib/recipes").RecipeIngredient[];
+}

@@ -68,7 +68,7 @@
     "removeStep": "Odebrat krok {n}",
     "moveStepUp": "Posunout krok {n} výš",
     "visible": "Sdílet s klienty",
-    "visibleHint": "Klient uvidí tento recept i mimo svého jídelníčku. Recept ve vlastním jídelníčku vidí vždy.",
+    "visibleHint": "Klient uvidí tento recept i mimo svého jídelníčku — v sekci Jídelníček → Recepty. Recept ve vlastním jídelníčku vidí vždy.",
     "perServingTitle": "Na 1 porci",
     "totalLine": "Celý recept: {kcal} kcal · {grams} g",
     "save": "Uložit recept",
@@ -217,6 +217,33 @@
       "aiFailed": "Import se nepodařil. Zkus to prosím znovu.",
       "notReady": "Import receptů zatím není připravený — správce ještě nespustil aktualizaci databáze.",
       "tooManyRequests": "Příliš mnoho pokusů. Zkus to za chvíli."
+    }
+  },
+  "portal": {
+    "segmentAria": "Jídelníček nebo recepty",
+    "segmentPlan": "Jídelníček",
+    "segmentRecipes": "Recepty",
+    "title": "Recepty od trenéra",
+    "searchLabel": "Hledat recept",
+    "searchPlaceholder": "Hledat podle názvu",
+    "slotFilterAria": "Filtr podle jídla dne",
+    "allSlots": "Všechna",
+    "kcalPerServing": "{kcal} kcal / porce",
+    "macrosShort": "B {p} g · S {c} g · T {f} g",
+    "prep": "{n} min",
+    "open": "Zobrazit recept: {name}",
+    "empty": "Trenér ti zatím nezpřístupnil žádné recepty.",
+    "noMatch": "Hledání neodpovídá žádný recept.",
+    "notReady": "Recepty zatím nejsou dostupné.",
+    "loadFailed": "Recepty se nepodařilo načíst. Zkus to za chvíli.",
+    "card": {
+      "servings": "Počet porcí",
+      "servingsMinus": "Méně porcí",
+      "servingsPlus": "Více porcí",
+      "servingsValue": "{count, plural, one {# porce} few {# porce} many {# porce} other {# porcí}}",
+      "perServingBase": "Recept je na {count, plural, one {# porci} few {# porce} many {# porce} other {# porcí}}",
+      "macros": "Makra pro zvolené porce",
+      "mealSlot": "Jídlo dne"
     }
   }
 }
