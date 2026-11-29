@@ -9,7 +9,8 @@ import l from "./leads.module.css";
 
 /* Zoznam záujemcov z verejnej stránky — záložka Nastavenia → Záujemcovia. Číta sa cez RLS (len vlastní). Bez Business
    a bez uložených záujemcov ukáže zamknutú kartu; po strate Business ostanú existujúci záujemcovia viditeľní
-   (dá sa ich vybaviť aj zmazať). Pred migráciou 0083 tabuľka chýba → „nepodarilo sa načítať“, nie pád. */
+   (dá sa ich vybaviť aj zmazať). Pred migráciou 0083 tabuľka chýba → „nepodarilo sa načítať“, nie pád.
+   Riadok: meno, vybraná služba (inak cieľ) · dátum, stav. */
 
 export interface LeadRow {
   id: string;
@@ -18,6 +19,8 @@ export interface LeadRow {
   goal: string;
   status: LeadStatus;
   created_at: string;
+  /** služba vybraná vo formulári (0091; pred migráciou chýba, prázdna = bez služby) */
+  service_name?: string;
 }
 
 /** Adresa záložky Záujemcovia (voliteľne s filtrom stavu). */
@@ -61,7 +64,8 @@ export async function LeadsPanel({ rows: all, error, business, filter }: { rows:
                 <span className={l.rowMain}>
                   <span className={l.rowName}>{r.name}</span>
                   <span className={l.rowMeta}>
-                    {tl(r.goal as never)} · {dateFmt.format(new Date(r.created_at))}
+                    {/* vybraná služba je pre trénera dôležitejšia než cieľ (ten je v detaile) */}
+                    {r.service_name ? r.service_name : tl(r.goal as never)} · {dateFmt.format(new Date(r.created_at))}
                   </span>
                 </span>
                 <span className={`${l.badge} ${l[`s_${r.status}`]}`}>{t(`status.${r.status}`)}</span>

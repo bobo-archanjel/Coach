@@ -11,9 +11,9 @@ import type { LeadInput } from "./leads";
  * E-mail trénerovi o novom záujemcovi (adresa z jeho účtu). Bez nastaveného SMTP je to zalogovaný no-op
  * (sendMail), nikdy nevyhodí výnimku — záujemca je v tom čase už uložený, e-mail je len bonus k zvončeku.
  * Počet e-mailov je prirodzene ohraničený limitmi formulára (reserve_lead_submit: max. 10/hod a 40/deň na trénera).
- * Odpoveď (Reply-To) ide priamo záujemcovi.
+ * Odpoveď (Reply-To) ide priamo záujemcovi. `service` = služba vybraná vo formulári (už overená, inak prázdna).
  */
-export async function sendLeadNotification(admin: SupabaseClient, trainerId: string, lead: LeadInput): Promise<void> {
+export async function sendLeadNotification(admin: SupabaseClient, trainerId: string, lead: LeadInput & { service?: string }): Promise<void> {
   try {
     const cfg = getSmtpConfig();
     if (!cfg) return;

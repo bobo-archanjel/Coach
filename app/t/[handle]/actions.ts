@@ -4,18 +4,21 @@
 // BEZ prihlásenia, takže TU sa overuje všetko: honeypot, limit z IP v pamäti, validácia a čistenie
 // vstupu, Cloudflare Turnstile (siteverify), viditeľnosť stránky (publikovaná + Business, cez RPC),
 // atómové limity v DB (reserve_lead_submit: IP, tréner, duplicita) a až potom zápis cez service role
-// (na trainer_leads nie je žiadna INSERT politika pre anon/authenticated).
+// (na trainer_leads nie je žiadna INSERT politika pre anon/authenticated). Voliteľne vybraná služba sa
+// uloží len ako presný názov jednej zo služieb trénera (resolveLeadService), inak bez služby.
 
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
+import { isMissingColumnError } from "@/lib/columnFallback";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { isHoneypotTripped } from "@/lib/turnstile";
 import { verifyTurnstile } from "@/lib/turnstileVerify";
 import { TERMS_VERSION } from "@/lib/legal/terms";
 import { isHandleShape } from "@/lib/publicPage/handle";
-import { LEAD_SUBMIT_LIMITS, validateLead, type LeadSubmitDecision } from "@/lib/publicPage/leads";
+import { LEAD_SUBMIT_LIMITS, resolveLeadService, validateLead, type LeadSubmitDecision } from "@/lib/publicPage/leads";
 import { clientIp, hashValue } from "@/lib/publicPage/ip";
 import { sendLeadNotification } from "@/lib/publicPage/leadMail";
 
@@ -31,6 +34,17 @@ const DECISION_KEY: Record<Exclude<LeadSubmitDecision, "ok">, string> = {
   trainer_hour: "trainerBusy",
   trainer_day: "trainerBusy",
 };
+
+/** Vybraná služba z formulára → presný názov jednej zo služieb trénera, inak "" (aj pri chybe čítania — lead sa neodmietne). */
+async function pickedService(admin: SupabaseClient, trainerId: string, raw: FormDataEntryValue | null): Promise<string> {
+  if (typeof raw !== "string" || raw.trim() === "") return "";
+  const { data, error } = await admin.from("trainer_services").select("name").eq("trainer_id", trainerId);
+  if (error) {
+    console.error("publicPage.submitLead services:", error.message);
+    return "";
+  }
+  return resolveLeadService(raw, ((data ?? []) as { name?: unknown }[]).map((r) => (typeof r.name === "string" ? r.name : "")));
+}
 
 export async function submitLeadAction(_prev: LeadFormState, formData: FormData): Promise<LeadFormState> {
   const t = await getTranslations("publicPage.lead.errors");
@@ -97,7 +111,8 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
   }
 
   const v = parsed.value;
-  const { error: insErr } = await admin.from("trainer_leads").insert({
+  const service = await pickedService(admin, trainerId, formData.get("service"));
+  const lead = {
     trainer_id: trainerId,
     name: v.name,
     email: v.email,
@@ -109,7 +124,11 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
     consent_version: TERMS_VERSION,
     consent_at: new Date().toISOString(),
     ip_hash: ipHash,
-  });
+  };
+  const withService: Record<string, unknown> = service ? { ...lead, service_name: service } : lead;
+  let { error: insErr } = await admin.from("trainer_leads").insert(withService);
+  // pred migráciou 0091 stĺpec service_name chýba → záujemca sa uloží bez služby (nesmie sa stratiť)
+  if (insErr && service && isMissingColumnError(insErr)) ({ error: insErr } = await admin.from("trainer_leads").insert(lead));
   if (insErr) {
     console.error("publicPage.submitLead insert:", insErr.message);
     // rezervácia limitu sa vráti, nech chyba servera nepripraví návštevníka o pokus
@@ -118,6 +137,6 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
   }
 
   // e-mail trénerovi až po odoslaní odpovede (zvonček v appke berie počet z DB, e-mail je bonus)
-  after(() => sendLeadNotification(admin, trainerId, v));
+  after(() => sendLeadNotification(admin, trainerId, { ...v, service }));
   return { error: null, sent: true };
 }

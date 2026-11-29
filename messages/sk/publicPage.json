@@ -5,7 +5,9 @@
   "hero": {
     "cta": "Chcem trénovať s tebou",
     "online": "Online tréning",
-    "locationLabel": "Miesto"
+    "locationLabel": "Miesto",
+    "secondaryServices": "Pozri služby",
+    "secondaryAbout": "Spoznaj ma"
   },
   "sections": {
     "about": "O mne",
@@ -53,6 +55,9 @@
     "availabilityPlaceholder": "napr. pracovné dni večer",
     "message": "Správa",
     "messagePlaceholder": "Čo chceš dosiahnuť, máš nejaké obmedzenia alebo otázky?",
+    "service": "Ktorá služba ťa zaujíma?",
+    "serviceNone": "Ešte neviem — poraď mi",
+    "servicePicked": "Vybraná služba:",
     "consent": "Súhlasím so spracovaním osobných údajov z formulára na účely kontaktovania zo strany trénera. Údaje sa uchovávajú najviac 12 mesiacov.",
     "privacyLink": "Zásady ochrany osobných údajov",
     "submit": "Odoslať",
@@ -122,15 +127,26 @@
     "servicePrice": "Cena",
     "servicePricePlaceholder": "od 49 € / mesiac",
     "serviceDesc": "Popis",
+    "serviceDescHint": "Každú výhodu napíš na nový riadok — šablóna Klasik ich ukáže ako zoznam so ✓.",
+    "serviceFeatured": "Najobľúbenejšia",
+    "serviceFeaturedHint": "Jednu službu môžeš označiť ako „Najobľúbenejšia“ — na stránke sa zvýrazní.",
     "addService": "Pridať službu",
     "removeService": "Odstrániť službu {n}",
     "testimonialsTitle": "Referencie od klientov",
     "testimonialsHint": "Max. {max}. Na stránke sú označené ako referencie od klientov. Pridaj ich len so súhlasom klienta, bez hodnotenia hviezdičkami.",
+    "testimonialsHiddenNote": "Šablóna {name} referencie nezobrazuje — uvidia ich len ostatné šablóny.",
     "testimonialAuthor": "Meno alebo iniciály",
     "testimonialAuthorPlaceholder": "Jana K.",
     "testimonialBody": "Text referencie",
     "addTestimonial": "Pridať referenciu",
     "removeTestimonial": "Odstrániť referenciu {n}",
+    "photoTitle": "Tvoja fotka",
+    "photoHint": "Hlavná fotka tvojej stránky — ukáže sa v úvode a na pozvánke pre klientov. Najlepšie na výšku, aspoň 800 px.",
+    "photoAdd": "Nahrať fotku",
+    "photoChange": "Zmeniť",
+    "photoRemove": "Odstrániť",
+    "photoUploading": "Nahrávam…",
+    "needBranding": "Logo a farbu značky nastavíš v záložke Značka. Šablóna Klasik má vlastné farby stránky (Vzhľad stránky vyššie).",
     "galleryTitle": "Galéria",
     "galleryHint": "Max. {max} fotiek. Nahrajú sa hneď, fotka sa pred nahratím zmenší.",
     "galleryAdd": "Pridať fotku",
@@ -140,7 +156,7 @@
     "save": "Uložiť stránku",
     "saving": "Ukladám…",
     "saved": "Stránka je uložená.",
-    "needBranding": "Logo, farbu a fotku nastavíš v sekcii Moja značka vyššie.",
+    "loadFailed": "Stránku, služby alebo referencie sa nepodarilo načítať. Obnov stránku — uloženie je vypnuté, aby sa nič neprepísalo.",
     "errors": {
       "notSignedIn": "Nie si prihlásený.",
       "notTrainer": "Táto akcia je len pre trénerov.",
@@ -173,7 +189,13 @@
       "galleryFull": "Galéria je plná (max. 6 fotiek).",
       "tooLarge": "Súbor je príliš veľký.",
       "badType": "Povolené sú len obrázky PNG, JPG alebo WebP.",
-      "decodeFailed": "Obrázok sa nepodarilo spracovať."
+      "decodeFailed": "Obrázok sa nepodarilo spracovať.",
+      "templateInvalid": "Táto šablóna neexistuje.",
+      "templateNeedPage": "Najprv ulož stránku.",
+      "templateUnavailable": "Šablóny budú dostupné po aktualizácii databázy.",
+      "paletteInvalid": "Táto paleta neexistuje.",
+      "pageAccentInvalid": "Farba tlačidiel musí byť v tvare #RRGGBB.",
+      "colorsUnavailable": "Šablóna je uložená. Farby budú dostupné po aktualizácii databázy."
     }
   },
   "dash": {
@@ -203,6 +225,7 @@
     "received": "Prišlo {date}",
     "email": "E-mail",
     "phone": "Telefón",
+    "service": "Služba",
     "goal": "Cieľ",
     "experience": "Skúsenosti",
     "availability": "Kedy sa hodí",
@@ -252,5 +275,91 @@
     "back": "Späť do nastavení",
     "banner": "Náhľad tvojej verejnej stránky — tak ju uvidia návštevníci.",
     "bannerDraft": "Stránka zatiaľ nie je zverejnená — vidíš ju len ty."
+  },
+  "templates": {
+    "title": "Vzhľad stránky",
+    "subtitle": "Vyber si šablónu a farby stránky. Texty, služby a fotky ostávajú rovnaké, takže prepnutím o nič neprídeš.",
+    "legend": "Šablóna verejnej stránky",
+    "active": "Aktívna",
+    "preview": "Náhľad",
+    "save": "Uložiť vzhľad",
+    "saving": "Ukladám…",
+    "saved": "Vzhľad stránky je uložený.",
+    "previewBanner": "Náhľad šablóny „{name}“ s tvojimi údajmi — zatiaľ nie je uložená.",
+    "previewBannerPalette": "Náhľad šablóny „{name}“ v palete „{palette}“ s tvojimi údajmi — zatiaľ nie je uložená.",
+    "names": {
+      "klasik": "Klasik",
+      "sport": "Šport",
+      "minimal": "Minimal",
+      "wellness": "Wellness"
+    },
+    "descriptions": {
+      "klasik": "Moderný sklenený web vo farbách podľa teba a s výrazným cenníkom.",
+      "sport": "Tmavý, drzý gym web s veľkou fotkou a výrazným písmom.",
+      "minimal": "Elegantný časopisecký web: serif, vzduch, cenník.",
+      "wellness": "Jemný, teplý web so zaoblenými tvarmi a oblúkovou fotkou."
+    },
+    "disabled": {
+      "locked": "Šablóny sú súčasťou tarify Business.",
+      "needPage": "Najprv ulož stránku (adresu a texty), potom si vyberieš šablónu.",
+      "notReady": "Šablóny budú dostupné po aktualizácii databázy."
+    },
+    "colorsTitle": "Farby stránky",
+    "colorsHint": "Paleta určí pozadie, sklo aj farby textu stránky. Farba značky z appky sa tu nepoužije.",
+    "colorsOnlyPalette": "Vlastné farby stránky má zatiaľ len šablóna {name}. Ostatné šablóny majú svoje farby a akcent podľa farby značky.",
+    "colorsNotReady": "Farby budú dostupné po aktualizácii databázy.",
+    "paletteLegend": "Farebná paleta",
+    "palettes": {
+      "ocean": "Oceán",
+      "aurora": "Polárna žiara",
+      "sunset": "Západ slnka",
+      "forest": "Les",
+      "berry": "Malina",
+      "sand": "Piesok",
+      "midnight": "Polnoc",
+      "neon": "Neón"
+    },
+    "customAccent": "Vlastná farba tlačidiel",
+    "customAccentHint": "Tlačidlá a zvýraznenia budú v tvojej farbe. Odtieň sa podľa potreby stmaví alebo zosvetlí, aby bol text čitateľný.",
+    "customAccentPicker": "Vybrať farbu tlačidiel",
+    "customAccentHex": "Farba tlačidiel v tvare #RRGGBB",
+    "usePaletteAccent": "Použiť farbu palety",
+    "previewColors": "Náhľad s týmito farbami"
+  },
+  "nav": {
+    "label": "Hlavná navigácia",
+    "about": "O mne",
+    "services": "Služby",
+    "testimonials": "Referencie",
+    "gallery": "Galéria",
+    "contact": "Kontakt",
+    "menu": "Menu",
+    "ctaShort": "Chcem trénovať"
+  },
+  "eyebrow": {
+    "about": "Spoznaj ma",
+    "services": "Spolupráca",
+    "testimonials": "Čo hovoria klienti",
+    "gallery": "Z tréningov",
+    "contact": "Ozvi sa mi"
+  },
+  "serviceCta": "Mám záujem",
+  "serviceCtaLabel": "Mám záujem: {name}",
+  "pricing": {
+    "intro": "Vyber si, čo ti sedí — ozvem sa ti a spolu doladíme detaily.",
+    "featured": "Najobľúbenejšia",
+    "cta": "Chcem toto",
+    "ctaLabel": "Chcem toto: {name}",
+    "help": "Nevieš si vybrať?",
+    "helpLink": "Napíš mi"
+  },
+  "contact": {
+    "lead": "Vyplň krátky formulár — ozvem sa ti a dohodneme ďalší krok.",
+    "where": "Kde ma nájdeš",
+    "follow": "Sleduj ma"
+  },
+  "footer": {
+    "copy": "© {year} {name}",
+    "links": "Odkazy v pätičke"
   }
 }
