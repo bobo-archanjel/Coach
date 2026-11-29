@@ -54,6 +54,8 @@ export interface RecipeRow {
   visible_to_clients: boolean;
   /** odkaz na pôvodnú stránku pri importovanom recepte (migrácia 0095; pred ňou stĺpec neexistuje) */
   source_url?: string | null;
+  /** zdroj fotky (JSONB, migrácia 0096; pred ňou stĺpec neexistuje) — číta sa cez parseImageCredit */
+  image_credit?: unknown;
   created_at: string;
   updated_at: string;
 }

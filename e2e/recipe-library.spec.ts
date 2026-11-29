@@ -1,11 +1,12 @@
 // i18n-ignore-file: testovacie vety (SK) pre knižnicu receptov FitPilot
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { LibraryRecipe, StapleFood } from "../scripts/recipe-library-core.mjs";
 import { pathToFileURL } from "node:url";
 import { libraryCopyFields, libraryTexts, localized, type LibraryRecipeRow } from "../lib/recipeLibrary";
-import { recipePerServing, type RecipeIngredient } from "../lib/recipes";
+import { recipePerServing, isOwnRecipeImagePath, type RecipeIngredient } from "../lib/recipes";
+import { isStaticImagePath, parseImageCredit, staticImageUrl } from "../lib/recipeImages";
 import { MEAL_SLOT_ORDER } from "../lib/meals";
 
 /**
@@ -265,5 +266,174 @@ test.describe("texty v jazyku používateľa", () => {
     expect(cs).toMatchObject({ name: "Ovesná kaše", description: "Sytá kaše.", instructions: "Uvař.\nPodávej.", tags: ["rychlé", "vegetariánské"] });
     expect(Object.keys(cs)).not.toContain("external_id");
     expect(Object.keys(cs)).not.toContain("trainer_id");
+  });
+});
+
+// ---------------------------------------------------------------- fotky knižnice (migrácia 0096)
+
+test.describe("fotky knižnice (Unsplash, migrácia 0096)", () => {
+  test("každý recept s fotkou: súbor v public/ existuje (≤ 200 kB, webp), údaje o autorovi sú úplné a smerujú na unsplash.com", () => {
+    const withImage = RECIPES.filter((r) => r.image);
+    expect(withImage.length).toBeGreaterThanOrEqual(50); // kvalita pred pokrytím, ale väčšina knižnice fotku má
+    for (const r of withImage) {
+      const im = r.image!;
+      expect(im.file, `${r.id} file`).toBe(`recipes/library/${r.id}.webp`);
+      const abs = path.join(REPO_ROOT, "public", ...im.file.split("/"));
+      expect(existsSync(abs), `${r.id}: chýba ${im.file}`).toBe(true);
+      const size = statSync(abs).size;
+      expect(size, `${r.id} veľkosť`).toBeGreaterThan(1_000);
+      expect(size, `${r.id} veľkosť`).toBeLessThanOrEqual(200 * 1024);
+      const head = readFileSync(abs).subarray(0, 12);
+      expect(head.subarray(0, 4).toString("ascii"), `${r.id} RIFF`).toBe("RIFF");
+      expect(head.subarray(8, 12).toString("ascii"), `${r.id} WEBP`).toBe("WEBP");
+      expect(im.unsplash_id, `${r.id} unsplash_id`).toMatch(/^[A-Za-z0-9_-]{6,20}$/);
+      expect(im.author_name.trim().length, `${r.id} author_name`).toBeGreaterThan(0);
+      expect(im.author_url, `${r.id} author_url`).toMatch(/^https:\/\/unsplash\.com\/@[\w.-]+\?utm_source=fitpilot&utm_medium=referral$/);
+      expect(im.photo_url, `${r.id} photo_url`).toBe(`https://unsplash.com/photos/${im.unsplash_id}?utm_source=fitpilot&utm_medium=referral`);
+    }
+    // tá istá fotka sa nepoužíva pre dva recepty
+    expect(new Set(withImage.map((r) => r.image!.unsplash_id)).size).toBe(withImage.length);
+  });
+
+  test("v public/recipes/library nie sú osirelé súbory (každý súbor patrí receptu s fotkou)", () => {
+    const files = readdirSync(path.join(REPO_ROOT, "public", "recipes", "library")).sort();
+    expect(files).toEqual(
+      RECIPES.filter((r) => r.image)
+        .map((r) => `${r.id}.webp`)
+        .sort(),
+    );
+  });
+
+  test("migrácia 0096 je aktuálna voči zdrojovým dátam (node scripts/build-recipe-library.mjs)", async () => {
+    const builder = await nativeImport(scriptUrl("build-recipe-library.mjs"));
+    const sql = readFileSync(path.join(REPO_ROOT, "supabase", "migrations", "0096_recipe_library_images.sql"), "utf8").split(String.fromCharCode(13, 10)).join("\n");
+    const begin = sql.indexOf("-- >>> IMAGES (generované, neupravuj ručne) >>>");
+    const end = sql.indexOf("-- <<< IMAGES <<<");
+    expect(begin).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(begin);
+    expect(sql.slice(begin, end).split("\n").slice(1).join("\n").trim()).toBe(builder.buildImagesSql().trim());
+  });
+
+  test("0096: idempotentná, upravuje len globálne riadky a nič nemaže", async () => {
+    const builder = await nativeImport(scriptUrl("build-recipe-library.mjs"));
+    const sql = readFileSync(path.join(REPO_ROOT, "supabase", "migrations", "0096_recipe_library_images.sql"), "utf8");
+    const generated = builder.buildImagesSql() as string;
+    expect(sql).toMatch(/add column if not exists image_credit jsonb/);
+    expect(sql).toMatch(/recipes_image_path_static_check/);
+    expect(sql).toContain("static:recipes/library/[a-z0-9-]{1,80}\\.webp$");
+    const updates = generated.split("\n").filter((l) => l.startsWith("update "));
+    expect(updates.length).toBe(RECIPES.filter((r) => r.image).length);
+    for (const u of updates) {
+      expect(u).toMatch(/^update public\.recipes set image_path = 'static:recipes\/library\/[a-z0-9-]+\.webp', image_credit = '\{.*\}'::jsonb where external_id = 'fitpilot:[a-z0-9-]+' and trainer_id is null;$/);
+    }
+    expect(sql).not.toMatch(/drop\s+(table|column)|delete\s+from|truncate/i);
+    expect(sql).not.toMatch(/\b(insert\s+into|update|delete\s+from)\s+public\.foods\b/i);
+  });
+
+  test("generátor odmietne fotku s nesprávnym súborom / cudzím odkazom / bez autora", async () => {
+    const builder = await nativeImport(scriptUrl("build-recipe-library.mjs"));
+    const base = RECIPES.find((r) => r.image)!;
+    expect(() => builder.validateImage(base)).not.toThrow();
+    expect(() => builder.validateImage({ ...base, image: { ...base.image, file: "recipes/library/ina.webp" } })).toThrow(/image\.file/);
+    expect(() => builder.validateImage({ ...base, image: { ...base.image, author_url: "https://evil.example/@x?utm_source=fitpilot&utm_medium=referral" } })).toThrow(/author_url/);
+    expect(() => builder.validateImage({ ...base, image: { ...base.image, photo_url: "https://unsplash.com/photos/ineid?utm_source=fitpilot&utm_medium=referral" } })).toThrow(/photo_url/);
+    expect(() => builder.validateImage({ ...base, image: { ...base.image, author_name: " " } })).toThrow(/author_name/);
+  });
+});
+
+test.describe("statická cesta fotky receptu (lib/recipeImages)", () => {
+  test("staticImageUrl: len presný tvar static:recipes/library/<slug>.webp → verejná cesta", () => {
+    expect(staticImageUrl("static:recipes/library/ovsena-kasa-banan-arasidy.webp")).toBe("/recipes/library/ovsena-kasa-banan-arasidy.webp");
+    for (const bad of [
+      null,
+      undefined,
+      "",
+      "recipes/library/x.webp",
+      "static:",
+      "static:recipes/library/.webp",
+      "static:recipes/library/x.png",
+      "static:recipes/library/X.webp", // veľké písmená
+      "static:recipes/library/a_b.webp",
+      "static:recipes/library/../../etc/passwd.webp",
+      "static:recipes/library/a/b.webp",
+      "static:/recipes/library/x.webp",
+      "static:recipes/other/x.webp",
+      "static:https://evil.example/x.webp",
+      "static://evil.example/x.webp",
+      "static:recipes/library/x.webp?x=1",
+      "static:recipes/library/x.webp\n",
+      " static:recipes/library/x.webp",
+      `static:recipes/library/${"a".repeat(81)}.webp`,
+      "00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000.webp", // súkromná fotka nie je statická
+    ]) {
+      expect(staticImageUrl(bad as string | null | undefined), String(bad)).toBeNull();
+    }
+  });
+
+  test("isStaticImagePath rozpoznáva predponu aj pri neplatnej hodnote (taká sa nikdy nepodpisuje ani nemaže)", () => {
+    expect(isStaticImagePath("static:recipes/library/x.webp")).toBe(true);
+    expect(isStaticImagePath("static:../x")).toBe(true);
+    expect(isStaticImagePath("a/b.webp")).toBe(false);
+    expect(isStaticImagePath(null)).toBe(false);
+    // stráž mazania: statická cesta nikdy nie je „vlastná fotka trénera“
+    expect(isOwnRecipeImagePath("00000000-0000-0000-0000-000000000000", "static:recipes/library/x.webp")).toBe(false);
+  });
+
+  test("parseImageCredit: len autor + unsplash.com odkazy, inak null", () => {
+    const ok = {
+      author_name: "Jana Nováková",
+      author_url: "https://unsplash.com/@jana?utm_source=fitpilot&utm_medium=referral",
+      photo_url: "https://unsplash.com/photos/abc123XYZ_-?utm_source=fitpilot&utm_medium=referral",
+    };
+    expect(parseImageCredit(ok)).toEqual({ authorName: "Jana Nováková", authorUrl: ok.author_url, photoUrl: ok.photo_url });
+    for (const bad of [
+      null,
+      undefined,
+      "x",
+      5,
+      {},
+      { ...ok, author_name: "" },
+      { ...ok, author_url: "https://evil.example/@jana" },
+      { ...ok, photo_url: "javascript:alert(1)" },
+      { ...ok, photo_url: "http://unsplash.com/photos/x" },
+      { ...ok, author_url: "https://unsplash.com.evil.example/@x" },
+      { ...ok, author_url: 'https://unsplash.com/@x"onmouseover="y' },
+    ]) {
+      expect(parseImageCredit(bad), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  test("kópia z knižnice preberie fotku a zdroj tak, ako sú; neplatná cesta sa nepreberie; pred 0096 sa image_credit neposiela", () => {
+    const row: LibraryRecipeRow = {
+      id: "11111111-1111-1111-1111-111111111111",
+      external_id: "fitpilot:x",
+      name: "X",
+      name_cs: null,
+      description: null,
+      description_cs: null,
+      instructions: "Uvar.",
+      instructions_cs: null,
+      servings: 1,
+      prep_minutes: 5,
+      tags: [],
+      tags_cs: null,
+      meal_slots: [],
+      ingredients: [],
+      image_path: "static:recipes/library/x.webp",
+      image_credit: { author_name: "A", author_url: "https://unsplash.com/@a", photo_url: "https://unsplash.com/photos/q" },
+    };
+    expect(libraryCopyFields(row, "sk")).toMatchObject({ image_path: "static:recipes/library/x.webp", image_credit: row.image_credit });
+    // image_credit chýba (stĺpec ešte neexistuje) → kľúč sa vôbec neposiela
+    const noCredit: LibraryRecipeRow = { ...row };
+    delete noCredit.image_credit;
+    const noCol = libraryCopyFields(noCredit, "sk");
+    expect(noCol).toMatchObject({ image_path: "static:recipes/library/x.webp" });
+    expect(Object.keys(noCol)).not.toContain("image_credit");
+    // neplatná / cudzia cesta sa nekopíruje
+    for (const bad of ["static:../../x.webp", "https://evil.example/x.webp", "uuid/uuid.webp", null]) {
+      const f = libraryCopyFields({ ...row, image_path: bad }, "sk");
+      expect(Object.keys(f)).not.toContain("image_path");
+      expect(Object.keys(f)).not.toContain("image_credit");
+    }
   });
 });

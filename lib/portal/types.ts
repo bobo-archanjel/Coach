@@ -398,6 +398,8 @@ export interface PortalRecipe {
   steps: string[];
   ingredients: { name: string; grams: number; portionUnit?: PortionUnit | null; portionQty?: number | null; portionBase?: "g" | "ml" | null }[];
   imageUrl: string | null;
+  /** zdroj fotky (Unsplash) pri fotke z knižnice FitPilot (migrácia 0096) — zobrazí sa ako „Foto: autor / Unsplash“ */
+  imageCredit?: import("@/lib/recipeImages").ImageCredit | null;
 }
 
 export interface PortalMealGroup {

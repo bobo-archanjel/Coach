@@ -1,5 +1,5 @@
 [
-  {"id":"jogurt-jahody-mandle","slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","veg"],
+  {"id":"jogurt-jahody-mandle","image":{"file":"recipes/library/jogurt-jahody-mandle.webp","unsplash_id":"wiSyyp9Mytw","author_name":"Camara Negra","author_url":"https://unsplash.com/@camaranegra?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/wiSyyp9Mytw?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","veg"],
    "sk":{"name":"Jogurt s jahodami a mandľami","desc":"Ľahká desiata, ktorá sa zmestí do tašky aj do škatuľky.","steps":["Jogurt daj do misky alebo pohára.","Jahody pokrájaj a pridaj navrch.","Posyp nasekanými mandľami."]},
    "cs":{"name":"Jogurt s jahodami a mandlemi","desc":"Lehká svačina, která se vejde do tašky i do krabičky.","steps":["Jogurt dej do misky nebo sklenice.","Jahody nakrájej a přidej navrch.","Posyp nasekanými mandlemi."]},
    "ing":[["ciqual:19594",200],["ciqual:13014",100],["ciqual:15000",15]]},
@@ -9,52 +9,52 @@
    "cs":{"name":"Tvaroh s medem a vlašskými ořechy","desc":"Jednoduchá bílkovinná svačina na tři minuty.","steps":["Tvaroh dej do misky.","Pokapej medem a promíchej.","Posyp nasekanými ořechy."]},
    "ing":[["fitpilot:tvaroh-jemny",150],["ciqual:31008",6],["ciqual:15005",15]]},
 
-  {"id":"hummus-zelenina","slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","vegan"],
+  {"id":"hummus-zelenina","image":{"file":"recipes/library/hummus-zelenina.webp","unsplash_id":"enRLKyJLxrk","author_name":"Riddhi K","author_url":"https://unsplash.com/@riddhik11?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/enRLKyJLxrk?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","vegan"],
    "sk":{"name":"Hummus so zeleninovými tyčinkami","desc":"Chrumkavá desiata s rastlinnými bielkovinami a vlákninou.","steps":["Mrkvu, uhorku a papriku nakrájaj na tyčinky.","Hummus daj do malej misky.","Zeleninu namáčaj do hummusu."]},
    "cs":{"name":"Hummus se zeleninovými tyčinkami","desc":"Křupavá svačina s rostlinnými bílkovinami a vlákninou.","steps":["Mrkev, okurku a papriku nakrájej na tyčinky.","Hummus dej do malé misky.","Zeleninu namáčej do hummusu."]},
    "ing":[["ciqual:25621",60],["ciqual:20009","2ks"],["ciqual:20019",100],["ciqual:20087",75]]},
 
-  {"id":"vajce-natvrdo-zelenina","slots":["desiata","olovrant"],"servings":1,"min":12,"tags":["lowcarb","veg"],
+  {"id":"vajce-natvrdo-zelenina","image":{"file":"recipes/library/vajce-natvrdo-zelenina.webp","unsplash_id":"ucQMBu6CyvM","author_name":"Jim Varga","author_url":"https://unsplash.com/@steath12?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/ucQMBu6CyvM?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":12,"tags":["lowcarb","veg"],
    "sk":{"name":"Vajcia natvrdo so zeleninou","desc":"Bielkoviny a chrumkavá zelenina bez sacharidov — ideálna desiata na cesty.","steps":["Vajcia uvar natvrdo asi 9 minút, schlaď a ošúp.","Uhorku a papriku nakrájaj na plátky.","Vajcia prekroj, posyp soľou a korením a podávaj so zeleninou."]},
    "cs":{"name":"Vejce natvrdo se zeleninou","desc":"Bílkoviny a křupavá zelenina bez sacharidů — ideální svačina na cesty.","steps":["Vejce uvař natvrdo asi 9 minut, zchlaď a oloupej.","Okurku a papriku nakrájej na plátky.","Vejce rozkrájej, posyp solí a pepřem a podávej se zeleninou."]},
    "ing":[["ciqual:22010","2ks"],["ciqual:20019",100],["ciqual:20087",75]]},
 
-  {"id":"jablko-arasidove-maslo","slots":["desiata","olovrant"],"servings":1,"min":3,"tags":["quick","veg","sweet"],
+  {"id":"jablko-arasidove-maslo","image":{"file":"recipes/library/jablko-arasidove-maslo.webp","unsplash_id":"F-ReDCrjQbo","author_name":"Aasiya Khan","author_url":"https://unsplash.com/@aasiyakhan?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/F-ReDCrjQbo?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":3,"tags":["quick","veg","sweet"],
    "sk":{"name":"Jablko s arašidovým maslom","desc":"Sladko-slaná desiata, ktorá zasýti a nepotrebuje žiadnu prípravu.","steps":["Jablko umy a nakrájaj na mesiačiky.","Arašidové maslo daj do misky na namáčanie.","Podávaj spolu."]},
    "cs":{"name":"Jablko s arašídovým máslem","desc":"Sladko-slaná svačina, která zasytí a nevyžaduje žádnou přípravu.","steps":["Jablko omyj a nakrájej na měsíčky.","Arašídové máslo dej do misky na namáčení.","Podávej společně."]},
    "ing":[["ciqual:13122","1ks"],["ciqual:15202",20]]},
 
-  {"id":"tvarohova-natierka-razny-chlieb","slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","quick","veg"],
+  {"id":"tvarohova-natierka-razny-chlieb","image":{"file":"recipes/library/tvarohova-natierka-razny-chlieb.webp","unsplash_id":"tH2rzn9Z8jo","author_name":"Elena Mozhvilo","author_url":"https://unsplash.com/@miracleday?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/tH2rzn9Z8jo?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","quick","veg"],
    "sk":{"name":"Tvarohová nátierka na ražnom chlebe","desc":"Osviežujúca pikantná nátierka z tvarohu, cesnaku a papriky.","steps":["Tvaroh rozmiešaj s pretlačeným cesnakom, soľou a korením.","Papriku nakrájaj na drobné kocky a vmiešaj.","Natri na chlieb a ozdob uhorkou."]},
    "cs":{"name":"Tvarohová pomazánka na žitném chlebu","desc":"Osvěžující pikantní pomazánka z tvarohu, česneku a papriky.","steps":["Tvaroh rozmíchej s prolisovaným česnekem, solí a pepřem.","Papriku nakrájej na drobné kostičky a vmíchej.","Namaž na chléb a ozdob okurkou."]},
    "ing":[["fitpilot:tvaroh-jemny",100],["ciqual:7125",80],["ciqual:20087",50],["ciqual:11000","1ks"],["ciqual:20019",50]]},
 
-  {"id":"tuniakova-pomazanka","slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","quick"],
+  {"id":"tuniakova-pomazanka","image":{"file":"recipes/library/tuniakova-pomazanka.webp","unsplash_id":"sBKLiRiunK0","author_name":"Youjeen Cho","author_url":"https://unsplash.com/@youjeencho?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/sBKLiRiunK0?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","quick"],
    "sk":{"name":"Tuniaková nátierka s jogurtom","desc":"Ľahká nátierka bez majonézy, s množstvom bielkovín.","steps":["Tuniaka scedi a rozdrv vidličkou.","Zmiešaj s jogurtom, citrónovou šťavou, soľou a korením.","Natri na chlieb a podávaj s plátkami uhorky."]},
    "cs":{"name":"Tuňáková pomazánka s jogurtem","desc":"Lehká pomazánka bez majonézy a s množstvím bílkovin.","steps":["Tuňáka sceď a rozmačkej vidličkou.","Smíchej s jogurtem, citronovou šťávou, solí a pepřem.","Namaž na chléb a podávej s plátky okurky."]},
    "ing":[["ciqual:26039",80],["ciqual:19594",50],["ciqual:7125",80],["ciqual:20019",60],["ciqual:13009",5]]},
 
-  {"id":"datlove-kakaove-gulky","slots":["desiata","olovrant"],"servings":6,"min":15,"tags":["prep","vegan","sweet"],
+  {"id":"datlove-kakaove-gulky","image":{"file":"recipes/library/datlove-kakaove-gulky.webp","unsplash_id":"t1fJtP3_u40","author_name":"Nanette","author_url":"https://unsplash.com/@magalis?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/t1fJtP3_u40?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":6,"min":15,"tags":["prep","vegan","sweet"],
    "sk":{"name":"Datľovo-kakaové guľky","desc":"Energetické guľky bez pečenia na prípravu dopredu.","steps":["Datle namoč na 10 minút do teplej vody, potom scedi.","Datle, vločky, arašidové maslo a kakao rozmixuj na lepivú hmotu.","Vytvaruj 12 guľôčok a uchovávaj v chladničke až týždeň."]},
    "cs":{"name":"Datlovo-kakaové kuličky","desc":"Energetické kuličky bez pečení k přípravě předem.","steps":["Datle namoč na 10 minut do teplé vody, poté sceď.","Datle, vločky, arašídové máslo a kakao rozmixuj na lepivou hmotu.","Vytvaruj 12 kuliček a uchovávej v lednici až týden."]},
    "ing":[["ciqual:13011","8ks"],["ciqual:9311",60],["ciqual:15202",40],["ciqual:18100",10]]},
 
-  {"id":"ricotta-hruska-orechy","slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","veg","sweet"],
+  {"id":"ricotta-hruska-orechy","image":{"file":"recipes/library/ricotta-hruska-orechy.webp","unsplash_id":"VZVLgCyZ6cs","author_name":"Mateusz Feliksik","author_url":"https://unsplash.com/@mateusz_feliksik?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/VZVLgCyZ6cs?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["quick","veg","sweet"],
    "sk":{"name":"Ricotta s hruškou a orechmi","desc":"Krémová desiata s jemnou sladkosťou ovocia.","steps":["Ricottu daj do misky.","Hrušku nakrájaj na kocky a pridaj.","Pokvapkaj medom a posyp orechmi."]},
    "cs":{"name":"Ricotta s hruškou a ořechy","desc":"Krémová svačina s jemnou sladkostí ovoce.","steps":["Ricottu dej do misky.","Hrušku nakrájej na kostky a přidej.","Pokapej medem a posyp ořechy."]},
    "ing":[["ciqual:19585",100],["ciqual:13037","1ks"],["ciqual:15005",10],["ciqual:31008",5]]},
 
-  {"id":"morcacie-rolky-tvaroh","slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","lowcarb","quick"],
+  {"id":"morcacie-rolky-tvaroh","image":{"file":"recipes/library/morcacie-rolky-tvaroh.webp","unsplash_id":"kqb9kmucBfU","author_name":"Pavel Subbotin","author_url":"https://unsplash.com/@nitob?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/kqb9kmucBfU?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant","vecera"],"servings":1,"min":8,"tags":["vp","lowcarb","quick"],
    "sk":{"name":"Morčacie rolky s tvarohom a uhorkou","desc":"Nízkosacharidová desiata plná bielkovín.","steps":["Plátky šunky rozlož na dosku.","Potri tvarohom s troškou soli a korenia.","Pridaj uhorku nakrájanú na tyčinky, zroluj a nakrájaj."]},
    "cs":{"name":"Krůtí rolky s tvarohem a okurkou","desc":"Nízkosacharidová svačina plná bílkovin.","steps":["Plátky šunky rozlož na prkénko.","Potři tvarohem s troškou soli a pepře.","Přidej okurku nakrájenou na tyčinky, sroluj a nakrájej."]},
    "ing":[["ciqual:28964",80],["fitpilot:tvaroh-jemny",60],["ciqual:20019",80]]},
 
-  {"id":"banan-tvaroh-kakao","slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["vp","quick","veg","sweet"],
+  {"id":"banan-tvaroh-kakao","image":{"file":"recipes/library/banan-tvaroh-kakao.webp","unsplash_id":"eXJRPEcLkrs","author_name":"Karin Kim","author_url":"https://unsplash.com/@karinkim?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/eXJRPEcLkrs?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":1,"min":5,"tags":["vp","quick","veg","sweet"],
    "sk":{"name":"Banán s tvarohom a kakaom","desc":"Sladká desiata s čokoládovou príchuťou a vysokým obsahom bielkovín.","steps":["Tvaroh vyšľahaj s kakaom do hladka.","Banán nakrájaj na kolieska.","Poukladaj do pohára striedavo tvaroh a banán."]},
    "cs":{"name":"Banán s tvarohem a kakaem","desc":"Sladká svačina s čokoládovou příchutí a vysokým obsahem bílkovin.","steps":["Tvaroh vyšlehej s kakaem dohladka.","Banán nakrájej na kolečka.","Naskládej do sklenice střídavě tvaroh a banán."]},
    "ing":[["fitpilot:tvaroh-odtucneny",150],["ciqual:13005","1ks"],["ciqual:18100",6]]},
 
-  {"id":"pecene-cicerky","slots":["desiata","olovrant"],"servings":2,"min":30,"tags":["vegan","prep"],
+  {"id":"pecene-cicerky","image":{"file":"recipes/library/pecene-cicerky.webp","unsplash_id":"SAOO2A95Vpc","author_name":"Mustafa akın","author_url":"https://unsplash.com/@msaimakin?utm_source=fitpilot&utm_medium=referral","photo_url":"https://unsplash.com/photos/SAOO2A95Vpc?utm_source=fitpilot&utm_medium=referral"},"slots":["desiata","olovrant"],"servings":2,"min":30,"tags":["vegan","prep"],
    "sk":{"name":"Chrumkavý pečený cícer","desc":"Slaná chrumkavá desiata namiesto chipsov.","steps":["Rúru predhrej na 200 °C. Cícer scedi a poriadne osuš utierkou.","Premiešaj s olejom, soľou a paprikou a rozlož na plech.","Peč 25–30 minút, kým nie je chrumkavý; v polovici premiešaj."]},
    "cs":{"name":"Křupavá pečená cizrna","desc":"Slaná křupavá svačina místo brambůrků.","steps":["Troubu předehřej na 200 °C. Cizrnu sceď a pořádně osuš utěrkou.","Promíchej s olejem, solí a paprikou a rozlož na plech.","Peč 25–30 minut, dokud není křupavá; v polovině promíchej."]},
    "ing":[["ciqual:20507",300],["ciqual:17270",8]]}

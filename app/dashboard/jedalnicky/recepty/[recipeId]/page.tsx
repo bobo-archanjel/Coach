@@ -57,6 +57,7 @@ export default async function RecipeEditorPage({ params }: { params: Promise<{ r
       visibleToClients: row.visible_to_clients,
       ingredients: loaded.ingredients,
       imageUrl: loaded.imageUrl,
+      imageCredit: loaded.imageCredit,
       sourceUrl: row.source_url ?? null,
     };
   }

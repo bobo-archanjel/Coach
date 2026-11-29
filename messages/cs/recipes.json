@@ -245,5 +245,8 @@
       "macros": "Makra pro zvolené porce",
       "mealSlot": "Jídlo dne"
     }
+  },
+  "credit": {
+    "prefix": "Foto:"
   }
 }
