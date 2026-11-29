@@ -75,6 +75,11 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-11-29** — **Komentáre trénera k odcvičeným tréningom, poznámka ku cviku, oprava merania, záložky nastavení hore** (`feature/fixy-merania-nastavenia`, **migrácia `0092_workout_log_comments.sql`**).
+  - Komentáre trénera: k celému odcvičenému tréningu (do 1000 znakov) aj ku cviku (do 300), kedykoľvek neskôr; upraviť/zmazať. Klient ich vidí v Dnes, Tréningu a histórii, vo zvončeku „Tréner okomentoval tvoj tréning…“. Hodnoty klienta sa nemenia, zámok dokončeného tréningu ostáva. Tabuľka `workout_log_comments` (RLS, RPC `mark_workout_comments_seen`); bez migrácie sa komentáre len skryjú.
+  - Poznámka ku cviku v pláne: „+ Poznámka“ priamo v zozname cvikov, viacriadková, limit 500 znakov; klient ju počas tréningu vidí ako „Tip od trénera“.
+  - Oprava: uloženie merania na karte Dnes už nekončí „Niečo sa pokazilo“ (slučka prekresľovania vo formulári).
+  - Nastavenia trénera: záložky hore ako v detaile klienta; „Zopakovať s progresiou“ má novú ikonu (namiesto AI iskričky).
 - **2026-11-28** — **Prihlásenie čaká na CAPTCHA, Výzvy z bočného menu preč** (`feature/login-captcha`).
   - Prihlásenie: „Prihlásiť sa“ je neaktívne, kým Turnstile nevydá token (po autofille hesla už nekončí chybou CAPTCHA); pod tlačidlom vysvetlenie „Čakám na overenie, že nie si robot…“. Po vypršaní tokenu sa znova zablokuje.
   - Tréner: Výzvy už nie sú v bočnom menu na desktope — idú z Klientov („+ Nová výzva pre klientov“), na /dashboard/vyzvy svieti Klienti.
