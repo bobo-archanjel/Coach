@@ -168,6 +168,7 @@
   position: relative;
 }
 .nav {
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -249,11 +250,121 @@
   .navLinks {
     display: block;
   }
+  .menuBtn,
+  .menuPanel {
+    display: none;
+  }
   .brandName {
     font-size: 16px;
   }
   .navCta {
     padding: 0 24px;
+  }
+}
+
+/* mobilné menu (FreshNavMenu): tlačidlo vo vnútri pill lišty, rozbaľovacia biela karta pod ňou */
+.menuBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+.menuBtn:hover {
+  color: var(--a-ink);
+}
+.menuBars,
+.menuBars::before,
+.menuBars::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.menuBars {
+  position: relative;
+}
+.menuBars::before,
+.menuBars::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.menuBars::before {
+  top: -6px;
+}
+.menuBars::after {
+  top: 6px;
+}
+.menuBtn[data-open] .menuBars {
+  background: transparent;
+}
+.menuBtn[data-open] .menuBars::before {
+  transform: translateY(6px) rotate(45deg);
+}
+.menuBtn[data-open] .menuBars::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+.menuBtn:focus-visible,
+.menuPanel a:focus-visible {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}
+.menuPanel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  padding: 8px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 18px 40px -16px rgba(17, 17, 20, 0.28), 0 1px 2px rgba(17, 17, 20, 0.05);
+}
+.menuPanel[hidden] {
+  display: none;
+}
+.menuPanel a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.menuPanel a:hover,
+.menuPanel a:active {
+  background: var(--a-soft);
+  color: var(--a-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menuBars::before,
+  .menuBars::after {
+    transition: transform 0.2s ease;
+  }
+  .menuBars {
+    transition: background-color 0.15s ease;
+  }
+  .menuPanel:not([hidden]) {
+    animation: menuIn 0.22s ease-out;
+  }
+}
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }
 
