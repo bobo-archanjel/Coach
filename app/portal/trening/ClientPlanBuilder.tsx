@@ -870,7 +870,7 @@ function ExerciseEditForm({
         </label>
         <label className={`${b.editField} ${b.editFieldNote}`}>
           <span className={b.editFieldLabel}>{t("note")}</span>
-          <input name="note" type="text" maxLength={EXERCISE_NOTE_MAX} defaultValue={ex.note} placeholder={t("notePlaceholder")} />
+          <textarea name="note" aria-label={t("note")} rows={3} maxLength={EXERCISE_NOTE_MAX} defaultValue={ex.note} placeholder={t("notePlaceholder")} />
         </label>
       </div>
       <div className={b.editActions}>

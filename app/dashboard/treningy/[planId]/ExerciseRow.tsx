@@ -5,6 +5,7 @@ import { useState, useActionState, useEffect, useRef, useTransition } from "reac
 import dynamic from "next/dynamic";
 import {
   updateExerciseEntryAction,
+  updateExerciseNoteAction,
   removeExerciseEntryAction,
   getExerciseDetailAction,
   type ActionState,
@@ -72,6 +73,11 @@ export function ExerciseRow({
   const [updateState, updateAction, updatePending] = useActionState(updateExerciseEntryAction, initialState);
   const [removeState, removeAction, removePending] = useActionState(removeExerciseEntryAction, initialState);
   const wasPending = useRef(false);
+  // rýchla úprava len poznámky (bez celého formulára)
+  const [noteEditing, setNoteEditing] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(entry.tempo ?? "");
+  const [noteState, noteAction, notePending] = useActionState(updateExerciseNoteAction, initialState);
+  const noteWasPending = useRef(false);
   const [detail, setDetail] = useState<ExerciseDetail | null | undefined>(undefined);
   const [showDetail, setShowDetail] = useState(false);
   const [, startTransition] = useTransition();
@@ -126,6 +132,11 @@ export function ExerciseRow({
     wasPending.current = updatePending;
   }, [updatePending, updateState.error, justAdded]);
 
+  useEffect(() => {
+    if (noteWasPending.current && !notePending && !noteState.error) setNoteEditing(false);
+    noteWasPending.current = notePending;
+  }, [notePending, noteState.error]);
+
   if (editing) {
     return (
       <form ref={formRef} action={updateAction} className={styles.editForm}>
@@ -150,9 +161,10 @@ export function ExerciseRow({
           {/* pole „tempo“ v dátach = poznámka k cviku (lib/workouts/exerciseNote.ts) */}
           <label className={`${styles.editField} ${styles.editFieldNote}`}>
             <span className={styles.editFieldLabel}>{t("note")}</span>
-            <input
+            <textarea
               name="tempo"
-              type="text"
+              aria-label={t("note")}
+              rows={3}
               maxLength={EXERCISE_NOTE_MAX}
               defaultValue={entry.tempo ?? ""}
               placeholder={t("notePlaceholder")}
@@ -211,7 +223,52 @@ export function ExerciseRow({
       ) : entry.rest_seconds ? (
         <span className={styles.exerciseMeta}>{t("restValue", { seconds: entry.rest_seconds })}</span>
       ) : null}
-      {entry.tempo && <span className={styles.exerciseNote}>„{entry.tempo}“</span>}
+      {entry.tempo && !noteEditing && <span className={styles.exerciseNote}>„{entry.tempo}“</span>}
+      {noteEditing ? (
+        <form action={noteAction} className={styles.noteForm}>
+          <input type="hidden" name="day_id" value={dayId} readOnly />
+          <input type="hidden" name="plan_id" value={planId} readOnly />
+          <input type="hidden" name="entry_id" value={entry.entry_id} readOnly />
+          <label className={styles.noteLabel}>
+            <span className={styles.editFieldLabel}>{t("note")}</span>
+            <textarea
+              name="tempo"
+              aria-label={t("note")}
+              rows={3}
+              maxLength={EXERCISE_NOTE_MAX}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder={t("notePlaceholder")}
+              autoFocus
+            />
+          </label>
+          <div className={styles.noteFoot}>
+            <span className={styles.noteCounter} aria-live="polite">
+              {noteDraft.length} / {EXERCISE_NOTE_MAX}
+            </span>
+            <div className={styles.editActions}>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={notePending}>
+                {notePending ? t("saving") : t("save")}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNoteEditing(false)} disabled={notePending}>
+                {t("cancel")}
+              </button>
+            </div>
+          </div>
+          {noteState.error && <p className={styles.formError}>{noteState.error}</p>}
+        </form>
+      ) : (
+        <button
+          type="button"
+          className={styles.noteAddBtn}
+          onClick={() => {
+            setNoteDraft(entry.tempo ?? "");
+            setNoteEditing(true);
+          }}
+        >
+          {entry.tempo ? t("noteEdit") : t("noteAdd")}
+        </button>
+      )}
       <div className={styles.rowActions}>
         {onMove && (
           <div className={styles.reorderBtns}>

@@ -24,7 +24,7 @@ import { toProgressionDays } from "@/lib/dashboard/planDoneDays";
 import type { ProgressionDay } from "@/app/portal/trening/PlanReviewView";
 import { PROGRESSION_OPTIONS, progressLoad } from "@/lib/portal/planReview";
 import { getTranslations } from "next-intl/server";
-import { EXERCISE_NOTE_MAX } from "@/lib/workouts/exerciseNote";
+import { cleanExerciseNote } from "@/lib/workouts/exerciseNote";
 import { clampInt, optionalNum } from "@/lib/workouts/clamp";
 import { nextEntryDefaults } from "@/lib/workouts/nextEntryDefaults";
 import { detachFromSuperset, normalizeSupersets, toggleLinkWithNext } from "@/lib/workouts/superset";
@@ -595,7 +595,7 @@ export async function updateExerciseEntryAction(_prevState: ActionState, formDat
   const reps = (formData.get("reps") as string | null)?.trim() ?? "";
   const loadRaw = (formData.get("load_kg") as string | null)?.trim();
   // „tempo“ = poznámka k cviku (lib/workouts/exerciseNote.ts)
-  const tempo = (formData.get("tempo") as string | null)?.trim().slice(0, EXERCISE_NOTE_MAX) || null;
+  const tempo = cleanExerciseNote(formData.get("tempo"));
   const restRaw = (formData.get("rest_seconds") as string | null)?.trim();
 
   if (!dayId || !planId || !entryId) return { error: await tErr("plans.missingEntryId") };
@@ -624,6 +624,39 @@ export async function updateExerciseEntryAction(_prevState: ActionState, formDat
         }
       : entry
   );
+
+  const { error } = await supabase.from("workout_days").update({ exercises: updated }).eq("id", targetDayId);
+  if (error) return { error: await dbErr(error, "actions") };
+
+  revalidatePath(`/dashboard/treningy/${planId}`);
+  return ok;
+}
+
+/**
+ * Uloží len poznámku k cviku (`tempo`), ostatné polia záznamu ostanú — rýchle „+ Poznámka“
+ * v zozname cvikov bez otvorenia celej úpravy. Prázdna poznámka ju zmaže.
+ */
+export async function updateExerciseNoteAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const blocked = await trainerBlock();
+  if (blocked) return { error: blocked };
+  const supabase = await createClient();
+
+  const dayId = formData.get("day_id") as string | null;
+  const planId = formData.get("plan_id") as string | null;
+  const entryId = formData.get("entry_id") as string | null;
+  if (!dayId || !planId || !entryId) return { error: await tErr("plans.missingEntryId") };
+  const tempo = cleanExerciseNote(formData.get("tempo"));
+
+  const target = await editTarget(supabase, planId, dayId);
+  if (!target.dayId) return { error: await tErr("plans.dayNotFound") };
+  const targetDayId = target.dayId;
+  const { day, locked, dayDone } = await getDayForEdit(supabase, targetDayId);
+  if (locked) return { error: await tErr("planLocked") };
+  if (dayDone) return { error: await tErr("dayLocked") };
+  if (!day) return { error: await tErr("plans.dayNotFound") };
+
+  const current = (Array.isArray(day.exercises) ? day.exercises : []) as WorkoutExerciseEntry[];
+  const updated = current.map((entry) => (entry.entry_id === entryId ? { ...entry, tempo } : entry));
 
   const { error } = await supabase.from("workout_days").update({ exercises: updated }).eq("id", targetDayId);
   if (error) return { error: await dbErr(error, "actions") };
