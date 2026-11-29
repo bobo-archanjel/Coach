@@ -3,9 +3,10 @@ import { BrandLogo } from "@/app/components/BrandLogo";
 import { SECTION_ANCHOR, type SectionSpec } from "@/lib/publicPage/templates";
 import type { PublicPageData } from "@/lib/publicPage/types";
 import styles from "./bold.module.css";
+import { BoldNavMenu } from "./BoldNavMenu";
 
 /* Horná lišta Bold: meno / logo vľavo, mono odkazy na existujúce sekcie, vpravo „Napíš mi“ (#kontakt).
-   Na úzkej obrazovke zostane meno a tlačidlo (sekcie sú pod sebou, odkazy netreba). */
+   Na úzkej obrazovke je meno, tlačidlo menu (BoldNavMenu, rozbaľovací zoznam kotiev) a „Napíš mi“. */
 export async function BoldNav({ page, sections }: { page: PublicPageData; sections: SectionSpec[] }) {
   const t = await getTranslations("publicPage");
   const hasLogo = !!(page.logoUrl || page.logoDarkUrl);
@@ -30,6 +31,7 @@ export async function BoldNav({ page, sections }: { page: PublicPageData; sectio
             ))}
           </ul>
         </nav>
+        <BoldNavMenu links={links} label={t("nav.menu")} navLabel={t("nav.label")} />
         <a href={`#${SECTION_ANCHOR.contact}`} className={`${styles.btn} ${styles.btnPrimary} ${styles.navCta}`}>
           {t("bold.write")}
         </a>

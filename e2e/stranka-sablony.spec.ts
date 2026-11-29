@@ -130,7 +130,7 @@ test.describe("šablóny — recepty", () => {
   });
 
   test("migrácia 0091: palety, vlastná farba, zvýraznená služba, služba záujemcu; RPC = 0090 + nové kľúče, oprávnenia ostávajú", () => {
-    const sql = readFileSync("supabase/migrations/0091_public_page_colors.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/0091_public_page_colors.sql", "utf8").replace(/\r\n/g, "\n");
     expect(sql).toContain("add column if not exists palette text not null default 'ocean'");
     // CHECK palety je zhodný so zoznamom v aplikácii (lib/publicPage/palettes.ts)
     expect(sql).toContain(`check (palette in (${PALETTE_IDS.map((id) => `'${id}'`).join(", ")}))`);
@@ -146,7 +146,7 @@ test.describe("šablóny — recepty", () => {
     expect(sql).toContain("revoke execute on function public.get_public_trainer_page(text) from public, anon, authenticated;");
     expect(sql).toContain("grant execute on function public.get_public_trainer_page(text) to service_role;");
     // telo funkcie = 0090 + 'palette', 'page_accent' a 'featured' pri službe (nič iné sa nezmenilo)
-    const prev = readFileSync("supabase/migrations/0090_public_page_template.sql", "utf8");
+    const prev = readFileSync("supabase/migrations/0090_public_page_template.sql", "utf8").replace(/\r\n/g, "\n");
     const body = (s: string) => s.slice(s.indexOf("create or replace function public.get_public_trainer_page"), s.indexOf("limit 1;"));
     const next = body(sql);
     expect(next).toContain("'template', p.template,\n    'palette', p.palette,\n    'page_accent', p.page_accent,");

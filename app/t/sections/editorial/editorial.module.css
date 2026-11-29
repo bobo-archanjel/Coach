@@ -221,10 +221,11 @@
   max-width: 96px;
   object-fit: contain;
 }
+/* meno sa zalomí (max. 2 riadky), nikdy sa neorezáva elipsou */
 .brandName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
   font-family: var(--f-display);
   font-size: 22px;
   font-weight: 500;
@@ -262,8 +263,8 @@
 }
 @container (max-width: 479px) {
   .brandName {
-    font-size: 18px;
-    letter-spacing: 0.05em;
+    font-size: 16px;
+    letter-spacing: 0.04em;
   }
   .brandLogo {
     display: none;
@@ -311,6 +312,16 @@
   overflow: hidden;
   vertical-align: baseline;
   background: var(--line);
+}
+/* úzka obrazovka: fotka je okrúhla a dobre viditeľná (nie plochá kapsula) */
+@container (max-width: 559px) {
+  .capsule {
+    width: 0.74em;
+    height: 0.74em;
+    margin-left: 0.14em;
+    vertical-align: -0.02em;
+    border-radius: 50%;
+  }
 }
 .capsule img {
   width: 100%;

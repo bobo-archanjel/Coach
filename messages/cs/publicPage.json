@@ -291,13 +291,13 @@
       "klasik": "Klasik",
       "sport": "Bold",
       "minimal": "Editorial",
-      "wellness": "Wellness"
+      "wellness": "Fresh"
     },
     "descriptions": {
       "klasik": "Moderní skleněný web v barvách podle tebe a s výrazným ceníkem.",
       "sport": "Tmavé portfolio s obřím jménem, pásem specializací a číslovanými službami.",
       "minimal": "Světlé časopisecké portfolio na krémovém papíře: obří tenké písmo, fotka v nadpisu, služby jako obsah čísla.",
-      "wellness": "Jemný, teplý web se zaoblenými tvary a obloukovou fotkou."
+      "wellness": "Světlé, vzdušné portfolio: velké „Ahoj, jsem…“, bento karty s tebou a tvým zaměřením a jemné šedé karty služeb."
     },
     "disabled": {
       "locked": "Šablony jsou součástí tarifu Business.",
@@ -350,6 +350,22 @@
     "figure": "Obr. {n}",
     "contactTitle": "Napiš mi pár řádků.",
     "contactLead": "Stačí krátký formulář. Ozvu se ti a domluvíme další krok."
+  },
+  "fresh": {
+    "hello": "Ahoj, jsem",
+    "write": "Napiš mi",
+    "services": "Služby",
+    "where": "Kde trénuji",
+    "focus": "Zaměření",
+    "contactTitle": "Pojďme se poznat.",
+    "contactLead": "Řekni mi, čeho chceš dosáhnout.",
+    "facts": "Fakta",
+    "factServices": "{count, plural, one {služba} few {služby} many {služby} other {služeb}}",
+    "factSpecs": "{count, plural, one {specializace} few {specializace} many {specializace} other {specializací}}",
+    "modeOnline": "Online",
+    "modeInPerson": "Osobně",
+    "modePlus": "+ osobně",
+    "modeTraining": "trénink"
   },
   "bold": {
     "write": "Napiš mi",

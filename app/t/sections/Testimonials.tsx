@@ -4,8 +4,7 @@ import type { PublicPageData } from "@/lib/publicPage/types";
 import styles from "../site.module.css";
 import { Section, initial } from "./shared";
 
-/* Referencie. Varianty (CSS): cards (základné karty), bars (šport), quotes (minimal, veľké citáty), soft (wellness).
-   Klasik referencie nezobrazuje (nie sú v jeho recepte). Poznámka „Referencie zadal tréner.“ ostáva vždy — referencie
+/* Referencie. Klasik referencie nezobrazuje (nie sú v jeho recepte). Poznámka „Referencie zadal tréner.“ ostáva vždy — referencie
    píše tréner, nie klienti. */
 export async function Testimonials({ page, spec, band }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt" }) {
   if (page.testimonials.length === 0) return null;

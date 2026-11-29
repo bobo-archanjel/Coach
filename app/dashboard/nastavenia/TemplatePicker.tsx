@@ -48,32 +48,28 @@ function Pane(p: { x: number; y: number; w: number; h: number; r: number; fill: 
 function Thumb({ id, palette, accent }: { id: TemplateId; palette: PaletteId; accent: string | null }) {
   const common = { viewBox: "0 0 120 84", width: "100%", height: "100%", "aria-hidden": true, focusable: false } as const;
   if (id === "sport") {
+    // Bold: čierne pozadie, obrovské meno cez celú šírku s akcentovou bodkou, mono riadok, ostrá fotka a pás služieb
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#07070d" />
-        <Blob id="tsa" cx={20} cy={8} r={46} color="#702ae1" opacity={0.75} />
-        <Blob id="tsb" cx={112} cy={30} r={34} color="#22d3ee" opacity={0.4} />
-        <Blob id="tsc" cx={104} cy={80} r={30} color="#c8f031" opacity={0.3} />
-        <Blob id="tsd" cx={10} cy={74} r={32} color="#c026d3" opacity={0.4} />
-        <Pane x={6} y={4} w={108} h={10} r={5} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.3} />
-        <rect x={12} y={8} width={20} height={2.4} rx={1.2} fill="#fff" />
-        <rect x={88} y={6.4} width={22} height={5.2} rx={2.6} fill="#c8f031" />
-        <rect x={50} y={8.4} width={7} height={1.6} rx={0.8} fill="#a9a9c2" />
-        <rect x={60} y={8.4} width={7} height={1.6} rx={0.8} fill="#a9a9c2" />
-        <rect x={6} y={18} width="108" height="32" rx="8" fill="#2c2a46" />
-        <Pane x={10} y={26} w={64} h={20} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.35} />
-        <rect x={15} y={30} width={10} height={1.8} rx={0.9} fill="#c8f031" />
-        <rect x={15} y={34} width={46} height={6} rx={1.5} fill="#fff" />
-        <rect x={15} y={42} width={16} height={2.6} rx={1.3} fill="#c8f031" />
-        <Pane x={6} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <Pane x={43} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <Pane x={80} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <rect x={14} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={51} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={88} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={11} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
-        <rect x={48} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
-        <rect x={85} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
+        <rect width="120" height="84" fill="#0a0a0a" />
+        <rect x={8} y={6} width={26} height={2.4} rx={0} fill="#f2f1ed" />
+        <rect x={80} y={6} width={8} height={1.4} fill="#94938d" />
+        <rect x={92} y={6} width={8} height={1.4} fill="#94938d" />
+        <rect x={104} y={4.4} width={8} height={4.6} fill="#c8f031" />
+        <rect x={0} y={12} width={120} height={0.5} fill="#f2f1ed" fillOpacity="0.2" />
+        <rect x={8} y={17} width={40} height={1.6} fill="#94938d" />
+        <rect x={8} y={22} width={88} height={13} fill="#f2f1ed" />
+        <rect x={8} y={37} width={70} height={13} fill="#f2f1ed" />
+        <circle cx={82} cy={47.2} r={2.6} fill="#c8f031" />
+        <rect x={86} y={22} width={26} height={30} fill="#3b3f47" />
+        <rect x={8} y={55} width={104} height={0.5} fill="#f2f1ed" fillOpacity="0.3" />
+        <rect x={8} y={60} width={6} height={2} fill="#c8f031" />
+        <rect x={20} y={60} width={46} height={3} fill="#f2f1ed" />
+        <rect x={96} y={60} width={16} height={3} fill="#f2f1ed" fillOpacity="0.6" />
+        <rect x={8} y={68} width={104} height={0.5} fill="#f2f1ed" fillOpacity="0.3" />
+        <rect x={8} y={73} width={6} height={2} fill="#c8f031" />
+        <rect x={20} y={73} width={38} height={3} fill="#f2f1ed" />
+        <rect x={96} y={73} width={16} height={3} fill="#f2f1ed" fillOpacity="0.6" />
       </svg>
     );
   }
@@ -105,28 +101,34 @@ function Thumb({ id, palette, accent }: { id: TemplateId; palette: PaletteId; ac
     );
   }
   if (id === "wellness") {
+    // Fresh: biele pozadie, plávajúca pill lišta, „Ahoj, som (fotka) meno“, bento karty a sivé karty služieb
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#fdf3ec" />
-        <Blob id="twa" cx={14} cy={6} r={42} color="#ffbe96" opacity={0.9} />
-        <Blob id="twb" cx={112} cy={22} r={32} color="#ffa5c8" opacity={0.65} />
-        <Blob id="twc" cx={20} cy={62} r={30} color="#c4afff" opacity={0.7} />
-        <Blob id="twd" cx={108} cy={74} r={32} color="#aadab6" opacity={0.8} />
-        <Pane x={8} y={4} w={104} h={10} r={5} fill="#fffaf6" op={0.7} edge="#fff" edgeOp={0.95} />
-        <rect x={14} y={7.8} width={22} height={2.6} rx={1.3} fill="#3a2a31" />
-        <rect x={86} y={6} width={22} height={5.4} rx={2.7} fill="#3f7a5c" />
-        <rect x={8} y={21} width={50} height={6.4} rx={3.2} fill="#3a2a31" />
-        <rect x={8} y={30} width={36} height={6.4} rx={3.2} fill="#3a2a31" />
-        <rect x={8} y={40} width={42} height={2.4} rx={1.2} fill="#735e68" />
-        <rect x={8} y={47} width={22} height={6.4} rx={3.2} fill="#3f7a5c" />
-        <path d="M70 53V30a15 15 0 0 1 30 0v23a3 3 0 0 1-3 3H73a3 3 0 0 1-3-3Z" fill="#e4b9a4" />
-        <path d="M70 53V30a15 15 0 0 1 30 0v23a3 3 0 0 1-3 3H73a3 3 0 0 1-3-3Z" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.6" />
-        <Pane x={8} y={60} w={32} h={18} r={8} fill="#fffaf6" op={0.7} edge="#fff" edgeOp={0.95} />
-        <Pane x={44} y={60} w={32} h={18} r={8} fill="#e0f0e4" op={0.75} edge="#fff" edgeOp={0.95} />
-        <Pane x={80} y={60} w={32} h={18} r={8} fill="#e8dcff" op={0.75} edge="#fff" edgeOp={0.95} />
-        <rect x={12} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
-        <rect x={48} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
-        <rect x={84} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
+        <rect width="120" height="84" fill="#ffffff" />
+        <rect x={10} y={4} width={100} height={10} rx={5} fill="#ffffff" stroke="#111114" strokeOpacity="0.12" strokeWidth="0.6" />
+        <rect x={16} y={8} width={20} height={2.4} rx={1.2} fill="#111114" />
+        <rect x={52} y={8.4} width={7} height={1.6} rx={0.8} fill="#62626b" />
+        <rect x={62} y={8.4} width={7} height={1.6} rx={0.8} fill="#62626b" />
+        <rect x={88} y={6} width={20} height={6} rx={3} fill="#3f7a5c" />
+        <rect x={10} y={20} width={30} height={7} rx={3.5} fill="#8a8a92" />
+        <circle cx={46} cy={23.5} r={4.4} fill="#c9ccd2" />
+        <circle cx={46} cy={22.4} r={1.6} fill="#6b6f78" />
+        <rect x={10} y={30} width={56} height={7} rx={3.5} fill="#111114" />
+        <rect x={10} y={40} width={44} height={2} rx={1} fill="#8a8a92" />
+        <rect x={10} y={45} width={20} height={6} rx={3} fill="#3f7a5c" />
+        <rect x={33} y={45} width={14} height={6} rx={3} fill="#f5f5f7" />
+        <rect x={10} y={56} width={48} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={15} y={61} width={34} height={2} rx={1} fill="#111114" fillOpacity="0.7" />
+        <rect x={15} y={66} width={26} height={1.4} rx={0.7} fill="#111114" fillOpacity="0.3" />
+        <rect x={15} y={70} width={30} height={1.4} rx={0.7} fill="#111114" fillOpacity="0.3" />
+        <rect x={62} y={56} width={22} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={67} y={61} width={12} height={5} rx={2.5} fill="#ffffff" />
+        <rect x={67} y={69} width={10} height={1.6} rx={0.8} fill="#111114" fillOpacity="0.3" />
+        <rect x={88} y={20} width={22} height={32} rx={5} fill="#d9dce2" />
+        <circle cx={99} cy={33} r={5} fill="#8d929b" />
+        <path d="M91 52c0-8 4-12 8-12s8 4 8 12Z" fill="#8d929b" />
+        <rect x={88} y={56} width={22} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={92} y={60} width={14} height={3} rx={1.5} fill="#3f7a5c" />
       </svg>
     );
   }

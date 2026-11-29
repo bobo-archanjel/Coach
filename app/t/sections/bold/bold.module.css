@@ -193,9 +193,9 @@
   object-fit: contain;
 }
 .brandName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
   font-variation-settings: "wdth" 75;
   font-size: 19px;
   font-weight: 800;
@@ -228,12 +228,105 @@
   padding: 0 18px;
   font-size: 14px;
 }
+/* mobilné menu (BoldNavMenu): tlačidlo s tromi čiarami, ktoré sa zmenia na krížik, a zoznam kotiev pod lištou */
+.menuBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.menuBars,
+.menuBars::before,
+.menuBars::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+}
+.menuBars {
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+.menuBars::before,
+.menuBars::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  transition: transform 0.2s ease;
+}
+.menuBars::before {
+  top: -6px;
+}
+.menuBars::after {
+  top: 6px;
+}
+.menuBtn[data-open] .menuBars {
+  background: transparent;
+}
+.menuBtn[data-open] .menuBars::before {
+  transform: translateY(6px) rotate(45deg);
+}
+.menuBtn[data-open] .menuBars::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+.menuBtn:focus-visible,
+.menuPanel a:focus-visible {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 2px;
+}
+.menuPanel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 8px var(--pad) 16px;
+}
+.menuPanel[hidden] {
+  display: none;
+}
+.menuPanel a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--f-mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+.menuPanel li:last-child a {
+  border-bottom: 0;
+}
+@container (max-width: 419px) {
+  .brandName {
+    font-size: 16px;
+  }
+  .navInner {
+    gap: 10px;
+  }
+}
 @container (min-width: 760px) {
   .navLinks {
     display: block;
   }
   .navCta {
     margin-left: 12px;
+  }
+  .menuBtn,
+  .menuPanel {
+    display: none;
   }
 }
 
@@ -869,5 +962,13 @@
   .btnPrimary:hover svg,
   .gallery li:hover img {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuBars,
+  .menuBars::before,
+  .menuBars::after {
+    transition: none;
   }
 }

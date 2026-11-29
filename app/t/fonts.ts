@@ -4,7 +4,7 @@
 // (Inter pre telo minimalu je to isté písmo ako v appke, preto sa berie jeho premenná z layoutu).
 // `preload: false` pri šablónach, ktoré nie sú predvolené: prehliadač stiahne len písmo, ktoré sa naozaj použije.
 
-import { Archivo, Cormorant, JetBrains_Mono, Nunito, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo, Cormorant, JetBrains_Mono, Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import type { TemplateId } from "@/lib/publicPage/templates";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--tpl-font-body", display: "swap" });
@@ -16,13 +16,13 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "-
 // Editorial (minimal): tenký úzky serif pre obrovské verzálky; telo = Inter z layoutu (--font-inter)
 const cormorant = Cormorant({ subsets: ["latin", "latin-ext"], variable: "--tpl-font-display", display: "swap", preload: false, style: ["normal", "italic"] });
 
-const nunito = Nunito({ subsets: ["latin", "latin-ext"], variable: "--tpl-font-body", display: "swap", preload: false });
-const playfair = Playfair_Display({ subsets: ["latin", "latin-ext"], variable: "--tpl-font-display", style: ["normal", "italic"], display: "swap", preload: false });
+// Fresh (wellness): priateľský geometrický grotesk, jediná rodina (nadpisy aj telo)
+const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--tpl-font-body", display: "swap", preload: false });
 
 /** Trieda(y) s premennými písma pre koreň danej šablóny. */
 export const TEMPLATE_FONT_CLASS: Record<TemplateId, string> = {
   klasik: jakarta.variable,
   sport: `${archivo.variable} ${jetbrains.variable}`,
   minimal: cormorant.variable,
-  wellness: `${nunito.variable} ${playfair.variable}`,
+  wellness: manrope.variable,
 };

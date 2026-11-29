@@ -4,8 +4,9 @@
    Farby: Klasik = paleta stránky (inline premenné z pageColorVars, lib/publicPage/palettes.ts), ostatné šablóny majú
    vlastné farby a akcent podľa farby trénera (--brand-l-* / --brand-d-* z brandStyle). Rozloženie sa riadi šírkou
    kontajnera (.frame), nie okna — rovnako na /t/<handle> aj v rámčeku náhľadu v dashboarde.
-   Štruktúra: 1) tokeny šablón 2) sklo a pozadie 3) základ a komponenty 4) hrdina 5) šablóny (5a klasik 2.0, šport,
-   wellness) 6) päta. (Bold a Editorial majú vlastné CSS v sections/bold a sections/editorial.) */
+   Štruktúra: 1) tokeny šablón 2) sklo a pozadie 3) základ a komponenty 4) hrdina 5) šablóny (5a klasik 2.0) 6) päta.
+   Tento súbor dnes patrí len Klasiku; Bold, Editorial a Fresh majú vlastné CSS v sections/bold, sections/editorial a
+   sections/fresh (vlastný rám, nezdieľajú sklo ani škvrny). */
 
 /* ============================== 1) tokeny šablón ============================== */
 
@@ -91,35 +92,6 @@
   --edge: linear-gradient(150deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.32) 36%, rgba(255, 255, 255, 0.1) 62%, rgba(255, 255, 255, 0.85));
   /* krytie mliečneho závoja pásu „alt“ */
   --wash: 0.4;
-}
-
-/* wellness — „Sunset pastel“: broskyňa, ružová, orgovánová a šalvia; teplé mliečne sklo, mäkké tvary */
-.root[data-template="wellness"] {
-  --bg: #fdf3ec;
-  --ink: #3a2a31;
-  --ink-2: #624d56;
-  --ink-3: #735e68;
-  --line: rgba(120, 60, 70, 0.14);
-  --line-strong: rgba(120, 60, 70, 0.28);
-  --field-bg: rgba(255, 255, 255, 0.68);
-  --a: var(--brand-l-accent, #3f7a5c);
-  --a-ink: var(--brand-l-text, #356b4f);
-  --a-on: var(--brand-l-on, #ffffff);
-  --a-soft: var(--brand-l-soft, rgba(63, 122, 92, 0.13));
-  --f-body: var(--tpl-font-body), ui-rounded, system-ui, sans-serif;
-  --f-head: var(--tpl-font-display), Georgia, serif;
-  --r: 34px;
-  --r-field: 16px;
-  --h-weight: 500;
-  --h-ls: -0.01em;
-  --glass-rgb: 255 250 246;
-  --glass-op: 0.56;
-  --sheen: rgba(255, 255, 255, 0.6);
-  --hi: rgba(255, 255, 255, 0.95);
-  --lo: rgba(160, 80, 80, 0.07);
-  --shadow: 0 30px 60px -32px rgba(170, 80, 90, 0.38), 0 2px 8px rgba(170, 80, 90, 0.05);
-  --chip-edge: rgba(255, 255, 255, 0.9);
-  --edge: linear-gradient(150deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.3) 36%, rgba(255, 255, 255, 0.12) 62%, rgba(255, 255, 255, 0.9));
 }
 
 /* klasik s tmavou paletou (midnight, neon — data-theme podľa palety): polia, sklo, tiene a stavové farby pre tmavý tón
@@ -223,14 +195,6 @@
 .root[data-template="klasik"] .bg i:nth-child(5) { --x: 6%;  --y: 72%; --s: 74; --c: var(--blob-5, rgba(120, 190, 255, 0.78)); }
 .root[data-template="klasik"] .bg i:nth-child(6) { --x: 90%; --y: 92%; --s: 70; --c: var(--blob-6, rgba(66, 88, 240, 0.52)); }
 
-
-
-.root[data-template="wellness"] .bg i:nth-child(1) { --x: 8%;  --y: 4%;  --s: 85; --c: rgba(255, 190, 150, 0.95); }
-.root[data-template="wellness"] .bg i:nth-child(2) { --x: 94%; --y: 14%; --s: 70; --c: rgba(255, 165, 200, 0.69); }
-.root[data-template="wellness"] .bg i:nth-child(3) { --x: 12%; --y: 38%; --s: 65; --c: rgba(196, 175, 255, 0.72); }
-.root[data-template="wellness"] .bg i:nth-child(4) { --x: 90%; --y: 56%; --s: 75; --c: rgba(170, 218, 182, 0.81); }
-.root[data-template="wellness"] .bg i:nth-child(5) { --x: 10%; --y: 76%; --s: 75; --c: rgba(255, 190, 150, 0.81); }
-.root[data-template="wellness"] .bg i:nth-child(6) { --x: 88%; --y: 94%; --s: 70; --c: rgba(255, 165, 200, 0.62); }
 
 /* sklenený povrch: priesvitná výplň + lesk zhora + svetelná hrana + jemný tieň. Hrana je gradientový „rám“ (::after + mask).
    Sklo v skle sa nepoužíva (vnorené sú len priesvitné polia a štítky bez blur-u). */
@@ -447,10 +411,6 @@
   letter-spacing: var(--h-ls);
   text-transform: var(--h-tt);
 }
-.root[data-template="wellness"] .brandName {
-  font-size: 22px;
-  font-style: italic;
-}
 .navLinks {
   display: none;
 }
@@ -551,8 +511,7 @@
     font-size: 13px;
     letter-spacing: 0;
   }
-  .brandName,
-  .root[data-template="wellness"] .brandName {
+  .brandName {
     font-size: 17px;
   }
 }
@@ -1793,195 +1752,6 @@
   to {
     translate: 0 -8px;
   }
-}
-
-/* ---------- wellness: oblúková fotka, mäkké sklenené karty ---------- */
-.hero[data-variant="arch"] .heroInner {
-  align-items: center;
-}
-.hero[data-variant="arch"] .h1 {
-  font-size: clamp(40px, 6.6cqw, 74px);
-  line-height: 1.06;
-}
-.hero[data-variant="arch"] .headline {
-  font-size: clamp(17px, 2.3cqw, 20px);
-}
-.hero[data-variant="arch"] .heroMedia {
-  position: relative;
-  width: min(100%, 400px);
-  aspect-ratio: 4 / 5;
-  margin-inline: auto;
-}
-.hero[data-variant="arch"] .heroMedia img {
-  border-radius: 999px 999px 36px 36px;
-  box-shadow: 0 34px 56px -30px rgba(120, 50, 60, 0.55), 0 0 0 8px rgba(255, 255, 255, 0.45);
-}
-/* sklenené „bubliny“ za fotkou */
-.hero[data-variant="arch"] .heroMedia::before {
-  content: "";
-  position: absolute;
-  width: 58%;
-  aspect-ratio: 1;
-  right: -16%;
-  bottom: -6%;
-  border-radius: 999px;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.9), rgba(255, 190, 170, 0.55) 45%, rgba(255, 160, 190, 0.35));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  z-index: -1;
-}
-.hero[data-variant="arch"] .heroMedia::after {
-  content: "";
-  position: absolute;
-  width: 38%;
-  aspect-ratio: 1;
-  left: -14%;
-  top: 8%;
-  border-radius: 999px;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.9), rgba(180, 220, 190, 0.6) 50%, rgba(196, 175, 255, 0.4));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  z-index: -1;
-}
-@container (min-width: 900px) {
-  .hero[data-variant="arch"] .heroInner {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    column-gap: clamp(40px, 6cqw, 88px);
-  }
-}
-.root[data-template="wellness"] .eyebrow {
-  font-family: var(--f-head);
-  font-size: 18px;
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.root[data-template="wellness"] .h2 {
-  font-size: clamp(30px, 4.8cqw, 48px);
-  line-height: 1.12;
-}
-.root[data-template="wellness"] .btn {
-  font-weight: 750;
-}
-.section[data-kind="about"][data-variant="centered"] .aboutGrid {
-  display: block;
-  max-width: 800px;
-  margin-inline: auto;
-  padding: clamp(28px, 5cqw, 52px) clamp(22px, 5cqw, 52px);
-  text-align: center;
-  background: linear-gradient(180deg, var(--sheen), transparent 46%), var(--glass);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  border-radius: calc(var(--r) + 6px);
-  box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 var(--lo), var(--shadow);
-}
-.section[data-kind="about"][data-variant="centered"] .head {
-  align-items: center;
-}
-.section[data-kind="about"][data-variant="centered"] .bio {
-  margin-inline: auto;
-  font-size: 18px;
-}
-.section[data-kind="about"][data-variant="centered"] .tags {
-  justify-content: center;
-}
-.root[data-template="wellness"] .tags li {
-  padding: 9px 18px;
-  border: 1px solid var(--chip-edge);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 1px 0 var(--hi);
-  font-size: 14.5px;
-  font-weight: 650;
-  color: var(--ink);
-}
-.root[data-template="wellness"] .section[data-kind="services"] .head,
-.root[data-template="wellness"] .section[data-kind="testimonials"] .head,
-.root[data-template="wellness"] .section[data-kind="gallery"] .head {
-  align-items: center;
-  text-align: center;
-}
-@container (min-width: 760px) {
-  .root[data-template="wellness"] .svcList,
-  .root[data-template="wellness"] .tstList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.root[data-template="wellness"] .svc {
-  padding: 32px 28px 26px;
-}
-/* pastelové tóny kariet: broskyňa, šalvia, orgován */
-.root[data-template="wellness"] .svc:nth-child(3n + 1) {
-  background: linear-gradient(180deg, var(--sheen), transparent 46%), linear-gradient(135deg, rgba(255, 200, 170, 0.34), transparent 70%), var(--glass);
-}
-.root[data-template="wellness"] .svc:nth-child(3n + 2) {
-  background: linear-gradient(180deg, var(--sheen), transparent 46%), linear-gradient(135deg, rgba(175, 220, 185, 0.4), transparent 70%), var(--glass);
-}
-.root[data-template="wellness"] .svc:nth-child(3n) {
-  background: linear-gradient(180deg, var(--sheen), transparent 46%), linear-gradient(135deg, rgba(200, 180, 255, 0.38), transparent 70%), var(--glass);
-}
-.root[data-template="wellness"] .svcName {
-  font-size: 24px;
-  font-weight: 500;
-}
-.root[data-template="wellness"] .svcPrice {
-  order: -1;
-  align-self: flex-start;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 56%), var(--a);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  color: var(--a-on);
-  font-size: 14px;
-  font-weight: 750;
-}
-.root[data-template="wellness"] .svcLink {
-  color: var(--ink);
-}
-.root[data-template="wellness"] .tst {
-  padding: 30px 28px;
-}
-.root[data-template="wellness"] .tstList li:nth-child(3n + 2) .tst {
-  background: linear-gradient(180deg, var(--sheen), transparent 46%), linear-gradient(135deg, rgba(255, 190, 210, 0.3), transparent 70%), var(--glass);
-}
-.root[data-template="wellness"] .quote {
-  font-family: var(--f-head);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1.6;
-}
-.root[data-template="wellness"] .note {
-  text-align: center;
-}
-.root[data-template="wellness"] .gallery {
-  gap: 14px;
-  grid-auto-rows: 150px;
-}
-.root[data-template="wellness"] .gallery li {
-  --pad: 6px;
-  --r-img: 30px;
-}
-.root[data-template="wellness"] .gallery li:first-child {
-  grid-column: span 2;
-}
-@container (min-width: 760px) {
-  .root[data-template="wellness"] .gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 230px;
-    gap: 18px;
-  }
-  .root[data-template="wellness"] .gallery li:nth-child(4n + 1) {
-    grid-column: span 2;
-  }
-  .root[data-template="wellness"] .gallery li:nth-child(4n + 4) {
-    grid-column: span 2;
-  }
-  .root[data-template="wellness"] .gallery li:first-child {
-    grid-column: span 2;
-  }
-}
-.root[data-template="wellness"] .formCard {
-  padding: clamp(24px, 5cqw, 44px);
-  border-radius: 40px;
 }
 
 /* ============================== 6) päta ============================== */

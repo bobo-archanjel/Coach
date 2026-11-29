@@ -31,9 +31,19 @@ import { EditorialNav } from "./sections/editorial/EditorialNav";
 import { EditorialServices } from "./sections/editorial/EditorialServices";
 import { EditorialTestimonials } from "./sections/editorial/EditorialTestimonials";
 import editorial from "./sections/editorial/editorial.module.css";
+import { FreshAbout } from "./sections/fresh/FreshAbout";
+import { FreshContact } from "./sections/fresh/FreshContact";
+import { FreshFooter } from "./sections/fresh/FreshFooter";
+import { FreshGallery } from "./sections/fresh/FreshGallery";
+import { FreshHero } from "./sections/fresh/FreshHero";
+import { FreshNav } from "./sections/fresh/FreshNav";
+import { FreshServices } from "./sections/fresh/FreshServices";
+import { FreshTestimonials } from "./sections/fresh/FreshTestimonials";
+import fresh from "./sections/fresh/fresh.module.css";
 
-/* Vykreslenie verejnej stránky trénera (Business) ako samostatného webu v štýle „liquid glass“: plávajúca sklenená lišta
-   s navigáciou, hrdina, sekcie nad spoločným farebným pozadím (.bg), kontakt a päta. Zdieľa ho /t/<handle> aj náhľad v dashboarde.
+/* Vykreslenie verejnej stránky trénera (Business) ako samostatného webu. Klasik (chrome "glass") je v štýle „liquid glass“:
+   plávajúca sklenená lišta s navigáciou, hrdina, sekcie nad spoločným farebným pozadím (.bg), kontakt a päta; Bold, Editorial
+   a Fresh majú vlastný rám a sekcie. Zdieľa ho /t/<handle> aj náhľad v dashboarde.
    Šablóna (page.template) je „recept“ (lib/publicPage/templates.ts): poradie sekcií, variant každej a pevný tón;
    farby, písma a tvary sú v site.module.css podľa data-template. Obsah je vždy ten istý. Vzhľad NIE JE dizajn appky
    (v6) — je to web trénera; FitPilot sa objaví len v päte. Farby: šablóna s paletou (Klasik, recipe.colors = "palette")
@@ -78,6 +88,24 @@ function renderEditorialSection(spec: SectionSpec, page: PublicPageData, preview
       return <EditorialGallery key="gallery" page={page} />;
     case "contact":
       return <EditorialContact key="contact" page={page} preview={preview} />;
+  }
+}
+
+/* Sekcie s variantom „fresh“ (šablóna Fresh = wellness): vlastné komponenty v sections/fresh/*. */
+function renderFreshSection(spec: SectionSpec, page: PublicPageData, preview: boolean, all: SectionSpec[]) {
+  switch (spec.kind) {
+    case "hero":
+      return <FreshHero key="hero" page={page} hasServices={all.some((s) => s.kind === "services")} hasAbout={all.some((s) => s.kind === "about")} />;
+    case "about":
+      return <FreshAbout key="about" page={page} />;
+    case "services":
+      return <FreshServices key="services" page={page} />;
+    case "testimonials":
+      return <FreshTestimonials key="testimonials" page={page} />;
+    case "gallery":
+      return <FreshGallery key="gallery" page={page} />;
+    case "contact":
+      return <FreshContact key="contact" page={page} preview={preview} />;
   }
 }
 
@@ -155,6 +183,30 @@ export function TrainerPublicPage({ page, preview = false, previewBanner }: { pa
           <EditorialNav page={page} sections={sections} />
           <main>{sections.map((spec) => renderEditorialSection(spec, page, preview, sections))}</main>
           <EditorialFooter page={page} preview={preview} />
+        </div>
+      </div>
+    );
+  }
+
+  if (recipe.chrome === "fresh") {
+    return (
+      <div className={fresh.frame}>
+        <div
+          className={`${fresh.root} ${TEMPLATE_FONT_CLASS[recipe.id]}`}
+          style={brandStyle(page.theme)}
+          data-theme={recipe.tone}
+          data-template={recipe.id}
+          data-embedded={preview ? "" : undefined}
+          data-testid="public-trainer-page"
+        >
+          {previewBanner && (
+            <p className={fresh.previewBanner} role="note">
+              {previewBanner}
+            </p>
+          )}
+          <FreshNav page={page} sections={sections} />
+          <main>{sections.map((spec) => renderFreshSection(spec, page, preview, sections))}</main>
+          <FreshFooter page={page} preview={preview} />
         </div>
       </div>
     );

@@ -332,6 +332,40 @@
   border-radius: 0;
 }
 
+/* Fresh (wellness): zaoblené biele polia na sivej karte, jasný fokus (tmavý okraj + mäkký akcentový prstenec), plochá akcentová pilulka */
+:global([data-template="wellness"]) .label {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+:global([data-template="wellness"]) .input,
+:global([data-template="wellness"]) .select,
+:global([data-template="wellness"]) .textarea {
+  box-shadow: none;
+}
+:global([data-template="wellness"]) .select {
+  background-color: var(--field-bg);
+}
+:global([data-template="wellness"]) .input:focus,
+:global([data-template="wellness"]) .select:focus,
+:global([data-template="wellness"]) .textarea:focus {
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 4px var(--a-soft);
+}
+:global([data-template="wellness"]) .submit {
+  background: var(--a);
+  box-shadow: none;
+  font-weight: 700;
+}
+:global([data-template="wellness"]) .submit:focus-visible,
+:global([data-template="wellness"]) .privacy:focus-visible {
+  outline-color: var(--ink);
+}
+:global([data-template="wellness"]) .picked {
+  background: #fff;
+  border-color: var(--line);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .submit {
     transition: none;

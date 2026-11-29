@@ -1,0 +1,868 @@
+/* Fresh (id šablóny „wellness“): svetlé, vzdušné portfólio v duchu Apple. Vlastný rám (.frame / .root), nezdieľa sklo ani
+   škvrny so site.module.css. Biele pozadie, jemné sivé karty (--card), plávajúca biela „pill“ lišta. Akcent = farba značky
+   trénera (--brand-l-*): tlačidlá, štítok „Najobľúbenejšia“, drobné zvýraznenia (iniciály, čipy, fokus). Písmo Manrope
+   (--tpl-font-body z app/t/fonts.ts), jediná rodina. Tvary: tlačidlá, čipy a lišta sú pilulky, karty majú 24 px, veľké
+   plochy (kontakt) 32 px, polia 16 px. Rozloženie sa riadi šírkou kontajnera (cqi / @container), nie okna.
+   Pohyb len transform + opacity a len pri prefers-reduced-motion: no-preference. */
+
+.frame {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.root {
+  --bg: #ffffff;
+  --card: #f5f5f7;
+  --ink: #111114;
+  --ink-2: #44444c;
+  --ink-3: #62626b;
+  --line: rgba(17, 17, 20, 0.1);
+  --line-strong: rgba(17, 17, 20, 0.46);
+  --a: var(--brand-l-accent, #2f6fed);
+  --a-ink: var(--brand-l-text, #1d4fbd);
+  --a-on: var(--brand-l-on, #ffffff);
+  --a-soft: var(--brand-l-soft, rgba(47, 111, 237, 0.12));
+  --a-glow: var(--brand-l-glow, none);
+  --field-bg: #ffffff;
+  --r-field: 16px;
+  --r-btn: 999px;
+  --r-card: 24px;
+  --r-big: 32px;
+  --btn-ls: 0;
+  --btn-tt: none;
+  --glass-rgb: 255 255 255;
+  --hi: rgba(255, 255, 255, 0.8);
+  --err: #b42318;
+  --err-soft: rgba(220, 60, 50, 0.1);
+  --ok: #17663a;
+  --ok-soft: rgba(30, 150, 80, 0.12);
+  --f: var(--tpl-font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pad: clamp(18px, 4.4cqi, 56px);
+  --sec: clamp(48px, 8cqi, 112px);
+  --gap: clamp(12px, 1.8cqi, 20px);
+
+  position: relative;
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+.root[data-embedded] {
+  min-height: 0;
+}
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+/* nulová špecificita, aby triedy komponentov (okraje, písmo) vyhrali nad globálnymi pravidlami */
+:where(.root) :is(ul, ol, h1, h2, h3, p, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+:where(.root) :is(ul, ol) {
+  list-style: none;
+}
+:where(.root) :is(h1, h2, h3) {
+  font-weight: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+  line-height: inherit;
+}
+:where(.root) a {
+  color: inherit;
+}
+:where(.root) img {
+  display: block;
+  max-width: 100%;
+}
+.root a:focus-visible,
+.root ul:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.root ::selection {
+  background: var(--a);
+  color: var(--a-on);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.root:not([data-embedded])) {
+    scroll-behavior: smooth;
+  }
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.previewBanner {
+  margin: 0;
+  padding: 10px var(--pad);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* ---------- tlačidlá ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--f);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, filter 0.2s ease;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btnPrimary {
+  background: var(--a);
+  color: var(--a-on);
+}
+.btnPrimary:hover {
+  filter: brightness(1.07);
+}
+.btnSoft {
+  background: var(--card);
+  color: var(--ink);
+}
+.btnSoft:hover {
+  background: #ebebef;
+}
+.btnWhite {
+  background: #fff;
+  color: var(--ink);
+}
+.btnWhite:hover {
+  background: #fafafc;
+}
+
+/* ---------- lišta ---------- */
+.navWrap {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 12px var(--pad) 0;
+  pointer-events: none;
+}
+.root[data-embedded] .navWrap {
+  position: relative;
+}
+.nav {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 920px;
+  margin-inline: auto;
+  min-height: 60px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 30px -14px rgba(17, 17, 20, 0.25), 0 1px 2px rgba(17, 17, 20, 0.04);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav {
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+  }
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+}
+.brandLogo {
+  flex: none;
+  display: inline-flex;
+}
+.brandLogo img {
+  width: auto;
+  height: 28px;
+  max-width: 90px;
+  object-fit: contain;
+}
+/* meno sa zalomí (max. 2 riadky), nikdy sa neorezáva elipsou */
+.brandName {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.navLinks {
+  display: none;
+  margin-inline: auto;
+}
+.navLinks ul {
+  display: flex;
+  gap: 2px;
+}
+.navLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.navLinks a:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+.navCta {
+  flex: none;
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 14.5px;
+}
+@container (min-width: 700px) {
+  .navLinks {
+    display: block;
+  }
+  .brandName {
+    font-size: 16px;
+  }
+  .navCta {
+    padding: 0 24px;
+  }
+}
+
+/* ---------- hrdina ---------- */
+.hero {
+  padding-top: clamp(40px, 8cqi, 104px);
+  padding-bottom: clamp(8px, 2cqi, 24px);
+}
+.hello {
+  max-width: 15em;
+  font-size: clamp(34px, min(8.6cqi, 136cqi / var(--wl)), 108px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hi {
+  color: var(--ink-3);
+}
+/* okrúhla fotka vložená do riadka; škáluje sa s písmom, takže je aj na mobile */
+.bubble {
+  display: inline-block;
+  width: 0.98em;
+  height: 0.98em;
+  margin-inline: 0.04em;
+  vertical-align: -0.17em;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 0 0 0.06em #fff, 0 0 0 0.075em var(--line), 0 0.18em 0.4em -0.12em rgba(17, 17, 20, 0.3);
+}
+.bubble img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+.headline {
+  max-width: 34em;
+  margin-top: clamp(14px, 2.4cqi, 28px);
+  font-size: clamp(18px, 2.6cqi, 26px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: clamp(16px, 2.4cqi, 24px);
+}
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chips svg {
+  flex: none;
+  color: var(--a-ink);
+}
+.chipsWhite li {
+  background: #fff;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(22px, 3.4cqi, 36px);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px clamp(28px, 5cqi, 64px);
+  margin-top: clamp(36px, 6cqi, 72px);
+  padding-top: clamp(20px, 3cqi, 28px);
+  border-top: 1px solid var(--line);
+}
+.facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.facts strong {
+  font-size: clamp(26px, 3.6cqi, 38px);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.facts span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hello,
+  .headline,
+  .chips,
+  .actions,
+  .facts {
+    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .headline {
+    animation-delay: 0.06s;
+  }
+  .chips {
+    animation-delay: 0.1s;
+  }
+  .actions {
+    animation-delay: 0.14s;
+  }
+  .facts {
+    animation-delay: 0.2s;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- sekcie ---------- */
+.section {
+  padding-top: var(--sec);
+  scroll-margin-top: 72px;
+}
+.h2 {
+  margin-bottom: clamp(20px, 3.4cqi, 40px);
+  font-size: clamp(30px, 4.6cqi, 52px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.card {
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+/* ---------- O mne: bento ---------- */
+.bento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+/* úzka obrazovka: stĺpce sa rozpustia a karty sa radia podľa data-o (bio, fotka, zameranie, miesto, siete) */
+.bentoCol,
+.pair {
+  display: contents;
+}
+.bento [data-o="1"] {
+  order: 1;
+}
+.bento [data-o="2"] {
+  order: 2;
+}
+.bento [data-o="3"] {
+  order: 3;
+}
+.bento [data-o="4"] {
+  order: 4;
+}
+.bento [data-o="5"] {
+  order: 5;
+}
+.bioCard {
+  padding: clamp(24px, 4.4cqi, 48px);
+}
+.bio {
+  font-size: clamp(17px, 2.1cqi, 21px);
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.photoCard {
+  overflow: hidden;
+  aspect-ratio: 4 / 4.4;
+}
+.photoCard img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+.smallCard {
+  padding: clamp(20px, 3cqi, 30px);
+}
+.cardLabel {
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tags li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.whereMain,
+.whereSub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.whereMain {
+  font-size: clamp(20px, 2.4cqi, 26px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.whereSub {
+  margin-top: 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.whereMain svg,
+.whereSub svg {
+  flex: none;
+  color: var(--a-ink);
+}
+.socialList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.socialList a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.socialList svg {
+  flex: none;
+  color: var(--a-ink);
+}
+@container (min-width: 820px) {
+  .bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .bento[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bentoCol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+  }
+  .bento [data-o] {
+    order: 0;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: var(--gap);
+  }
+  .bioCard {
+    flex: 1;
+  }
+  /* fotka dorastie do výšky ľavého stĺpca */
+  .photoCard {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 340px;
+  }
+}
+
+/* ---------- služby ---------- */
+.svcGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--gap);
+}
+.svc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(24px, 3.2cqi, 34px);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.svc[data-featured] {
+  background: color-mix(in srgb, var(--a) 9%, #fff);
+  box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--a) 55%, transparent), 0 2px 6px rgba(17, 17, 20, 0.04);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-bottom: 14px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: var(--a);
+  color: var(--a-on);
+  font-size: 13px;
+  font-weight: 700;
+}
+.svcName {
+  font-size: clamp(20px, 2.4cqi, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 10px;
+}
+.amount {
+  font-size: clamp(36px, 4.6cqi, 50px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.per {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.svcDesc {
+  margin-top: 16px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+.points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.points svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--a-ink);
+}
+.svcCta {
+  margin-top: auto;
+  width: 100%;
+}
+/* odstup od obsahu, keď je karta nízka (margin-top: auto ho inak stlačí na nulu) */
+.svc > :nth-last-child(2) {
+  margin-bottom: 28px;
+}
+
+/* ---------- galéria ---------- */
+.gallery {
+  display: flex;
+  gap: 12px;
+  margin-top: 0;
+  padding: 2px var(--pad) 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+.tile {
+  flex: 0 0 76%;
+  max-width: 340px;
+  scroll-snap-align: start;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--card);
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@container (min-width: 700px) {
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+    max-width: 1160px;
+    margin-inline: auto;
+    padding: 0 var(--pad);
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .tile {
+    flex: none;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile img {
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tile:hover img {
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- referencie ---------- */
+.tstList {
+  column-count: 1;
+  column-gap: var(--gap);
+}
+.tstItem {
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+}
+.tst {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(22px, 3cqi, 30px);
+}
+.quote {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+.tstWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--a-soft);
+  color: var(--a-ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+.note {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+@container (min-width: 620px) {
+  .tstList {
+    column-count: 2;
+  }
+}
+@container (min-width: 1000px) {
+  .tstList {
+    column-count: 3;
+  }
+}
+
+/* ---------- kontakt ---------- */
+.contactCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 4cqi, 56px);
+  padding: clamp(22px, 5cqi, 64px);
+  border-radius: var(--r-big);
+  background: var(--card);
+}
+.contactTitle {
+  font-size: clamp(34px, 5.4cqi, 60px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.lead {
+  max-width: 24em;
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.contactInfo .chips {
+  margin-top: 20px;
+}
+.contactForm {
+  min-width: 0;
+}
+@container (min-width: 860px) {
+  .contactCard {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bioCard,
+  .smallCard,
+  .svc,
+  .tst {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .svc:hover,
+  .tst:hover {
+    transform: translateY(-3px);
+  }
+  .socialList a:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------- päta ---------- */
+.footer {
+  margin-top: var(--sec);
+  padding: 28px 0 24px;
+  border-top: 1px solid var(--line);
+}
+.footerTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 32px;
+}
+.footerName {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.footerLinks a:hover,
+.powered a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footerBottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.powered a {
+  color: var(--ink);
+  font-weight: 650;
+}

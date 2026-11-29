@@ -1,9 +1,10 @@
 // FitPilot — šablóny verejnej stránky trénera (bez importov servera, použiteľné aj v klientskych komponentoch).
 // Šablóna mení LEN vzhľad: obsah (texty, služby, galéria, referencie, fotka, logo, farba) je vždy rovnaký,
 // takže prepnutie o nič nepripraví. Šablóna = „recept“ samostatného webu trénera: pevný tón (svetlý / tmavý),
-// poradie sekcií a ich variant. Farby, písma a tvary sú v app/t/site.module.css (podľa data-template),
-// písma v app/t/fonts.ts. Sekcie sú v app/t/sections/*, vykresľuje ich app/t/TrainerPublicPage.tsx podľa receptu.
-// Hlavička (navigácia) a päta nie sú v recepte — sú súčasťou každej šablóny.
+// poradie sekcií a ich variant. Interné id sú stabilné kvôli DB (migrácia nie je), názvy v ponuke sú: klasik = Klasik,
+// sport = Bold, minimal = Editorial, wellness = Fresh. Klasik (chrome "glass") má farby, písma a tvary v app/t/site.module.css;
+// Bold, Editorial a Fresh majú vlastný rám, sekcie a CSS v app/t/sections/<bold|editorial|fresh>/*. Písma sú v app/t/fonts.ts,
+// vykresľuje ich app/t/TrainerPublicPage.tsx podľa receptu. Hlavička (navigácia) a päta nie sú v recepte — sú súčasťou každej šablóny.
 
 export const TEMPLATE_IDS = ["klasik", "sport", "minimal", "wellness"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -38,10 +39,11 @@ export interface TemplateRecipe {
   colors: "palette" | "brand";
   /** kde sú odkazy na siete (okrem päty): "hero" = ikonky pod hlavným tlačidlom hrdinu, "contact" = blok „Sleduj ma“ v kontakte */
   socials: "hero" | "contact";
-  /** rám stránky: "glass" = plávajúca sklenená lišta + farebné škvrny (klasik, minimal, wellness), "bold" = vlastná lišta,
+  /** rám stránky: "glass" = plávajúca sklenená lišta + farebné škvrny (Klasik), "bold" = vlastná lišta,
    *  bez škvŕn, vlastná päta (app/t/sections/bold/*; sekcie s variantom "bold"), "editorial" = papierový časopisecký rám
-   (app/t/sections/editorial/*; sekcie s variantom "editorial") */
-  chrome: "glass" | "bold" | "editorial";
+   *  (app/t/sections/editorial/*; sekcie s variantom "editorial"), "fresh" = biela plávajúca „pill“ lišta a bento karty
+   *  (app/t/sections/fresh/*; sekcie s variantom "fresh") */
+  chrome: "glass" | "bold" | "editorial" | "fresh";
   sections: SectionSpec[];
 }
 
@@ -97,20 +99,22 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "contact", variant: "editorial" },
     ],
   },
-  // mäkký a teplý: oblúková fotka, zaoblené karty, mozaika
+  // „Fresh“ (id ostáva wellness kvôli DB): svetlé vzdušné portfólio v duchu Apple: veľké „Ahoj, som <fotka> meno.“,
+  // bento karty namiesto O mne, služby ako jemné sivé karty, zaoblená galéria a kontakt v jednej veľkej karte;
+  // akcent = farba značky trénera (tlačidlá, štítky). Vlastné sekcie: app/t/sections/fresh/*
   wellness: {
     id: "wellness",
     tone: "light",
     colors: "brand",
     socials: "contact",
-    chrome: "glass",
+    chrome: "fresh",
     sections: [
-      { kind: "hero", variant: "arch" },
-      { kind: "about", variant: "centered" },
-      { kind: "services", variant: "soft" },
-      { kind: "testimonials", variant: "soft" },
-      { kind: "gallery", variant: "mosaic" },
-      { kind: "contact", variant: "soft" },
+      { kind: "hero", variant: "fresh" },
+      { kind: "about", variant: "fresh" },
+      { kind: "services", variant: "fresh" },
+      { kind: "gallery", variant: "fresh" },
+      { kind: "testimonials", variant: "fresh" },
+      { kind: "contact", variant: "fresh" },
     ],
   },
 };
