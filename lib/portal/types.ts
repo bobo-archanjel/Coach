@@ -19,6 +19,8 @@ export type DayCellState = "done" | "today" | "future" | "none";
 
 /** Jeden odcvičený tréning v konkrétny deň (jeden riadok workout_logs). */
 export interface LoggedSessionView {
+  /** workout_logs.id — komentáre trénera (0092) */
+  logId?: string;
   /** názov dňa z workout_days, alebo "Tréning" ak deň medzitým zanikol */
   dayName: string;
   planName: string | null;

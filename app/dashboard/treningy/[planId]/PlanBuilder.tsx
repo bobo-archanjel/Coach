@@ -15,7 +15,7 @@ import type { ExerciseLibraryRow } from "@/lib/exercises";
 import { formatCompletedDate } from "@/lib/workouts/completed";
 import type { DoneDay } from "@/lib/dashboard/planDoneDays";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
-import { CompletedExercises } from "@/app/components/CompletedExercises";
+import { TrainerLogComments } from "@/app/components/WorkoutComments";
 import styles from "@/app/components/workoutBuilder.module.css";
 import { useActiveTabInView } from "@/app/components/useActiveTabInView";
 
@@ -278,11 +278,10 @@ export function PlanBuilder({
 
         <div className={styles.dayPanel}>
           {activeDay && activeDone ? (
-            activeDone.compare.exercises.length > 0 ? (
-              <CompletedExercises exercises={activeDone.compare.exercises} hasPlan={activeDone.compare.hasPlan} />
-            ) : (
-              <p className={styles.libraryHint}>{t("dayDoneNoValues")}</p>
-            )
+            <>
+              {activeDone.compare.exercises.length === 0 && <p className={styles.libraryHint}>{t("dayDoneNoValues")}</p>}
+              <TrainerLogComments key={activeDone.logId} logId={activeDone.logId} initial={activeDone.comments} compare={activeDone.compare} />
+            </>
           ) : activeDay ? (
             activeDay.exercises.length > 0 ? (
               (() => {

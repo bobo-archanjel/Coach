@@ -18,7 +18,7 @@ import { ExercisePreviewList } from "../ExercisePreviewList";
 import { BuilderDialog } from "@/app/components/BuilderDialog";
 import { PlanBand } from "@/app/components/PlanBand";
 import { PlanProgress } from "@/app/components/PlanProgress";
-import { CompletedExercises } from "@/app/components/CompletedExercises";
+import { CompletedWithComments } from "../PortalComments";
 import { PlansTabs, type PlansTab } from "../PlansTabs";
 import { clearBuilderDraft, loadBuilderDraft, type PlanBuilderDraft } from "./builderDraft";
 import { clearWorkoutStarted, markWorkoutStarted } from "../workoutSession";
@@ -119,6 +119,8 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
   const searchParams = useSearchParams();
   const linkedPlanId = searchParams.get("plan");
   const linkedPlan = linkedPlanId && plans.some((p) => p.id === linkedPlanId) ? linkedPlanId : null;
+  // ?day=<id> (odkaz z upozornenia „Tréner okomentoval tréning“) otvorí rovno odcvičený deň
+  const linkedDayId = searchParams.get("day");
   // Všetky plány sú rozbalené (dni + akcie hneď viditeľné). Vybraný deň — samostatný krok
   // pred zobrazením cvikov a tlačidla „Začať tréning“ — sa otvorí v karte svojho plánu.
   const [selected, setSelected] = useState<{ planId: string; dayId: string } | null>(null);
@@ -216,14 +218,17 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
 
   useEffect(() => {
     if (!linkedPlan) return;
-    setSelected(null);
+    const linkedDay = linkedDayId ? plans.find((p) => p.id === linkedPlan)?.days.find((d) => d.id === linkedDayId) : null;
+    setSelected(linkedDay && linkedDayId ? { planId: linkedPlan, dayId: linkedDayId } : null);
     setMode("list");
+    if (linkedDay) return;
     // po vykreslení zoznamu — posun na plán (pod hlavičkou)
     const t = window.setTimeout(() => {
       document.getElementById(`plan-${linkedPlan}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
     }, 60);
     return () => window.clearTimeout(t);
-  }, [linkedPlan]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- len pri zmene odkazu, nie pri každom obnovení dát plánov
+  }, [linkedPlan, linkedDayId]);
 
   const selectDay = (planId: string, dayId: string) => {
     setError(null);
@@ -627,9 +632,9 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
                                   <p className={styles.trEmptyDay}>{tr("noExercises")}</p>
                                 )
                               ) : selectedDay.lastLog.compare.exercises.length > 0 ? (
-                                <CompletedExercises
-                                  exercises={selectedDay.lastLog.compare.exercises}
-                                  hasPlan={selectedDay.lastLog.compare.hasPlan}
+                                <CompletedWithComments
+                                  logId={selectedDay.lastLog.id}
+                                  compare={selectedDay.lastLog.compare}
                                   flat
                                 />
                               ) : (

@@ -4,6 +4,8 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { compareLog, type CompletedCompare } from "@/lib/workouts/completed";
+import type { LogComments } from "@/lib/workouts/comments";
+import { loadLogComments } from "@/lib/workouts/commentsData";
 
 /** Odcvičený deň (posledný záznam klienta) — v builderi zamknutý, ukáže plán vs. skutočnosť. */
 export interface DoneDay {
@@ -15,6 +17,8 @@ export interface DoneDay {
   note: string | null;
   /** klient hodnoty dodatočne opravil (24 h okno, 0049) */
   editedAt: string | null;
+  /** komentáre trénera (0092); undefined = tabuľka ešte neexistuje → komentárové UI sa skryje */
+  comments?: LogComments;
 }
 
 /**
@@ -62,6 +66,20 @@ export function buildDoneDays(logs: PlanLogRow[]): Record<string, DoneDay> {
     };
   }
   return doneDays;
+}
+
+/** Doplní komentáre trénera (jeden dopyt); pri chýbajúcej migrácii 0092 ostanú `comments` nedefinované. */
+export async function attachDoneComments(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  doneDays: Record<string, DoneDay>,
+): Promise<Record<string, DoneDay>> {
+  const days = Object.values(doneDays);
+  if (days.length === 0) return doneDays;
+  const { available, byLog } = await loadLogComments(supabase, days.map((d) => d.logId));
+  if (!available) return doneDays;
+  return Object.fromEntries(
+    Object.entries(doneDays).map(([k, d]) => [k, { ...d, comments: byLog[d.logId] ?? { whole: null, byExercise: {} } }]),
+  );
 }
 
 type ExerciseEntryLike = { entry_id?: string | null; exercise_name: string; load_kg?: number | null };

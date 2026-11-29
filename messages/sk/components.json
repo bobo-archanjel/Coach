@@ -33,5 +33,31 @@
   "mealSlot": {
     "add": "Pridať jedlo: {label}",
     "empty": "Zatiaľ nič — pridaj jedlo cez +."
+  },
+  "workoutComments": {
+    "title": "Komentár trénera",
+    "fromTrainer": "Komentár od trénera",
+    "fromNamed": "Komentár od {name}",
+    "add": "+ Pridať komentár",
+    "addExercise": "+ Komentár ku cviku",
+    "placeholder": "Napíš klientovi komentár k tréningu…",
+    "placeholderExercise": "Komentár k tomuto cviku…",
+    "save": "Uložiť",
+    "saving": "Ukladám…",
+    "cancel": "Zrušiť",
+    "edit": "Upraviť",
+    "delete": "Zmazať",
+    "confirmDelete": "Zmazať komentár?",
+    "confirmYes": "Zmazať",
+    "confirmNo": "Nie",
+    "counter": "{count}/{max}",
+    "hint": "Komentár uvidí klient. Hodnoty tréningu sa tým nemenia.",
+    "edited": "upravené",
+    "dateLine": "{date}",
+    "isNew": "Nové",
+    "marker": "Tréner okomentoval tréning",
+    "markerShort": "Komentár trénera",
+    "exerciseLabel": "Tréner ku cviku",
+    "textareaAria": "Text komentára"
   }
 }

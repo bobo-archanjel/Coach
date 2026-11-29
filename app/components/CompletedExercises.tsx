@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import {
@@ -81,12 +82,15 @@ export function CompletedExercises({
   hasPlan = true,
   flat = false,
   headingLevel = 3,
+  renderExtra,
 }: {
   exercises: CompareExercise[];
   hasPlan?: boolean;
   flat?: boolean;
   /** úroveň nadpisu cviku (detail trénera: 2 pod h1 stránky) */
   headingLevel?: 2 | 3 | 4;
+  /** doplnok pod cvikom (komentár trénera) */
+  renderExtra?: (ex: CompareExercise) => ReactNode;
 }) {
   const Heading = `h${headingLevel}` as const;
   const t = useTranslations("workout.compare");
@@ -150,6 +154,7 @@ export function CompletedExercises({
           )}
 
           {ex.note && <p className={styles.exerciseNote}>„{ex.note}“</p>}
+          {renderExtra?.(ex)}
         </section>
       ))}
     </div>

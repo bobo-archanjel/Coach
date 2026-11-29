@@ -12,7 +12,7 @@ import {
   isStillEditable,
 } from "@/lib/workouts/completed";
 import { LoggedWorkoutEditor } from "./LoggedWorkoutEditor";
-import { CompletedExercises } from "@/app/components/CompletedExercises";
+import { ClientWorkoutComment, CompletedWithComments } from "./PortalComments";
 import { workoutStats, type CompletedCompare } from "@/lib/workouts/completed";
 import styles from "./portal.module.css";
 
@@ -192,7 +192,11 @@ export function DoneWorkoutView({
               <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          {open && <CompletedExercises exercises={compare.exercises} hasPlan={compare.hasPlan} flat />}
+          {open ? (
+            <CompletedWithComments logId={logId} compare={compare} flat />
+          ) : (
+            <ClientWorkoutComment logId={logId} />
+          )}
         </>
       ) : loggedExercises ? (
         <div className={styles.doneExercises}>

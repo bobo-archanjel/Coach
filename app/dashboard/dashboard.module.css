@@ -3596,6 +3596,12 @@ select.addClientInputSm {
   text-align: left;
   cursor: pointer;
 }
+.cpDayComment {
+  flex: none;
+  display: inline-flex;
+  margin-left: -4px;
+  color: var(--accent);
+}
 .cpDayChevron {
   flex: none;
   display: grid;

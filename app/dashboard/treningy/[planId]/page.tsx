@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { PlanBuilder, type DoneDay } from "./PlanBuilder";
-import { buildDoneDays, fetchPlanLogs, toProgressionDays } from "@/lib/dashboard/planDoneDays";
+import { attachDoneComments, buildDoneDays, fetchPlanLogs, toProgressionDays } from "@/lib/dashboard/planDoneDays";
 import { PlanRecipients } from "@/app/dashboard/PlanRecipients";
 import { listPlanRecipients } from "@/lib/planRecipients";
 import { PendingEditsActions, PublishActions, PublishBadge } from "./PublishControl";
@@ -231,7 +231,7 @@ export default async function PlanDetailPage({
   // Odcvičené dni (posledný záznam dňa; logy sú od najnovšieho) — v builderi zamknuté,
   // namiesto úprav plán vs. skutočnosť. Server to vynúti cez getDayForEdit (dayDone).
   // Tréning zo zmazaného dňa sa tu neukáže (záznam ostáva v DB, napr. pre analytiku).
-  const doneDays = buildDoneDays(completedLogs ?? []);
+  const doneDays = await attachDoneComments(supabase, buildDoneDays(completedLogs ?? []));
   // Rozpracované úpravy: builder ukazuje kópiu (jej dni, názov), odcvičené dni podľa pôvodného
   // dňa (source_day_id). Akcie buildera dostávajú id živého plánu a zapisujú do kópie (editTarget).
   type DraftDay = { id: string; day_number: number; name: string; exercises: WorkoutExerciseEntry[]; source_day_id: string | null };

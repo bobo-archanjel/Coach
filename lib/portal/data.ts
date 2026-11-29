@@ -256,7 +256,7 @@ async function buildWeekView(
   const [{ data: logRows }, { data: apptRows }, { data: ownRows }] = await Promise.all([
     supabase
       .from("workout_logs")
-      .select("performed_on, entries, plan_snapshot, workout_days(name, workout_plans(name))")
+      .select("id, performed_on, entries, plan_snapshot, workout_days(name, workout_plans(name))")
       .eq("client_id", clientId)
       .gte("performed_on", startIso)
       .lte("performed_on", endIso)
@@ -283,6 +283,7 @@ async function buildWeekView(
     const day = l.workout_days as unknown as { name: string | null; workout_plans: { name: string } | null } | null;
     const list = byDate.get(l.performed_on as string) ?? [];
     list.push({
+      logId: l.id as string,
       dayName: day?.name?.trim() || L.t("workout"),
       planName: day?.workout_plans?.name ?? null,
       compare: compareLog(l.plan_snapshot, l.entries),
