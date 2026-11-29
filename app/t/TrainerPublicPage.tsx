@@ -13,6 +13,15 @@ import { Nav } from "./sections/Nav";
 import { Services } from "./sections/Services";
 import { Testimonials } from "./sections/Testimonials";
 import styles from "./site.module.css";
+import { BoldAbout } from "./sections/bold/BoldAbout";
+import { BoldContact } from "./sections/bold/BoldContact";
+import { BoldFooter } from "./sections/bold/BoldFooter";
+import { BoldGallery } from "./sections/bold/BoldGallery";
+import { BoldHero } from "./sections/bold/BoldHero";
+import { BoldNav } from "./sections/bold/BoldNav";
+import { BoldServices } from "./sections/bold/BoldServices";
+import { BoldTestimonials } from "./sections/bold/BoldTestimonials";
+import bold from "./sections/bold/bold.module.css";
 
 /* Vykreslenie verejnej stránky trénera (Business) ako samostatného webu v štýle „liquid glass“: plávajúca sklenená lišta
    s navigáciou, hrdina, sekcie nad spoločným farebným pozadím (.bg), kontakt a päta. Zdieľa ho /t/<handle> aj náhľad v dashboarde.
@@ -25,6 +34,25 @@ import styles from "./site.module.css";
    dangerouslySetInnerHTML ani markdown. Externé odkazy majú rel="nofollow noopener noreferrer".
    Tón je pevný podľa šablóny, takže stránka nepotrebuje cookie → dá sa cachovať (ISR). Rozloženie sa riadi šírkou
    kontajnera (@container), nie okna — rovnako vyzerá na /t/<handle> aj v rámčeku náhľadu v dashboarde. */
+
+/* Sekcie s variantom „bold“ (šablóna Bold = sport) majú vlastné komponenty v sections/bold/*; `n` = poradie sekcie za hrdinom
+   (číslo v mono nadpise „(01) O MNE“). Ďalšie šablóny pridajú svoju vetvu rovnakým spôsobom (variant → vlastný komponent). */
+function renderBoldSection(spec: SectionSpec, page: PublicPageData, preview: boolean, all: SectionSpec[], n: number) {
+  switch (spec.kind) {
+    case "hero":
+      return <BoldHero key="hero" page={page} hasServices={all.some((s) => s.kind === "services")} hasAbout={all.some((s) => s.kind === "about")} />;
+    case "about":
+      return <BoldAbout key="about" page={page} n={n} />;
+    case "services":
+      return <BoldServices key="services" page={page} n={n} />;
+    case "testimonials":
+      return <BoldTestimonials key="testimonials" page={page} n={n} />;
+    case "gallery":
+      return <BoldGallery key="gallery" page={page} n={n} />;
+    case "contact":
+      return <BoldContact key="contact" page={page} preview={preview} n={n} />;
+  }
+}
 
 function renderSection(spec: SectionSpec, page: PublicPageData, band: "base" | "alt", preview: boolean, all: SectionSpec[], recipe: TemplateRecipe) {
   switch (spec.kind) {
@@ -56,6 +84,30 @@ export function TrainerPublicPage({ page, preview = false, previewBanner }: { pa
   const recipe = recipeFor(page.template);
   const sections = visibleSections(recipe, page);
   const usesPalette = recipe.colors === "palette";
+
+  if (recipe.chrome === "bold") {
+    return (
+      <div className={bold.frame}>
+        <div
+          className={`${bold.root} ${TEMPLATE_FONT_CLASS[recipe.id]}`}
+          style={brandStyle(page.theme)}
+          data-theme={recipe.tone}
+          data-template={recipe.id}
+          data-embedded={preview ? "" : undefined}
+          data-testid="public-trainer-page"
+        >
+          {previewBanner && (
+            <p className={bold.previewBanner} role="note">
+              {previewBanner}
+            </p>
+          )}
+          <BoldNav page={page} sections={sections} />
+          <main>{sections.map((spec, i) => renderBoldSection(spec, page, preview, sections, i))}</main>
+          <BoldFooter page={page} preview={preview} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.frame}>

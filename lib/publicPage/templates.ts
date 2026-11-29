@@ -38,6 +38,9 @@ export interface TemplateRecipe {
   colors: "palette" | "brand";
   /** kde sú odkazy na siete (okrem päty): "hero" = ikonky pod hlavným tlačidlom hrdinu, "contact" = blok „Sleduj ma“ v kontakte */
   socials: "hero" | "contact";
+  /** rám stránky: "glass" = plávajúca sklenená lišta + farebné škvrny (klasik, minimal, wellness), "bold" = vlastná lišta,
+   *  bez škvŕn, vlastná päta (app/t/sections/bold/*; sekcie s variantom "bold") */
+  chrome: "glass" | "bold";
   sections: SectionSpec[];
 }
 
@@ -49,6 +52,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     tone: "light",
     colors: "palette",
     socials: "hero",
+    chrome: "glass",
     sections: [
       { kind: "hero", variant: "split" },
       { kind: "about", variant: "split" },
@@ -57,19 +61,21 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "contact", variant: "split" },
     ],
   },
-  // gym značka: fotka na celú šírku, veľké verzálky, číslované služby, ostré rohy
+  // „Bold“ (id ostáva sport kvôli DB): tmavé portfólio trénera s obrovským menom, marquee špecializácií, číslovaným
+  // zoznamom služieb a kontaktom „Poďme na to.“; akcent = farba značky trénera (striedmo). Vlastné sekcie: app/t/sections/bold/*
   sport: {
     id: "sport",
     tone: "dark",
     colors: "brand",
     socials: "contact",
+    chrome: "bold",
     sections: [
-      { kind: "hero", variant: "cover" },
-      { kind: "about", variant: "split" },
-      { kind: "services", variant: "numbered" },
-      { kind: "gallery", variant: "tall" },
-      { kind: "testimonials", variant: "bars" },
-      { kind: "contact", variant: "split" },
+      { kind: "hero", variant: "bold" },
+      { kind: "about", variant: "bold" },
+      { kind: "services", variant: "bold" },
+      { kind: "gallery", variant: "bold" },
+      { kind: "testimonials", variant: "bold" },
+      { kind: "contact", variant: "bold" },
     ],
   },
   // časopisecký, pokojný a prémiový: serif nadpisy, cenník ako zoznam, veľké citáty
@@ -78,6 +84,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     tone: "light",
     colors: "brand",
     socials: "contact",
+    chrome: "glass",
     sections: [
       { kind: "hero", variant: "editorial" },
       { kind: "about", variant: "editorial" },
@@ -93,6 +100,7 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
     tone: "light",
     colors: "brand",
     socials: "contact",
+    chrome: "glass",
     sections: [
       { kind: "hero", variant: "arch" },
       { kind: "about", variant: "centered" },

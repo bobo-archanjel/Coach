@@ -159,7 +159,7 @@ test.describe("obsah stránky", () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.bio).toBe("<img src=x onerror=alert(1)> **tučné**");
     // vykreslenie je rozdelené na sekcie (app/t/sections/*) — kontrola platí pre celú stránku
-    const src = ["TrainerPublicPage.tsx", ...readdirSync("app/t/sections").map((f) => `sections/${f}`)].map((f) => readFileSync(`app/t/${f}`, "utf8")).join("\n");
+    const src = ["TrainerPublicPage.tsx", ...readdirSync("app/t/sections", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx")).map((f) => `sections/${f}`)].map((f) => readFileSync(`app/t/${f}`, "utf8")).join("\n");
     expect(src.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("dangerouslySetInnerHTML");
     expect(src).toContain("rel={EXTERNAL_REL}");
     expect(EXTERNAL_REL).toBe("nofollow noopener noreferrer");

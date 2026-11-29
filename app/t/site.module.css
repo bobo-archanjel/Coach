@@ -93,42 +93,6 @@
   --wash: 0.4;
 }
 
-/* sport — „Night neon“: takmer čierna, fialová a elektrická limetka/cyan žiara; dymové sklo s jasnými hranami */
-.root[data-template="sport"] {
-  --bg: #07070d;
-  --ink: #ffffff;
-  --ink-2: #d6d6e6;
-  --ink-3: #a9a9c2;
-  --line: rgba(255, 255, 255, 0.13);
-  --line-strong: rgba(255, 255, 255, 0.28);
-  --field-bg: rgba(255, 255, 255, 0.07);
-  --a: var(--brand-d-accent, #c8f031);
-  --a-ink: var(--brand-d-text, #c8f031);
-  --a-on: var(--brand-d-on, #0b0b0c);
-  --a-soft: var(--brand-d-soft, rgba(200, 240, 49, 0.14));
-  --f-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --f-head: var(--tpl-font-display), "Arial Narrow", Impact, sans-serif;
-  --r: 26px;
-  --h-weight: 700;
-  --h-ls: 0;
-  --h-tt: uppercase;
-  --btn-ls: 0.08em;
-  --btn-tt: uppercase;
-  --glass-rgb: 24 22 42;
-  --glass-op: 0.58;
-  --glass-op-2: 0.8;
-  --sheen: rgba(255, 255, 255, 0.1);
-  --hi: rgba(255, 255, 255, 0.3);
-  --lo: rgba(0, 0, 0, 0.4);
-  --shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(0, 0, 0, 0.25);
-  --chip-edge: rgba(255, 255, 255, 0.2);
-  --edge: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.07) 36%, rgba(255, 255, 255, 0.05) 62%, color-mix(in srgb, var(--a) 60%, transparent));
-  --err: #ff9d94;
-  --err-soft: rgba(255, 90, 76, 0.16);
-  --ok: #8fe3a9;
-  --ok-soft: rgba(80, 200, 120, 0.16);
-}
-
 /* minimal — „Stone & ink“: slonovina, piesok a kameň s minimom sýtosti; mliečne sklo len na vybraných miestach, čierny text, serif */
 .root[data-template="minimal"] {
   --bg: #f4f0e8;
@@ -216,7 +180,6 @@
     --glass-op: 0.9;
     --glass-op-2: 0.96;
   }
-  .root[data-template="sport"],
   .root[data-template="klasik"][data-theme="dark"] {
     --glass-op: 0.92;
     --glass-op-2: 0.97;
@@ -291,12 +254,6 @@
 .root[data-template="klasik"] .bg i:nth-child(5) { --x: 6%;  --y: 72%; --s: 74; --c: var(--blob-5, rgba(120, 190, 255, 0.78)); }
 .root[data-template="klasik"] .bg i:nth-child(6) { --x: 90%; --y: 92%; --s: 70; --c: var(--blob-6, rgba(66, 88, 240, 0.52)); }
 
-.root[data-template="sport"] .bg i:nth-child(1) { --x: 10%; --y: 4%;  --s: 90; --c: rgba(112, 42, 225, 0.62); }
-.root[data-template="sport"] .bg i:nth-child(2) { --x: 94%; --y: 12%; --s: 60; --c: color-mix(in srgb, var(--a) 24%, transparent); }
-.root[data-template="sport"] .bg i:nth-child(3) { --x: 88%; --y: 36%; --s: 70; --c: rgba(34, 211, 238, 0.24); }
-.root[data-template="sport"] .bg i:nth-child(4) { --x: 8%;  --y: 54%; --s: 80; --c: rgba(192, 38, 211, 0.3); }
-.root[data-template="sport"] .bg i:nth-child(5) { --x: 90%; --y: 74%; --s: 80; --c: rgba(112, 42, 225, 0.5); }
-.root[data-template="sport"] .bg i:nth-child(6) { --x: 12%; --y: 94%; --s: 65; --c: color-mix(in srgb, var(--a) 20%, transparent); }
 
 .root[data-template="minimal"] .bg i:nth-child(1) { --x: 12%; --y: 5%;  --s: 80; --c: rgba(232, 214, 182, 0.95); }
 .root[data-template="minimal"] .bg i:nth-child(2) { --x: 92%; --y: 20%; --s: 60; --c: rgba(194, 208, 184, 0.66); }
@@ -531,10 +488,6 @@
   letter-spacing: var(--h-ls);
   text-transform: var(--h-tt);
 }
-.root[data-template="sport"] .brandName {
-  font-size: 22px;
-  letter-spacing: 0.02em;
-}
 .root[data-template="minimal"] .brandName {
   font-size: 22px;
 }
@@ -569,12 +522,6 @@
 }
 .menuPanel a:hover {
   color: var(--ink);
-}
-.root[data-template="sport"] .navLinks a,
-.root[data-template="sport"] .menuPanel a {
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .navEnd {
   display: flex;
@@ -649,7 +596,6 @@
     letter-spacing: 0;
   }
   .brandName,
-  .root[data-template="sport"] .brandName,
   .root[data-template="minimal"] .brandName,
   .root[data-template="wellness"] .brandName {
     font-size: 17px;
@@ -1892,214 +1838,6 @@
   to {
     translate: 0 -8px;
   }
-}
-
-/* ---------- šport: fotka na celú šírku, dymové sklo, verzálky, číslované služby ---------- */
-.hero[data-variant="cover"] {
-  display: flex;
-  align-items: flex-end;
-  min-height: clamp(560px, 82svh, 800px);
-  overflow: hidden;
-}
-.root[data-embedded] .hero[data-variant="cover"] {
-  min-height: clamp(520px, 70cqw, 760px);
-}
-.hero[data-variant="cover"] .heroMedia {
-  position: absolute;
-  inset: 0;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 78%, transparent 100%);
-}
-.hero[data-variant="cover"] .heroMedia img {
-  object-position: 70% 25%;
-  filter: saturate(0.9) contrast(1.05);
-}
-.hero[data-variant="cover"] .heroMedia::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(7, 7, 13, 0.7) 0%, rgba(7, 7, 13, 0.25) 60%, rgba(7, 7, 13, 0.1) 100%);
-}
-.hero[data-variant="cover"] .heroInner {
-  width: 100%;
-  padding-block: clamp(32px, 6cqw, 72px) clamp(40px, 6cqw, 72px);
-}
-.hero[data-variant="cover"] .heroText {
-  position: relative;
-  max-width: 780px;
-  padding: clamp(24px, 4cqw, 48px);
-  background: linear-gradient(180deg, var(--sheen), transparent 40%), var(--glass);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  border-radius: calc(var(--r) + 8px);
-  box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 var(--lo), var(--shadow);
-}
-.hero[data-variant="cover"] .heroText::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--edge);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-.hero[data-variant="cover"] .heroText::before {
-  content: "";
-  display: block;
-  width: 64px;
-  height: 5px;
-  margin-bottom: 20px;
-  border-radius: 99px;
-  background: var(--a);
-  box-shadow: 0 0 22px 2px color-mix(in srgb, var(--a) 70%, transparent);
-}
-.hero[data-variant="cover"] .h1 {
-  font-size: clamp(50px, 11cqw, 124px);
-  line-height: 0.94;
-  letter-spacing: 0;
-}
-.hero[data-variant="cover"] .headline {
-  margin-top: 20px;
-  font-size: clamp(17px, 2.2cqw, 21px);
-  color: var(--ink-2);
-}
-.hero[data-variant="cover"] .meta li {
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.root[data-template="sport"] .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.root[data-template="sport"] .eyebrow::before {
-  content: "";
-  width: 26px;
-  height: 4px;
-  border-radius: 99px;
-  background: var(--a);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--a) 70%, transparent);
-}
-.root[data-template="sport"] .h2 {
-  font-size: clamp(36px, 6.2cqw, 64px);
-  line-height: 1;
-}
-.root[data-template="sport"] .btn {
-  font-weight: 800;
-}
-.root[data-template="sport"] .tags li {
-  padding: 9px 16px;
-  border: 1px solid var(--chip-edge);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 var(--hi);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.root[data-template="sport"] .tags li:first-child {
-  border-color: color-mix(in srgb, var(--a) 60%, transparent);
-  color: var(--a-ink);
-}
-@container (min-width: 760px) {
-  .root[data-template="sport"] .svcList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.root[data-template="sport"] .svc {
-  padding: 28px 26px 24px;
-  overflow: hidden;
-}
-/* neónový pás pri hornej hrane karty */
-.root[data-template="sport"] .svc::before {
-  content: "";
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  top: 0;
-  height: 2px;
-  border-radius: 0 0 4px 4px;
-  background: linear-gradient(90deg, transparent, var(--a), transparent);
-  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--a) 60%, transparent);
-}
-.root[data-template="sport"] .svcNum {
-  display: block;
-  font-family: var(--f-head);
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 0.9;
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--a);
-  margin-bottom: 8px;
-}
-.root[data-template="sport"] .svcName {
-  font-size: 24px;
-}
-.root[data-template="sport"] .svcPrice {
-  font-family: var(--f-head);
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--a-ink);
-}
-.root[data-template="sport"] .svcLink {
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.root[data-template="sport"] .gallery {
-  gap: 10px;
-}
-.root[data-template="sport"] .gallery li {
-  --pad: 4px;
-  --r-img: 22px;
-  aspect-ratio: 3 / 4;
-}
-.root[data-template="sport"] .gallery img {
-  filter: saturate(0.85) contrast(1.06);
-}
-.root[data-template="sport"] .gallery li:hover img {
-  filter: none;
-}
-@container (min-width: 760px) {
-  .root[data-template="sport"] .gallery {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .root[data-template="sport"] .tstList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.root[data-template="sport"] .tst {
-  padding: 28px 26px 26px 32px;
-  overflow: hidden;
-}
-.root[data-template="sport"] .tst::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 22px;
-  bottom: 22px;
-  width: 3px;
-  border-radius: 0 4px 4px 0;
-  background: var(--a);
-  box-shadow: 0 0 16px 1px color-mix(in srgb, var(--a) 65%, transparent);
-}
-.root[data-template="sport"] .quote {
-  font-size: 16.5px;
-}
-.root[data-template="sport"] .avatar {
-  background: var(--a);
-  color: var(--a-on);
-  box-shadow: 0 0 18px -2px color-mix(in srgb, var(--a) 70%, transparent);
 }
 
 /* ---------- minimal: časopis, serif, tenké čiary; sklo len na lište, štítkoch, zozname služieb a kontakte ---------- */

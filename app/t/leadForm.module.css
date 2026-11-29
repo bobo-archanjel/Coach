@@ -267,6 +267,40 @@
   box-shadow: none;
 }
 
+/* Bold (sport): ostré rohy, tmavé polia s výraznou hranou, mono popisky, plochá akcentová výplň tlačidla */
+:global([data-template="sport"]) .label {
+  font-family: var(--tpl-font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+:global([data-template="sport"]) .opt {
+  color: var(--ink-3);
+}
+:global([data-template="sport"]) .input,
+:global([data-template="sport"]) .select,
+:global([data-template="sport"]) .textarea {
+  box-shadow: none;
+  color-scheme: dark;
+}
+:global([data-template="sport"]) .input:focus,
+:global([data-template="sport"]) .select:focus,
+:global([data-template="sport"]) .textarea:focus {
+  box-shadow: 0 0 0 1px var(--a);
+}
+:global([data-template="sport"]) .submit {
+  background: var(--a);
+  box-shadow: none;
+  font-family: var(--tpl-font-display), sans-serif;
+}
+:global([data-template="sport"]) .success,
+:global([data-template="sport"]) .error,
+:global([data-template="sport"]) .picked {
+  border-radius: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .submit {
     transition: none;

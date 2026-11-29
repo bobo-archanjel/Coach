@@ -289,13 +289,13 @@
     "previewBannerPalette": "Náhled šablony „{name}“ v paletě „{palette}“ s tvými údaji — zatím není uložená.",
     "names": {
       "klasik": "Klasik",
-      "sport": "Sport",
+      "sport": "Bold",
       "minimal": "Minimal",
       "wellness": "Wellness"
     },
     "descriptions": {
       "klasik": "Moderní skleněný web v barvách podle tebe a s výrazným ceníkem.",
-      "sport": "Tmavý, odvážný gym web s velkou fotkou a výrazným písmem.",
+      "sport": "Tmavé portfolio s obřím jménem, pásem specializací a číslovanými službami.",
       "minimal": "Elegantní časopisecký web: serif, vzduch, ceník.",
       "wellness": "Jemný, teplý web se zaoblenými tvary a obloukovou fotkou."
     },
@@ -342,6 +342,18 @@
     "testimonials": "Co říkají klienti",
     "gallery": "Z tréninků",
     "contact": "Ozvi se mi"
+  },
+  "bold": {
+    "write": "Napiš mi",
+    "services": "Služby",
+    "contactTitle": "Pojďme na to.",
+    "factServices": "{count, plural, one {služba} few {služby} many {služby} other {služeb}}",
+    "factSpecs": "{count, plural, one {specializace} few {specializace} many {specializace} other {specializací}}",
+    "modeOnline": "Online",
+    "modeInPerson": "Osobně",
+    "modePlus": "+ osobně",
+    "modeTraining": "trénink",
+    "facts": "Fakta"
   },
   "serviceCta": "Mám zájem",
   "serviceCtaLabel": "Mám zájem: {name}",
