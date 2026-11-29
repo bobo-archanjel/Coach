@@ -7,6 +7,9 @@ import { MEAL_SLOT_ORDER, scaleFoodMacros, type MealSlot } from "@/lib/meals";
 import type { PortionUnit } from "@/lib/portions";
 import { usePortionLabel } from "@/app/components/food/usePortionLabel";
 import { MacroChips } from "./MacroChips";
+import { isValidPlanServings } from "@/lib/recipes";
+import { MAX_PORTION_GRAMS } from "@/lib/portions";
+import r from "../../recepty/recepty.module.css";
 import styles from "./builder.module.css";
 
 const EditIcon = () => (
@@ -28,12 +31,13 @@ export function MealEntryRow({
   onRemove,
 }: {
   entry: MealEntry;
-  onUpdate: (patch: { meal_slot: MealSlot; grams: number; portion_unit: PortionUnit; portion_qty: number }) => void;
+  onUpdate: (patch: Partial<MealEntry>) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations("mealPlans.builder");
   const tl = useTranslations("labels");
   const tf = useTranslations("food");
+  const trb = useTranslations("recipes.builder");
   const portionLabel = usePortionLabel();
   // Položka v ks/porcii/balení sa upravuje v tej istej jednotke (hmotnosť jednotky = grams / qty;
   // pri uložení ju server prepočíta znova z potraviny). ml sa upravuje ako gramy a ostáva ml.
@@ -49,15 +53,32 @@ export function MealEntryRow({
   const [slot, setSlot] = useState<MealSlot>(entry.meal_slot);
   const [grams, setGrams] = useState(String(initialValue));
   const [error, setError] = useState<string | null>(null);
+  // položka z receptu (0094): upravuje sa počet porcií (po 0,5), gramáž porcie ostáva (server ju prepočíta z receptu)
+  const isRecipe = Boolean(entry.recipe_id && entry.recipe_servings);
+  const perServingGrams = isRecipe ? entry.grams / (entry.recipe_servings as number) : 0;
+  const [servingsText, setServingsText] = useState(String(entry.recipe_servings ?? 1));
 
   const startEdit = () => {
     setSlot(entry.meal_slot);
+    setServingsText(String(entry.recipe_servings ?? 1));
     setGrams(String(initialValue));
     setError(null);
     setEditing(true);
   };
 
+  const applyRecipe = () => {
+    const n = Number(servingsText.replace(",", "."));
+    const g = Math.round(perServingGrams * n * 10) / 10;
+    if (!isValidPlanServings(n) || g <= 0 || g > MAX_PORTION_GRAMS) {
+      setError(trb("servingsRange"));
+      return;
+    }
+    onUpdate({ meal_slot: slot, recipe_servings: n, grams: g });
+    setEditing(false);
+  };
+
   const apply = () => {
+    if (isRecipe) return applyRecipe();
     const v = Number(grams.replace(",", "."));
     const g = perUnit ? v * perUnit : v;
     if (!Number.isFinite(v) || v <= 0 || !Number.isFinite(g) || g <= 0 || g > 5000) {
@@ -101,12 +122,14 @@ export function MealEntryRow({
             </select>
           </label>
           <label className={`${styles.editField} ${styles.editFieldGrams}`}>
-            <span className={styles.editFieldLabel}>{editUnit ? t("quantity", { unit: tf(`unit.${editUnit}`) }) : t("grams")}</span>
+            <span className={styles.editFieldLabel}>
+              {isRecipe ? trb("servingsEdit") : editUnit ? t("quantity", { unit: tf(`unit.${editUnit}`) }) : t("grams")}
+            </span>
             <input
               type="text"
               inputMode="decimal"
-              value={grams}
-              onChange={(e) => setGrams(e.target.value)}
+              value={isRecipe ? servingsText : grams}
+              onChange={(e) => (isRecipe ? setServingsText(e.target.value) : setGrams(e.target.value))}
               autoFocus
             />
           </label>
@@ -126,9 +149,15 @@ export function MealEntryRow({
 
   return (
     <div className={styles.exerciseRow}>
-      <span className={styles.exerciseName}>{entry.food_name}</span>
+      <span className={styles.exerciseName}>
+        {isRecipe && <span className={r.recipeMarker}>{trb("recipeMarker")}</span>}
+        {entry.food_name}
+      </span>
       <span className={styles.exerciseSummary}>
-        {portionLabel({ grams: entry.grams, unit: entry.portion_unit, qty: entry.portion_qty, base: entry.portion_base })} · {macros.kcal} kcal
+        {isRecipe
+          ? `${trb("servingsLabel", { count: entry.recipe_servings as number })} (${entry.grams} g)`
+          : portionLabel({ grams: entry.grams, unit: entry.portion_unit, qty: entry.portion_qty, base: entry.portion_base })}{" "}
+        · {macros.kcal} kcal
       </span>
       <MacroChips proteinG={macros.proteinG} carbsG={macros.carbsG} fatG={macros.fatG} />
       <div className={styles.rowActions}>

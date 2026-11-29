@@ -8,6 +8,8 @@ import type { FoodSource } from "@/lib/portal/types";
 import { PlanRecipients } from "@/app/dashboard/PlanRecipients";
 import { listPlanRecipients } from "@/lib/planRecipients";
 import { getActiveMealPlanIds } from "@/lib/dashboard/activeMealPlan";
+import { getMyTrainerBilling } from "@/lib/billing/server";
+import { loadTrainerRecipes } from "@/lib/recipesData";
 import { MealPlanBuilder } from "./MealPlanBuilder";
 import { MealPlanFooterActions, MealPublishBadge } from "./MealPlanControls";
 import { PlanTitle } from "../../../treningy/[planId]/PlanTitle";
@@ -89,6 +91,13 @@ export default async function MealPlanDetailPage({ params }: { params: Promise<{
     package_g: f.package_g ?? null,
   }));
 
+  // Recepty (0094) pre „Pridať recept“: len keď ich tarifa má; pred migráciou / pri chybe tlačidlo zmizne, builder funguje ďalej
+  let recipes: Awaited<ReturnType<typeof loadTrainerRecipes>>["cards"] | null = null;
+  if ((await getMyTrainerBilling(user.id)).state.features.recipes) {
+    const loaded = await loadTrainerRecipes(supabase, user.id);
+    if (loaded.status === "ok") recipes = loaded.cards;
+  }
+
   const clientName = (plan.clients as unknown as { full_name: string } | null)?.full_name ?? "?";
   // šablóna použitá pre viacerých klientov (0052) — pri odoslaní dostanú jedálniček aj títo
   const recipients = await listPlanRecipients(supabase, "meal", planId);
@@ -133,6 +142,7 @@ export default async function MealPlanDetailPage({ params }: { params: Promise<{
         days={days ?? []}
         library={library}
         recipientCount={recipients.length}
+        recipes={recipes}
       />
 
       <div className={styles.planFooterActions} data-tour="meal-footer">

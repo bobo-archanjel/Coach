@@ -14,7 +14,7 @@ import { ChooseTierButton, CheckoutRefresh, ManageButton } from "./PlanActions";
 
 const FEATURE_KEYS: Record<Tier, string[]> = {
   starter: ["clients", "builder", "overview", "meals", "dashboard", "templates", "challenges", "publicPage"],
-  pro: ["clients", "base", "aiGenerators", "aiCoach", "aiSummaries", "reports", "challenges"],
+  pro: ["clients", "base", "aiGenerators", "aiCoach", "aiSummaries", "reports", "recipes", "challenges"],
   business: ["clients", "base", "branding", "pageTemplates"],
 };
 

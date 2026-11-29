@@ -12,6 +12,8 @@ import type { PortionUnit } from "@/lib/portions";
 import { MEAL_SLOT_ORDER, scaleFoodMacros, sumMacros, type MealSlot } from "@/lib/meals";
 import type { FoodSource, PortalFoodOption } from "@/lib/portal/types";
 import { FoodPickerSheet } from "@/app/components/food/FoodPickerSheet";
+import { AddRecipeDialog } from "./AddRecipeDialog";
+import type { RecipeCardData } from "@/lib/recipesData";
 import { MealSlotSection } from "@/app/components/food/MealSlotSection";
 import food from "@/app/components/food/food.module.css";
 import styles from "./builder.module.css";
@@ -86,6 +88,7 @@ export function MealPlanBuilder({
   days,
   library,
   recipientCount = 0,
+  recipes = null,
 }: {
   planId: string;
   published: boolean;
@@ -93,9 +96,12 @@ export function MealPlanBuilder({
   library: LibraryFood[];
   /** ďalší príjemcovia konceptu (šablóna pre viacerých klientov, 0052) */
   recipientCount?: number;
+  /** recepty trénera pre „Pridať recept“ (0094); null = tarifa ich nemá alebo migrácia ešte nebehla → tlačidlo sa neukáže */
+  recipes?: RecipeCardData[] | null;
 }) {
   const t = useTranslations("mealPlans.builder");
   const tl = useTranslations("labels");
+  const tr = useTranslations("recipes.builder");
   const [saved, setSaved] = useState(days);
   const [draft, setDraft] = useState(days);
   const [activeDayId, setActiveDayId] = useState<string | null>(days[0]?.id ?? null);
@@ -107,6 +113,7 @@ export function MealPlanBuilder({
   const [libraryOptions, setLibraryOptions] = useState(() => library.map(toOption));
   const [expanded, setExpanded] = useState<ReadonlySet<MealSlot>>(() => new Set());
   const [addSlot, setAddSlot] = useState<MealSlot | null>(null);
+  const [addingRecipe, setAddingRecipe] = useState(false);
   // okno „+ deň“; dráha dní (mobil) posunie vybraný deň do záberu
   const [addingDay, setAddingDay] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -224,6 +231,26 @@ export function MealPlanBuilder({
     setExpanded((prev) => (prev.has(slot) ? prev : new Set(prev).add(slot)));
   };
 
+  /** Recept do jedla `slot` aktívneho dňa ako JEDNA položka (makrá na 100 g z receptu; server ich pri uložení prepočíta z DB). */
+  const addRecipe = (recipe: RecipeCardData, slot: MealSlot, servings: number) => {
+    if (!activeDayId) return;
+    const entry: MealEntry = {
+      entry_id: localId(),
+      food_id: null,
+      food_name: recipe.name,
+      meal_slot: slot,
+      grams: Math.round(recipe.perServing.grams * servings * 10) / 10,
+      kcal_100g: recipe.per100g.kcal_100g,
+      protein_100g: recipe.per100g.protein_100g,
+      carbs_100g: recipe.per100g.carbs_100g,
+      fat_100g: recipe.per100g.fat_100g,
+      recipe_id: recipe.id,
+      recipe_servings: servings,
+    };
+    editDay(activeDayId, (d) => ({ ...d, meals: [...d.meals, entry] }));
+    setExpanded((prev) => (prev.has(slot) ? prev : new Set(prev).add(slot)));
+  };
+
   /** Uloží rozpracovaný stav; true = podarilo sa (volá ho aj „Uložiť a zverejniť"). */
   const save = () =>
     new Promise<boolean>((resolve) => {
@@ -234,13 +261,14 @@ export function MealPlanBuilder({
           draft.map((d) => ({
             id: d.id.startsWith(NEW_PREFIX) ? null : d.id,
             name: d.name,
-            meals: d.meals.map(({ entry_id, food_id, meal_slot, grams, portion_unit, portion_qty }) => ({
+            meals: d.meals.map(({ entry_id, food_id, meal_slot, grams, portion_unit, portion_qty, recipe_id, recipe_servings }) => ({
               entry_id,
               food_id,
               meal_slot,
               grams,
               portion_unit,
               portion_qty,
+              ...(recipe_id ? { recipe_id, recipe_servings } : {}),
             })),
           })),
         );
@@ -332,6 +360,13 @@ export function MealPlanBuilder({
                   <MacroChips proteinG={dayTotal.proteinG} carbsG={dayTotal.carbsG} fatG={dayTotal.fatG} size="lg" />
                 </div>
               )}
+              {recipes && (
+                <div>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddingRecipe(true)} data-testid="add-recipe" data-tour="meal-add-recipe">
+                    + {tr("addRecipe")}
+                  </button>
+                </div>
+              )}
               <div className={food.slots} data-tour="meal-slots">
                 {MEAL_SLOT_ORDER.map((slot) => {
                   const entries = activeDay.meals.filter((m) => m.meal_slot === slot);
@@ -374,6 +409,10 @@ export function MealPlanBuilder({
           )}
         </div>
       </div>
+
+      {addingRecipe && recipes && activeDay && (
+        <AddRecipeDialog recipes={recipes} onAdd={addRecipe} onClose={() => setAddingRecipe(false)} />
+      )}
 
       {addSlot && activeDay && (
         <FoodPickerSheet

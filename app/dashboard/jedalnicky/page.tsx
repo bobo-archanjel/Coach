@@ -5,6 +5,7 @@ import { loadMacroTargets } from "@/lib/macroTarget";
 import { CreateMealPlanForm } from "./CreateMealPlanForm";
 import { FeatureGate } from "../LockedFeature";
 import { AiMealGeneratorForm } from "./AiMealGeneratorForm";
+import { RecipesSubnav } from "./recepty/RecipesSubnav";
 import styles from "@/app/dashboard/dashboard.module.css";
 
 // AI generátor jedálnička (server action aiActions.ts) hľadá potraviny v modeli a čaká na odpoveď — dlhšie než bežná akcia
@@ -48,6 +49,8 @@ export default async function JedalnickyPage() {
         <h1>{t("title")}</h1>
         <p>{t("subtitle")}</p>
       </div>
+
+      <RecipesSubnav active="plans" />
 
       <div className={styles.card} style={{ marginBottom: 20 }} data-tour="mealplans-new">
         <h3>{t("newMealPlan")}</h3>

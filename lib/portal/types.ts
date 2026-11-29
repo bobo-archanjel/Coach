@@ -379,6 +379,25 @@ export interface PortalMealEntry {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  /** položka z receptu (0094) — ťuknutím sa otvorí karta receptu; makrá sú snapshot z jedálnička */
+  recipeId?: string | null;
+  recipeServings?: number | null;
+  /** jedlo dňa položky (pre zápis do denníka) a makrá na 100 g — len pri receptovej položke */
+  slot?: MealSlot;
+  macros100g?: { kcal: number; protein: number; carbs: number; fat: number };
+}
+
+/** Suroviny, postup a fotka receptu pre kartu v Strave (načítané pod RLS klienta; chýba, ak ho už nevidí). */
+export interface PortalRecipe {
+  id: string;
+  name: string;
+  /** počet porcií, na ktoré je recept napísaný (suroviny sú za toľko porcií) */
+  servings: number;
+  prepMinutes: number | null;
+  description: string | null;
+  steps: string[];
+  ingredients: { name: string; grams: number; portionUnit?: PortionUnit | null; portionQty?: number | null; portionBase?: "g" | "ml" | null }[];
+  imageUrl: string | null;
 }
 
 export interface PortalMealGroup {
@@ -451,6 +470,8 @@ export interface PortalNutritionData {
   /** dni aktívneho jedálnička pre „Upraviť“ — len pri vlastnom (tréner ho upravuje sám) */
   editableDays: EditableMealDay[] | null;
   templates: PortalMealTemplate[];
+  /** recepty z aktívneho jedálnička podľa id (0094); prázdne, kým migrácia nebehla alebo recepty klient nevidí */
+  recipes?: Record<string, PortalRecipe>;
   /** id prihláseného — rozpracovaný jedálniček v prehliadači patrí len jemu (mealDraft.ts) */
   draftOwner: string;
 }
@@ -590,3 +611,13 @@ export type PortalAiChatResult =
   /** tréner nemá tarifu s AI Koučom (Pro/Business) alebo mu predplatné vypršalo */
   | { state: "coach_locked" }
   | { state: "error"; message?: string };
+
+/** Recept v knižnici receptov klienta (/portal/strava/recepty): text v jazyku klienta, suroviny na `servings` porcií. */
+export interface PortalLibraryRecipe extends PortalRecipe {
+  tags: string[];
+  mealSlots: string[];
+  /** makrá jednej porcie */
+  perServing: { kcal: number; proteinG: number; carbsG: number; fatG: number; grams: number };
+  /** surové suroviny so snapshotom makier — na prepočet a zápis do denníka */
+  rawIngredients: import("@/lib/recipes").RecipeIngredient[];
+}

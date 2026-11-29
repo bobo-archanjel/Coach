@@ -7,7 +7,7 @@
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export type AiUsageKind = "plan_gen" | "meal_gen" | "progress_summary" | "roster_summary" | "chat";
+export type AiUsageKind = "plan_gen" | "meal_gen" | "progress_summary" | "roster_summary" | "chat" | "recipe_import";
 
 export async function logAiUsage(params: {
   trainerId: string;

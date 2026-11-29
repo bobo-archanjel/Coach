@@ -1,0 +1,76 @@
+[
+  {"id":"kuracie-prsia-ryza-brokolica","slots":["obed","vecera"],"servings":1,"min":25,"tags":["vp","prep"],
+   "sk":{"name":"Kuracie prsia s ryžou a brokolicou","desc":"Základ fitness kuchyne — jednoduché, sýte a ľahko sa pripravuje do zásoby.","steps":["Kuracie prsia nakrájaj na kocky, osoľ, okoreň a opeč na oleji do zlatista.","Ryžu a brokolicu uvar zvlášť podľa návodu.","Všetko spolu naporcuj na tanier; pre chuť pokvapkaj citrónom."]},
+   "cs":{"name":"Kuřecí prsa s rýží a brokolicí","desc":"Základ fitness kuchyně — jednoduchý, sytý a snadno se připravuje do zásoby.","steps":["Kuřecí prsa nakrájej na kostky, osol, opepři a opeč na oleji dozlatova.","Rýži a brokolici uvař zvlášť podle návodu.","Vše spolu naporcuj na talíř; pro chuť pokapej citronem."]},
+   "ing":[["ciqual:36017",150],["ciqual:9125",200],["ciqual:20302",150],["ciqual:17270",8]]},
+
+  {"id":"kuracie-kari-ryza","slots":["obed","vecera"],"servings":1,"min":30,"tags":["vp"],
+   "sk":{"name":"Kuracie kari s paprikou a ryžou","desc":"Jemné kari so smotanou, ktoré sa dá pripraviť aj na dva dni.","steps":["Cibuľu a papriku orestuj na oleji, pridaj kocky kuracieho mäsa a opeč.","Vmiešaj kari korenie, smotanu na varenie a trochu vody; duš 10 minút.","Podávaj s uvarenou ryžou basmati."]},
+   "cs":{"name":"Kuřecí kari s paprikou a rýží","desc":"Jemné kari se smetanou, které se dá připravit i na dva dny.","steps":["Cibuli a papriku orestuj na oleji, přidej kostky kuřecího masa a opeč.","Vmíchej kari koření, smetanu na vaření a trochu vody; duš 10 minut.","Podávej s uvařenou rýží basmati."]},
+   "ing":[["ciqual:36017",150],["ciqual:20034",60],["ciqual:20087",80],["ciqual:19431",40],["ciqual:9125",180],["ciqual:17130",6]]},
+
+  {"id":"morcacie-cestoviny-cuketa","slots":["obed","vecera"],"servings":1,"min":25,"tags":["vp"],
+   "sk":{"name":"Celozrnné cestoviny s morčacím a cuketou","desc":"Lahodné cestoviny s chudým mäsom a čerstvou zeleninou.","steps":["Cestoviny uvar podľa návodu a scedi.","Morčacie mäso nakrájaj na prúžky a opeč na oleji, pridaj cuketu a paradajky.","Duš 8 minút, zmiešaj s cestovinami a posyp parmezánom."]},
+   "cs":{"name":"Celozrnné těstoviny s krůtím masem a cuketou","desc":"Lahodné těstoviny s libovým masem a čerstvou zeleninou.","steps":["Těstoviny uvař podle návodu a sceď.","Krůtí maso nakrájej na proužky a opeč na oleji, přidej cuketu a rajčata.","Duš 8 minut, smíchej s těstovinami a posyp parmazánem."]},
+   "ing":[["ciqual:36304",150],["ciqual:9871",200],["ciqual:20020",120],["ciqual:20047",120],["ciqual:17270",7],["ciqual:12120",10]]},
+
+  {"id":"hovadzi-gulas-zemiaky","slots":["obed"],"servings":1,"min":70,"tags":["vp"],
+   "sk":{"name":"Chudý hovädzí guláš s varenými zemiakmi","desc":"Tradičná chuť s menej tuku, výdatný obed.","steps":["Cibuľu orestuj na oleji, pridaj mleté korenie a hovädzie kocky a opeč.","Pridaj papriku, paradajky a trochu vody a duš pod pokrievkou asi 50 minút.","Podávaj s uvarenými zemiakmi."]},
+   "cs":{"name":"Libový hovězí guláš s vařenými bramborami","desc":"Tradiční chuť s méně tuku, vydatný oběd.","steps":["Cibuli orestuj na oleji, přidej mleté koření a hovězí kostky a opeč.","Přidej papriku, rajčata a trochu vody a duš pod pokličkou asi 50 minut.","Podávej s uvařenými bramborami."]},
+   "ing":[["ciqual:6206",150],["ciqual:20034",80],["ciqual:20087",80],["ciqual:20047",100],["ciqual:4003",250],["ciqual:17130",7]]},
+
+  {"id":"bolonske-cestoviny-fit","slots":["obed","vecera"],"servings":1,"min":35,"tags":["vp","prep"],
+   "sk":{"name":"Fit bolonské špagety","desc":"Mäsová omáčka s mrkvou a paradajkami z chudého mletého mäsa.","steps":["Cibuľu a mrkvu nadrobno nakrájaj a orestuj na oleji.","Pridaj mleté mäso, rozmrvi a opeč, potom paradajky a duš 20 minút.","Cestoviny uvar, polej omáčkou a posyp parmezánom."]},
+   "cs":{"name":"Fit boloňské špagety","desc":"Masová omáčka s mrkví a rajčaty z libového mletého masa.","steps":["Cibuli a mrkev nadrobno nakrájej a orestuj na oleji.","Přidej mleté maso, rozmělni a opeč, poté rajčata a duš 20 minut.","Těstoviny uvař, polij omáčkou a posyp parmazánem."]},
+   "ing":[["ciqual:6250",130],["ciqual:9811",220],["ciqual:20034",60],["ciqual:20009","1ks"],["ciqual:20047",200],["ciqual:12120",10],["ciqual:17270",6]]},
+
+  {"id":"losos-sladke-zemiaky-spargla","slots":["obed","vecera"],"servings":1,"min":30,"tags":["vp"],
+   "sk":{"name":"Pečený losos so sladkými zemiakmi a špargľou","desc":"Omega-3 tuky, komplexné sacharidy a zelenina na jednom plechu.","steps":["Sladké zemiaky nakrájaj na mesiačiky, pokvapkaj olejom a peč 15 minút na 200 °C.","Pridaj na plech lososa a špargľu, osoľ a peč ďalších 12–15 minút.","Pred podávaním pokvapkaj citrónom."]},
+   "cs":{"name":"Pečený losos se sladkými bramborami a chřestem","desc":"Omega-3 tuky, komplexní sacharidy a zelenina na jednom plechu.","steps":["Sladké brambory nakrájej na měsíčky, pokapej olejem a peč 15 minut na 200 °C.","Přidej na plech lososa a chřest, osol a peč dalších 12–15 minut.","Před podáváním pokapej citronem."]},
+   "ing":[["ciqual:26036",150],["ciqual:4101",200],["ciqual:20299",120],["ciqual:17270",7],["ciqual:13009",15]]},
+
+  {"id":"treska-zemiaky-fazulka","slots":["obed","vecera"],"servings":1,"min":30,"tags":["vp"],
+   "sk":{"name":"Treska so zemiakmi a fazuľkou","desc":"Ľahký rybí obed s veľmi nízkym obsahom tuku.","steps":["Zemiaky a fazuľové struky uvar do mäkka.","Treska osoľ a opeč na masle 3–4 minúty z každej strany.","Podávaj s citrónom."]},
+   "cs":{"name":"Treska s bramborami a fazolkami","desc":"Lehký rybí oběd s velmi nízkým obsahem tuku.","steps":["Brambory a fazolové lusky uvař doměkka.","Tresku osol a opeč na másle 3–4 minuty z každé strany.","Podávej s citronem."]},
+   "ing":[["ciqual:26043",180],["ciqual:4003",250],["ciqual:20320",150],["ciqual:16400",8],["ciqual:13009",15]]},
+
+  {"id":"sosovicove-kari-ryza","slots":["obed","vecera"],"servings":1,"min":30,"tags":["veg","prep"],
+   "sk":{"name":"Šošovicové kari s ryžou","desc":"Rastlinné bielkoviny, vláknina a výrazná chuť korenín.","steps":["Cibuľu orestuj na oleji s kari korením a pridaj paradajky.","Vmiešaj uvarenú šošovicu, trochu vody a smotanu; chvíľu povar.","Podávaj s uvarenou ryžou."]},
+   "cs":{"name":"Čočkové kari s rýží","desc":"Rostlinné bílkoviny, vláknina a výrazná chuť koření.","steps":["Cibuli orestuj na oleji s kari kořením a přidej rajčata.","Vmíchej uvařenou čočku, trochu vody a smetanu; chvíli povař.","Podávej s uvařenou rýží."]},
+   "ing":[["ciqual:20589",200],["ciqual:20034",60],["ciqual:20047",150],["ciqual:19431",30],["ciqual:9125",150],["ciqual:17130",7]]},
+
+  {"id":"cicerovy-salat-feta","slots":["obed","vecera"],"servings":1,"min":15,"tags":["veg","quick"],
+   "sk":{"name":"Cícerový šalát s fetou","desc":"Stredomorský šalát, ktorý môžeš pripraviť aj na zajtra.","steps":["Cícer scedi a opláchni.","Uhorku, paradajky a rukolu pokrájaj a zmiešaj s cícerom.","Pridaj rozdrobenú fetu, olivový olej a šťavu z citróna."]},
+   "cs":{"name":"Cizrnový salát s fetou","desc":"Středomořský salát, který můžeš připravit i na zítra.","steps":["Cizrnu sceď a opláchni.","Okurku, rajčata a rukolu nakrájej a smíchej s cizrnou.","Přidej rozdrobenou fetu, olivový olej a šťávu z citronu."]},
+   "ing":[["ciqual:20507",180],["ciqual:20019",100],["ciqual:20047",120],["ciqual:20217",30],["ciqual:12066",40],["ciqual:17270",10]]},
+
+  {"id":"tofu-stir-fry-ryza","slots":["obed","vecera"],"servings":1,"min":25,"tags":["vegan","vp"],
+   "sk":{"name":"Tofu stir-fry so zeleninou a ryžou","desc":"Rýchla panvica s chrumkavým tofu a farebnou zeleninou.","steps":["Tofu nakrájaj na kocky a opekaj na oleji do zlatista.","Pridaj brokolicu, mrkvu a papriku a restuj 5–6 minút.","Podávaj s uvarenou ryžou, dochuť sójovou omáčkou."]},
+   "cs":{"name":"Tofu stir-fry se zeleninou a rýží","desc":"Rychlá pánev s křupavým tofu a barevnou zeleninou.","steps":["Tofu nakrájej na kostky a opékej na oleji dozlatova.","Přidej brokolici, mrkev a papriku a restuj 5–6 minut.","Podávej s uvařenou rýží, dochuť sójovou omáčkou."]},
+   "ing":[["ciqual:20904",150],["ciqual:20302",120],["ciqual:20009","1ks"],["ciqual:20087",80],["ciqual:9125",150],["ciqual:17130",8]]},
+
+  {"id":"morcacie-kuskus-zelenina","slots":["obed"],"servings":1,"min":25,"tags":["vp","quick"],
+   "sk":{"name":"Morčacie s kuskusom a pečenou zeleninou","desc":"Ľahký obed za polhodinu, kuskus sa pripraví len zaliatím vodou.","steps":["Cuketu a papriku nakrájaj, pokvapkaj olejom a opeč na panvici.","Morčacie prsia nakrájaj na kocky a opeč do zlatista.","Kuskus pripravený podľa návodu zmiešaj so zeleninou a mäsom."]},
+   "cs":{"name":"Krůtí maso s kuskusem a pečenou zeleninou","desc":"Lehký oběd za půl hodiny, kuskus se připraví pouhým zalitím vodou.","steps":["Cuketu a papriku nakrájej, pokapej olejem a opeč na pánvi.","Krůtí prsa nakrájej na kostky a opeč dozlatova.","Kuskus připravený podle návodu smíchej se zeleninou a masem."]},
+   "ing":[["ciqual:36304",150],["ciqual:9683",180],["ciqual:20087",80],["ciqual:20020",80],["ciqual:17270",7]]},
+
+  {"id":"quinoa-bowl-kuracie-avokado","slots":["obed","vecera"],"servings":1,"min":25,"tags":["vp"],
+   "sk":{"name":"Quinoa bowl s kuracím a avokádom","desc":"Farebná miska s plnohodnotnými bielkovinami a zdravými tukmi.","steps":["Kuracie prsia osoľ, opeč na panvici a nakrájaj na plátky.","Quinou uvar podľa návodu.","Do misky poukladaj quinou, kuracie, avokádo, paradajky a uhorku; pokvapkaj olejom."]},
+   "cs":{"name":"Quinoa bowl s kuřecím a avokádem","desc":"Barevná miska s plnohodnotnými bílkovinami a zdravými tuky.","steps":["Kuřecí prsa osol, opeč na pánvi a nakrájej na plátky.","Quinou uvař podle návodu.","Do misky naskládej quinou, kuřecí, avokádo, rajčata a okurku; pokapej olejem."]},
+   "ing":[["ciqual:36017",130],["ciqual:9341",180],["ciqual:13004",50],["ciqual:20047",100],["ciqual:20019",60],["ciqual:17270",7]]},
+
+  {"id":"bravcova-panenka-pecene-zemiaky","slots":["obed"],"servings":1,"min":40,"tags":["vp"],
+   "sk":{"name":"Bravčová panenka s pečenými zemiakmi a kapustovým šalátom","desc":"Chudé mäso, pečené zemiaky a chrumkavý šalát — tradičná chuť v lepšej verzii.","steps":["Panenku osoľ, okoreň, opeč zo všetkých strán a dopeč v rúre pri 180 °C asi 15 minút.","Zemiaky nakrájaj, pokvapkaj olejom a peč 30 minút.","Kapustu nakrájaj nadrobno, osoľ a prelej trochou oleja."]},
+   "cs":{"name":"Vepřová panenka s pečenými bramborami a zelným salátem","desc":"Libové maso, pečené brambory a křupavý salát — tradiční chuť v lepší verzi.","steps":["Panenku osol, opepři, opeč ze všech stran a dopékej v troubě při 180 °C asi 15 minut.","Brambory nakrájej, pokapej olejem a peč 30 minut.","Zelí nakrájej nadrobno, osol a prolij troškou oleje."]},
+   "ing":[["ciqual:28204",150],["ciqual:4026",250],["ciqual:20116",100],["ciqual:17130",10]]},
+
+  {"id":"tuniakovy-salat-cestoviny","slots":["obed"],"servings":2,"min":20,"tags":["prep","vp"],
+   "sk":{"name":"Tuniakový šalát s celozrnnými cestovinami","desc":"Chladný šalát do krabičky, vydrží v chladničke 2 dni.","steps":["Cestoviny uvar a vychlaď studenou vodou.","Tuniaka scedi, zmiešaj s kukuricou, paprikou a uhorkou nakrájanými na kocky.","Pridaj jogurt a olej, dochuť soľou a korením a premiešaj s cestovinami."]},
+   "cs":{"name":"Tuňákový salát s celozrnnými těstovinami","desc":"Studený salát do krabičky, vydrží v lednici 2 dny.","steps":["Těstoviny uvař a zchlaď studenou vodou.","Tuňáka sceď, smíchej s kukuřicí, paprikou a okurkou nakrájenými na kostky.","Přidej jogurt a olej, dochuť solí a pepřem a promíchej s těstovinami."]},
+   "ing":[["ciqual:26039",200],["ciqual:9871",360],["ciqual:20066",100],["ciqual:20087",140],["ciqual:20019",140],["ciqual:19594",80],["ciqual:17270",10]]},
+
+  {"id":"pohankove-rizoto-huby-kuracie","slots":["obed","vecera"],"servings":1,"min":30,"tags":["vp"],
+   "sk":{"name":"Pohánkové rizoto s hubami a kuracím","desc":"Bezlepková alternatíva k rizotu, s výraznou hubovou chuťou.","steps":["Cibuľu a huby orestuj na oleji, pridaj kocky kuracieho mäsa.","Vmiešaj opláchnutú pohánku a zalej vodou, var 15 minút do zhustnutia.","Na konci posyp parmezánom."]},
+   "cs":{"name":"Pohankové rizoto s houbami a kuřecím","desc":"Bezlepková alternativa k rizotu, s výraznou houbovou chutí.","steps":["Cibuli a houby orestuj na oleji, přidej kostky kuřecího masa.","Vmíchej opláchnutou pohanku a zalij vodou, vař 15 minut do zhoustnutí.","Na konci posyp parmazánem."]},
+   "ing":[["ciqual:9380",70],["ciqual:36017",130],["ciqual:20056",150],["ciqual:20034",50],["ciqual:12120",10],["ciqual:17130",7]]}
+]

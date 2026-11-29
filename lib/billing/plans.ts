@@ -21,6 +21,7 @@ export const FEATURES = [
   "branding", // vlastný branding (funkcia príde pred spustením, zatiaľ len príznak)
   "challenges", // výzvy trénera pre klientov (gamifikácia, fáza B)
   "leaderboard", // rebríček klientov jedného trénera (gamifikácia, fáza B)
+  "recipes", // knižnica receptov trénera + recepty v jedálničku (Pro a Business, migrácia 0094)
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
@@ -76,6 +77,7 @@ export const NO_FEATURES: FeatureFlags = {
   branding: false,
   challenges: false,
   leaderboard: false,
+  recipes: false,
 };
 
 // výzvy a rebríček majú VŠETKY tarify (Starter obmedzene — viď GamificationLimits)
@@ -88,6 +90,7 @@ const PRO_FEATURES: FeatureFlags = {
   aiMealGenerator: true,
   aiSummaries: true,
   advancedReports: true,
+  recipes: true,
 };
 
 export const PLANS: Record<Tier, PlanDef> = {

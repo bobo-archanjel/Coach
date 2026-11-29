@@ -1,0 +1,10 @@
+{
+  "vp": { "sk": "vysoký proteín", "cs": "vysoký protein" },
+  "veg": { "sk": "vegetariánske", "cs": "vegetariánské" },
+  "vegan": { "sk": "vegánske", "cs": "veganské" },
+  "quick": { "sk": "rýchle", "cs": "rychlé" },
+  "prep": { "sk": "meal prep", "cs": "meal prep" },
+  "lowcarb": { "sk": "nízke sacharidy", "cs": "nízké sacharidy" },
+  "sweet": { "sk": "sladké", "cs": "sladké" },
+  "smoothie": { "sk": "smoothie", "cs": "smoothie" }
+}
