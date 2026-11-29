@@ -346,8 +346,8 @@ export interface LeadMailInput {
   locale: Locale;
   /** meno trénera (oslovenie) */
   trainerName: string;
-  /** polia formulára záujemcu — už zvalidované a očistené (lib/publicPage/leads.ts) */
-  lead: { name: string; email: string; phone: string | null; goal: string; experience: string; availability: string; message: string };
+  /** polia formulára záujemcu — už zvalidované a očistené (lib/publicPage/leads.ts); `service` = vybraná služba (prázdna = žiadna) */
+  lead: { name: string; email: string; phone: string | null; goal: string; experience: string; availability: string; message: string; service?: string };
   /** odkaz do sekcie Záujemcovia v dashboarde */
   link: string;
 }
@@ -359,7 +359,9 @@ export function renderLeadMail(i: LeadMailInput, siteUrl: string): RenderedMail 
   const brand = defaultMailBrand(siteUrl);
   const goalLabel = (l.goals as Record<string, string>)[i.lead.goal] ?? i.lead.goal;
   const expLabel = (l.experiences as Record<string, string>)[i.lead.experience] ?? i.lead.experience;
+  const service = cleanLine(i.lead.service);
   const lines = [fmt(l.email, { value: i.lead.email }), fmt(l.goal, { value: goalLabel }), fmt(l.experience, { value: expLabel })];
+  if (service) lines.splice(1, 0, fmt(l.service, { value: service }));
   if (i.lead.phone) lines.splice(1, 0, fmt(l.phone, { value: i.lead.phone }));
   if (i.lead.availability) lines.push(fmt(l.availability, { value: i.lead.availability }));
   const doc: MailDoc = {

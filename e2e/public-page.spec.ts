@@ -1,17 +1,19 @@
 // i18n-ignore-file: testy verejnej stránky trénera a záujemcov — čisté testy bez siete a bez DB (vymyslené mená a texty)
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { HANDLE_MAX, HANDLE_MIN, RESERVED_HANDLES, isHandleShape, isReservedHandle, normalizeHandle, validateHandle } from "../lib/publicPage/handle";
 import { EXTERNAL_REL, SOCIAL_KINDS, readSocials, validateSocialUrl, validateSocials } from "../lib/publicPage/socials";
-import { LIMITS, parseTags, validateProfile } from "../lib/publicPage/profile";
+import { LIMITS, parseTags, readServices, validateProfile } from "../lib/publicPage/profile";
 import {
   LEAD_GOALS,
+  LEAD_SERVICE_MAX,
   LEAD_SUBMIT_LIMITS,
   canSetStatus,
   cleanPhone,
   countLinks,
   decideLeadSubmit,
   isLeadStatus,
+  resolveLeadService,
   statusAfterInvite,
   validateLead,
   LEAD_STATUSES,
@@ -156,7 +158,8 @@ test.describe("obsah stránky", () => {
     const r = validateProfile({ ...base, bio: "<img src=x onerror=alert(1)> **tučné**" });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.value.bio).toBe("<img src=x onerror=alert(1)> **tučné**");
-    const src = readFileSync("app/t/TrainerPublicPage.tsx", "utf8");
+    // vykreslenie je rozdelené na sekcie (app/t/sections/*) — kontrola platí pre celú stránku
+    const src = ["TrainerPublicPage.tsx", ...readdirSync("app/t/sections").map((f) => `sections/${f}`)].map((f) => readFileSync(`app/t/${f}`, "utf8")).join("\n");
     expect(src.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("dangerouslySetInnerHTML");
     expect(src).toContain("rel={EXTERNAL_REL}");
     expect(EXTERNAL_REL).toBe("nofollow noopener noreferrer");
@@ -186,6 +189,38 @@ test.describe("obsah stránky", () => {
     expect(validateProfile({ ...base, services: [{ name: "x".repeat(61), description: "", priceText: "" }] })).toMatchObject({ ok: false, code: "serviceNameTooLong" });
     expect(validateProfile({ ...base, services: [{ name: "A", description: "x".repeat(301), priceText: "" }] })).toMatchObject({ ok: false, code: "serviceDescTooLong" });
     expect(validateProfile({ ...base, services: [{ name: "A", description: "", priceText: "x".repeat(41) }] })).toMatchObject({ ok: false, code: "servicePriceTooLong" });
+  });
+
+  test("služby: „Najobľúbenejšia“ najviac jedna — prvá zaškrtnutá ostane, ostatné sa odškrtnú", () => {
+    const svc = (flags: unknown[]) => flags.map((featured, i) => ({ name: `S${i}`, description: "", priceText: "", featured }));
+    const r = validateProfile({ ...base, services: svc([false, true, true, true]) });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.services.map((x) => x.featured)).toEqual([false, true, false, false]);
+    // len pravé true (nie "true", 1, "on") a bez príznaku = nezvýraznená
+    const loose = validateProfile({ ...base, services: [...svc(["true", 1, "on"]), { name: "Bez", description: "", priceText: "" }] });
+    if (loose.ok) expect(loose.value.services.map((x) => x.featured)).toEqual([false, false, false, false]);
+    // prázdny (vynechaný) riadok so zaškrtnutím nič nezvýrazní a nezablokuje ďalšiu
+    const skipped = validateProfile({ ...base, services: [{ name: "", description: "", priceText: "", featured: true }, { name: "A", description: "", priceText: "", featured: true }] });
+    if (skipped.ok) expect(skipped.value.services).toEqual([{ name: "A", description: "", priceText: "", featured: true }]);
+  });
+
+  test("služby z DB (RPC aj tabuľka): čistenie, max. 6, zvýraznená najviac jedna, bez stĺpca featured = žiadna", () => {
+    const rows = [
+      { name: "  Online\u0000 vedenie ", description: "Riadok 1\r\nRiadok 2", price_text: "49 €", featured: false },
+      { name: "", description: "bez názvu", price_text: "", featured: true },
+      { name: "Osobný tréning", description: "", price_text: "35 €", featured: true },
+      { name: "Konzultácia", description: "", price_text: "", featured: true },
+    ];
+    expect(readServices(rows)).toEqual([
+      { name: "Online vedenie", description: "Riadok 1\nRiadok 2", priceText: "49 €", featured: false },
+      { name: "Osobný tréning", description: "", priceText: "35 €", featured: true },
+      { name: "Konzultácia", description: "", priceText: "", featured: false },
+    ]);
+    // pred migráciou 0091 RPC `featured` nevracia
+    expect(readServices([{ name: "A", description: "", price_text: "" }])).toEqual([{ name: "A", description: "", priceText: "", featured: false }]);
+    expect(readServices(Array.from({ length: 9 }, (_, i) => ({ name: `S${i}` })))).toHaveLength(LIMITS.services);
+    expect(readServices(null)).toEqual([]);
+    expect(readServices([{ name: "A", featured: "true" }])[0].featured).toBe(false);
   });
 
   test("referencie: max. 6, meno aj text povinné, žiadne hodnotenie hviezdičkami v dátach", () => {
@@ -259,6 +294,26 @@ test.describe("formulár záujemcu", () => {
     expect(countLinks("pozri https://a.sk a www.b.sk a http://c.sk")).toBe(3);
     expect(validateLead({ ...lead, message: "https://a.sk https://b.sk https://c.sk" })).toEqual({ ok: false, code: "tooManyLinks" });
     expect(validateLead({ ...lead, message: "viď https://a.sk" }).ok).toBe(true);
+  });
+
+  test("vybraná služba: len presný názov jednej zo služieb trénera, inak bez služby", () => {
+    const names = ["Online vedenie", "Osobný tréning", "Úvodná konzultácia"];
+    expect(resolveLeadService("Osobný tréning", names)).toBe("Osobný tréning");
+    // čistenie (okraje, riadiace znaky) pred porovnaním
+    expect(resolveLeadService("  Osobný tréning ", names)).toBe("Osobný tréning");
+    expect(resolveLeadService("Osobný\u0000 tréning", names)).toBe("Osobný tréning");
+    // prázdne / „Ešte neviem“ / neznáme / podvrhnuté / iný typ = bez služby
+    for (const bad of ["", "   ", "osobný tréning", "Osobný", "Iná služba", "<script>alert(1)</script>", null, undefined, 42, ["Osobný tréning"], {}]) {
+      expect(resolveLeadService(bad, names), String(bad)).toBe("");
+    }
+    // dlhší než limit sa nikdy neuloží (ani keby sa zhodoval)
+    const long = "x".repeat(LEAD_SERVICE_MAX + 1);
+    expect(resolveLeadService(long, [long])).toBe("");
+    expect(resolveLeadService("x".repeat(LEAD_SERVICE_MAX), ["x".repeat(LEAD_SERVICE_MAX)])).toBe("x".repeat(LEAD_SERVICE_MAX));
+    // tréner bez služieb
+    expect(resolveLeadService("Osobný tréning", [])).toBe("");
+    // validateLead službu neobsahuje — rieši sa zvlášť (lead sa kvôli nej nikdy neodmietne)
+    expect(Object.keys((validateLead({ ...lead, service: "Osobný tréning" } as Parameters<typeof validateLead>[0]) as { value: object }).value)).not.toContain("service");
   });
 
   test("súhlas je povinný", () => {
@@ -454,6 +509,22 @@ test.describe("notifikácie a texty", () => {
     const sk = renderLeadMail({ locale: "sk", trainerName: "Maja", lead: leadData, link: "https://x.sk/d" }, "https://x.sk");
     expect(sk.text).toContain("naberanie svalov");
     expect(sk.text).toContain("pokročilý");
+    // bez vybranej služby riadok „Služba“ nie je
+    expect(sk.text).not.toContain("Služba:");
+  });
+
+  test("e-mail o novom záujemcovi: vybraná služba (SK aj CS), escapovaná, prázdna sa nevypíše", () => {
+    const withService = { ...leadData, service: "Online <b>vedenie</b>" };
+    const sk = renderLeadMail({ locale: "sk", trainerName: "Maja", lead: withService, link: "https://x.sk/d" }, "https://x.sk");
+    expect(sk.text).toContain("Služba: Online <b>vedenie</b>");
+    expect(sk.html).toContain("Služba: Online &lt;b&gt;vedenie&lt;/b&gt;");
+    expect(sk.html).not.toContain("<b>vedenie</b>");
+    // poradie: e-mail → služba → cieľ
+    expect(sk.text.indexOf("E-mail:")).toBeLessThan(sk.text.indexOf("Služba:"));
+    expect(sk.text.indexOf("Služba:")).toBeLessThan(sk.text.indexOf("Cieľ:"));
+    const cs = renderLeadMail({ locale: "cs", trainerName: "Maja", lead: { ...leadData, service: "Osobní trénink" }, link: "https://x.sk/d" }, "https://x.sk");
+    expect(cs.text).toContain("Služba: Osobní trénink");
+    expect(renderLeadMail({ locale: "sk", trainerName: "Maja", lead: { ...leadData, service: "  " }, link: "https://x.sk/d" }, "https://x.sk").text).not.toContain("Služba:");
   });
 
   test("zvonček: noví záujemcovia sa počítajú, majú položku s odkazom a prežijú skrývanie", () => {

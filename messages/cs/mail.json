@@ -54,6 +54,7 @@
     "experience": "Zkušenosti: {value}",
     "availability": "Kdy se mu/jí hodí: {value}",
     "phone": "Telefon: {value}",
+    "service": "Služba: {value}",
     "email": "E-mail: {value}",
     "message": "Zpráva:",
     "cta": "Otevřít zájemce",

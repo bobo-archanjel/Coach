@@ -28,7 +28,6 @@ export function ClientDetailTabs({ sections, initialId }: { sections: ClientDeta
       ariaLabel={t("tabsAria")}
       tourPrefix="client-tab-"
       tourId="client-tabs"
-      layout="top"
     />
   );
 }

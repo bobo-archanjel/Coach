@@ -198,6 +198,67 @@ delete from public.clients where id = '55555555-0000-0000-0000-000000000005';
 select pg_temp.chk('legit: zmazanie klienta (GDPR purge) kaskádou zmaže aj dokončené tréningy',
   not exists (select 1 from public.workout_logs where client_id = '55555555-0000-0000-0000-000000000005'));
 
+-- ============================================================ I) komentáre trénera k dokončenému tréningu (0092)
+-- (wlog = dokončený záznam klienta C, ktorému je tréner T2 trénerom; T1 je cudzí tréner, SOCK cudzí klient)
+select pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, body)
+  values (%L, %L, %L, 'Skvelá práca')$f$, :'wlog', :T2, :'cid')) as i_ins \gset
+select pg_temp.chk('legit: tréner pridá komentár k dokončenému tréningu svojho klienta',
+  :'i_ins' = 'OK' and (select count(*) from public.workout_log_comments where workout_log_id = :'wlog') = 1, :'i_ins');
+select pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body)
+  values (%L, %L, %L, 'e1', 'Drž chrbát')$f$, :'wlog', :T2, :'cid')) as i_ins2 \gset
+select pg_temp.chk('legit: tréner pridá komentár ku cviku', :'i_ins2' = 'OK', :'i_ins2');
+select pg_temp.chk('I: druhý komentár na celý tréning (unique) neprejde',
+  pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, body) values (%L, %L, %L, 'x')$f$, :'wlog', :T2, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: cudzí tréner nekomentuje cudzí tréning',
+  pg_temp.try(:T1, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, %L, 'e2', 'x')$f$, :'wlog', :T1, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: tréner nepodvrhne trainer_id iného trénera',
+  pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, %L, 'e3', 'x')$f$, :'wlog', :T1, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: klient si komentár nevloží',
+  pg_temp.try(:C, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, %L, 'e4', 'x')$f$, :'wlog', :T2, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: komentár s client_id iného klienta než patrí logu neprejde',
+  pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, (select id from public.clients where user_id = %L), 'e5', 'x')$f$, :'wlog', :T2, :SOCK)) like 'ERR:%');
+select pg_temp.chk('I: prázdny komentár neprejde',
+  pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, %L, 'e6', '   ')$f$, :'wlog', :T2, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: komentár ku cviku nad 300 znakov neprejde',
+  pg_temp.try(:T2, format($f$insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, exercise_key, body) values (%L, %L, %L, 'e7', repeat('a', 301))$f$, :'wlog', :T2, :'cid')) like 'ERR:%');
+select pg_temp.chk('I: viditeľnosť — klient 2, tréner 2, cudzí tréner a cudzí klient 0, anon nič',
+  pg_temp.cnt(:C, 'select 1 from public.workout_log_comments') = 2
+  and pg_temp.cnt(:T2, 'select 1 from public.workout_log_comments') = 2
+  and pg_temp.cnt(:T1, 'select 1 from public.workout_log_comments') = 0
+  and pg_temp.cnt(:SOCK, 'select 1 from public.workout_log_comments') = 0
+  and pg_temp.cnt(null, 'select 1 from public.workout_log_comments', 'anon') = -1);
+select pg_temp.try(:C, $f$update public.workout_log_comments set body = 'hack'$f$) as i_cupd \gset
+select pg_temp.chk('I: klient text komentára nezmení', (select count(*) from public.workout_log_comments where body = 'hack') = 0, :'i_cupd');
+select pg_temp.chk('I: klient si seen_at nenastaví priamo (len cez RPC)',
+  pg_temp.try(:C, 'update public.workout_log_comments set seen_at = now()') like 'ERR:%');
+select pg_temp.try(:C, 'delete from public.workout_log_comments') as i_cdel \gset
+select pg_temp.chk('I: klient komentáre nezmaže', (select count(*) from public.workout_log_comments) = 2, :'i_cdel');
+select pg_temp.try(:T1, 'delete from public.workout_log_comments') as i_t1del \gset
+select pg_temp.chk('I: cudzí tréner komentáre nezmaže', (select count(*) from public.workout_log_comments) = 2, :'i_t1del');
+select pg_temp.try(:T1, format($f$select public.mark_workout_comments_seen(%L)$f$, :'wlog')) as i_seen_x \gset
+select pg_temp.chk('I: cudzí tréner neoznačí komentáre ako videné', (select count(*) from public.workout_log_comments where seen_at is not null) = 0, :'i_seen_x');
+select pg_temp.try(:C, format($f$select public.mark_workout_comments_seen(%L)$f$, :'wlog')) as i_seen \gset
+select pg_temp.chk('legit: klient označí komentáre ako videné (RPC)',
+  :'i_seen' = 'OK' and (select count(*) from public.workout_log_comments where seen_at is not null) = 2, :'i_seen');
+select pg_temp.try(:T2, $f$update public.workout_log_comments set body = 'Upravené' where exercise_key is null$f$) as i_upd \gset
+select pg_temp.chk('legit: tréner upraví komentár, seen_at sa vynuluje (druhý ostane videný)',
+  :'i_upd' = 'OK' and (select seen_at is null and body = 'Upravené' and updated_at >= created_at from public.workout_log_comments where exercise_key is null)
+  and (select seen_at is not null from public.workout_log_comments where exercise_key = 'e1'), :'i_upd');
+select pg_temp.chk('I: tréner nezmení kľúč cviku ani seen_at',
+  pg_temp.try(:T2, $f$update public.workout_log_comments set exercise_key = 'zz'$f$) like 'ERR:%'
+  and pg_temp.try(:T2, $f$update public.workout_log_comments set seen_at = now()$f$) like 'ERR:%');
+select pg_temp.chk('I: komentár nezmení hodnoty klienta v workout_logs',
+  (select note = 'oprava' and entries->0->'sets'->0->>'reps' = '9' from public.workout_logs where id = :'wlog'));
+select pg_temp.try(:T2, $f$delete from public.workout_log_comments where exercise_key = 'e1'$f$) as i_del \gset
+select pg_temp.chk('legit: tréner zmaže komentár ku cviku', :'i_del' = 'OK' and (select count(*) from public.workout_log_comments) = 1, :'i_del');
+insert into public.clients (id, trainer_id, full_name) values ('66666666-0000-0000-0000-000000000006', :T2, 'Na zmazanie 2');
+insert into public.workout_logs (id, client_id) values ('77777777-0000-0000-0000-000000000007', '66666666-0000-0000-0000-000000000006');
+insert into public.workout_log_comments (workout_log_id, trainer_id, client_id, body)
+  values ('77777777-0000-0000-0000-000000000007', :T2, '66666666-0000-0000-0000-000000000006', 'preč');
+delete from public.clients where id = '66666666-0000-0000-0000-000000000006';
+select pg_temp.chk('legit: zmazanie klienta kaskádou zmaže aj komentáre',
+  not exists (select 1 from public.workout_log_comments where client_id = '66666666-0000-0000-0000-000000000006'));
+
 -- ============================================================ C/E) rola, profil
 select pg_temp.chk('11: používateľ si nezmení rolu (client → trainer)',
   pg_temp.try(:C, format('update public.profiles set role = ''trainer'' where id = %L', :C)) like 'ERR:%'

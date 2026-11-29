@@ -88,6 +88,22 @@ export function validateLead(raw: {
   return { ok: true, value: { name, email, phone: phone.value, goal: raw.goal, experience: raw.experience, availability, message } };
 }
 
+// ------------------------------------------------------------------ vybraná služba
+
+/** Najviac znakov názvu služby pri záujemcovi (= limit názvu služby, CHECK v 0091). */
+export const LEAD_SERVICE_MAX = 60;
+
+/**
+ * Služba, ktorú záujemca vybral vo formulári (voliteľné pole `service`). Uloží sa len presný názov jednej zo
+ * služieb trénera (kópia textu — id služieb nie sú stále, ukladajú sa podľa pozície); čokoľvek iné (prázdne,
+ * „Ešte neviem“, podvrhnutý text, príliš dlhý) = "" (bez služby). Lead sa kvôli službe nikdy neodmietne.
+ */
+export function resolveLeadService(raw: unknown, names: readonly string[]): string {
+  const picked = cleanLine(raw);
+  if (!picked || charLength(picked) > LEAD_SERVICE_MAX) return "";
+  return names.some((n) => cleanLine(n) === picked) ? picked : "";
+}
+
 // ------------------------------------------------------------------ stavy záujemcu
 
 export const LEAD_STATUSES = ["new", "contacted", "invited", "closed"] as const;

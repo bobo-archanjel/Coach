@@ -6,7 +6,8 @@ import type { Locale } from "@/lib/i18n/locales";
 import type { DoneDay } from "@/lib/dashboard/planDoneDays";
 import { formatCompletedDate } from "@/lib/workouts/completed";
 import { BuilderDialog } from "@/app/components/BuilderDialog";
-import { CompletedExercises } from "@/app/components/CompletedExercises";
+import { BubbleIcon, TrainerLogComments } from "@/app/components/WorkoutComments";
+import { commentCount } from "@/lib/workouts/comments";
 import styles from "../../dashboard.module.css";
 
 const CheckIcon = () => (
@@ -27,8 +28,10 @@ const ChevronIcon = () => (
 export function DoneDayItem({ name, done }: { name: string; done: DoneDay }) {
   const t = useTranslations("clientDetail");
   const tc = useTranslations("common");
+  const tw = useTranslations("components.workoutComments");
   const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
+  const commented = commentCount(done.comments) > 0;
   return (
     <li className={`${styles.cpDay} ${styles.cpDayClickable}`} data-done="true">
       <button
@@ -42,6 +45,11 @@ export function DoneDayItem({ name, done }: { name: string; done: DoneDay }) {
           <CheckIcon />
         </span>
         <span className={styles.cpDayName}>{name}</span>
+        {commented && (
+          <span className={styles.cpDayComment} role="img" aria-label={tw("markerShort")} title={tw("markerShort")} data-testid="day-comment-marker">
+            <BubbleIcon size={14} />
+          </span>
+        )}
         <span className={styles.cpDayChevron}>
           <ChevronIcon />
         </span>
@@ -54,11 +62,8 @@ export function DoneDayItem({ name, done }: { name: string; done: DoneDay }) {
               {done.rpe != null && <> · {t("doneRpe", { rpe: done.rpe })}</>}
             </p>
             {done.note && <p className={styles.doneDayNote}>„{done.note}“</p>}
-            {done.compare.exercises.length > 0 ? (
-              <CompletedExercises exercises={done.compare.exercises} hasPlan={done.compare.hasPlan} />
-            ) : (
-              <p className={styles.noWorkouts}>{t("doneNoValues")}</p>
-            )}
+            {done.compare.exercises.length === 0 && <p className={styles.noWorkouts}>{t("doneNoValues")}</p>}
+            <TrainerLogComments logId={done.logId} initial={done.comments} compare={done.compare} />
           </div>
         </BuilderDialog>
       )}

@@ -117,6 +117,11 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
   // výška zoznamu = presne posledné 3 merania (riadky majú rôznu výšku — s obvodmi aj bez)
   const listRef = useRef<HTMLDivElement>(null);
   const [listMax, setListMax] = useState<number | null>(null);
+  // Závislosť je OBSAH zoznamu, nie identita poľa: `useOptimistic` pri rozpracovanej
+  // akcii vracia pri každom renderi nové pole → efekt s `[recent]` volal setListMax
+  // v slučke („Maximum update depth exceeded“ → error boundary „Niečo sa pokazilo“
+  // hneď po kliknutí na Uložiť meranie).
+  const recentKey = recent.map((e) => `${e.measuredOn}|${extrasSummary(e, (k) => k)}`).join(";");
   useLayoutEffect(() => {
     const el = listRef.current;
     if (!el) return;
@@ -125,12 +130,13 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
       if (rows.length <= VISIBLE_ROWS) return setListMax(null);
       const last = rows[VISIBLE_ROWS - 1] as HTMLElement;
       setListMax(last.offsetTop - el.offsetTop + last.offsetHeight);
+      // (rovnaká hodnota → React stav nemení, žiadny ďalší render)
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [recent]);
+  }, [recentKey]);
 
   return (
     <>

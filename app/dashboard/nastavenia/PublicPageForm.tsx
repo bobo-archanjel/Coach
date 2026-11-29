@@ -1,8 +1,8 @@
 "use client";
 
-// Nastavenia → „Verejná stránka“ (Business): adresa, zverejnenie, texty, služby, referencie, odkazy
-// a galéria. Zobrazenie a pohodlie — všetky pravidlá (session, Business, validácia, limity, obrázky)
-// znova overuje server (publicPageActions.ts).
+// Nastavenia → „Verejná stránka“ (Business): adresa, zverejnenie, vzhľad, texty, služby (s „Najobľúbenejšou“),
+// referencie, odkazy a galéria. Zobrazenie a pohodlie — všetky pravidlá (session, Business, validácia, limity,
+// obrázky, najviac jedna zvýraznená služba) znova overuje server (publicPageActions.ts).
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -12,11 +12,16 @@ import { LIMITS } from "@/lib/publicPage/profile";
 import { buildTrainerPublicUrl } from "@/lib/publicPage/subdomain";
 import { HANDLE_MAX, normalizeHandle } from "@/lib/publicPage/handle";
 import { SOCIAL_KINDS, type SocialKind } from "@/lib/publicPage/socials";
+import { recipeFor, type TemplateId } from "@/lib/publicPage/templates";
+import type { PaletteId } from "@/lib/publicPage/palettes";
+import { TemplatePicker } from "./TemplatePicker";
 import {
   checkHandleAction,
   removeGalleryPhotoAction,
+  removePublicPhotoAction,
   savePublicPageAction,
   uploadGalleryPhotoAction,
+  uploadPublicPhotoAction,
   type HandleCheckState,
   type PublicPageState,
 } from "./publicPageActions";
@@ -33,11 +38,26 @@ export interface PublicPageInitial {
   online: boolean;
   specializations: string[];
   socials: Partial<Record<SocialKind, string>>;
-  services: { name: string; description: string; priceText: string }[];
+  services: { name: string; description: string; priceText: string; featured: boolean }[];
   testimonials: { author: string; body: string }[];
   gallery: { id: string; url: string }[];
+  /** hlavná fotka trénera (trainer_branding.photo_path) */
+  photoUrl: string | null;
   /** adresa stránky sa už uložila (stránka existuje v DB) */
   saved: boolean;
+  /** uložená šablóna vzhľadu */
+  template: TemplateId;
+  /** stĺpec `template` existuje (migrácia 0090 prebehla) */
+  templateReady: boolean;
+  /** uložená paleta a vlastná farba tlačidiel stránky (null = farba palety) */
+  palette: PaletteId;
+  pageAccent: string | null;
+  /** stĺpce farieb existujú (migrácia 0091 prebehla) */
+  colorsReady: boolean;
+  /** stĺpec `featured` pri službách existuje (migrácia 0091 prebehla) */
+  featuredReady: boolean;
+  /** stránka, služby alebo referencie sa nenačítali — uloženie je vypnuté, inak by ich prepísalo prázdnymi */
+  loadFailed: boolean;
 }
 
 const initialState: PublicPageState = { error: null, saved: false };
@@ -61,6 +81,7 @@ async function shrinkPhoto(file: File): Promise<File> {
 
 export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, businessReady }: { initial: PublicPageInitial; host: string; siteOrigin: string; subdomainBase: string | null; businessReady: boolean }) {
   const t = useTranslations("publicPage.settings");
+  const tt = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(savePublicPageAction, initialState);
   const [handle, setHandle] = useState(initial.handle);
   const [published, setPublished] = useState(initial.published);
@@ -77,6 +98,8 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
 
   const savedHandle = state.saved ? state.handle : initial.saved ? initial.handle : null;
   const live = published && !!savedHandle && (state.saved || initial.saved);
+  // uložená šablóna bez sekcie referencií (Klasik) — referencie sa zobrazia len v ostatných šablónach
+  const hidesTestimonials = !recipeFor(initial.template).sections.some((sec) => sec.kind === "testimonials");
 
   const payload = JSON.stringify({
     handle,
@@ -120,6 +143,16 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
           </Link>
         </span>
       </div>
+
+      <TemplatePicker
+        initial={initial.template}
+        ready={initial.templateReady}
+        hasPage={state.saved || initial.saved}
+        disabledReason={null}
+        palette={initial.palette}
+        pageAccent={initial.pageAccent}
+        colorsReady={initial.colorsReady}
+      />
 
       <form action={formAction} className={b.form}>
         <input type="hidden" name="payload" value={payload} />
@@ -170,6 +203,8 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
           </span>
         </label>
 
+        <PhotoManager photoUrl={initial.photoUrl} />
+
         <div className={b.field}>
           <label className={b.label} htmlFor="pp-headline">
             {t("headline")}
@@ -214,6 +249,7 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
         <div className={p.group} role="group" aria-labelledby="pp-g-services">
           <h4 id="pp-g-services" className={p.groupTitle}>{t("servicesTitle")}</h4>
           <p className={b.hint}>{t("servicesHint", { max: LIMITS.services })}</p>
+          {initial.featuredReady && <p className={b.hint}>{t("serviceFeaturedHint")}</p>}
           {services.map((s, i) => (
             <div key={i} className={p.item}>
               <div className={p.itemHead}>
@@ -260,13 +296,29 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
                   rows={3}
                   value={s.description}
                   maxLength={LIMITS.serviceDesc}
+                  aria-describedby={`pp-sd-h-${i}`}
                   onChange={(e) => setServices(services.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))}
                 />
+                <p id={`pp-sd-h-${i}`} className={b.hint}>
+                  {t("serviceDescHint")}
+                </p>
               </div>
+              {initial.featuredReady && (
+                <label className={p.checkRow}>
+                  <input
+                    type="checkbox"
+                    checked={s.featured}
+                    // najviac jedna: zaškrtnutie tejto odškrtne ostatné
+                    onChange={(e) => setServices(services.map((x, j) => ({ ...x, featured: j === i ? e.target.checked : false })))}
+                    data-testid={`service-featured-${i}`}
+                  />
+                  <strong>{t("serviceFeatured")}</strong>
+                </label>
+              )}
             </div>
           ))}
           {services.length < LIMITS.services && (
-            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${p.addBtn}`} onClick={() => setServices([...services, { name: "", description: "", priceText: "" }])}>
+            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${p.addBtn}`} onClick={() => setServices([...services, { name: "", description: "", priceText: "", featured: false }])}>
               {t("addService")}
             </button>
           )}
@@ -275,6 +327,11 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
         <div className={p.group} role="group" aria-labelledby="pp-g-testimonials">
           <h4 id="pp-g-testimonials" className={p.groupTitle}>{t("testimonialsTitle")}</h4>
           <p className={b.hint}>{t("testimonialsHint", { max: LIMITS.testimonials })}</p>
+          {hidesTestimonials && (
+            <p className={p.groupNote} role="note" data-testid="testimonials-hidden-note">
+              {t("testimonialsHiddenNote", { name: tt(`names.${initial.template}`) })}
+            </p>
+          )}
           {testimonials.map((r, i) => (
             <div key={i} className={p.item}>
               <div className={p.itemHead}>
@@ -345,8 +402,14 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
 
         <p className={b.hint}>{t("needBranding")}</p>
 
+        {initial.loadFailed && (
+          <p className={b.err} role="alert" data-testid="public-page-load-failed">
+            {t("loadFailed")}
+          </p>
+        )}
+
         <div className={b.actions}>
-          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || !businessReady} data-testid="public-page-save">
+          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || !businessReady || initial.loadFailed} data-testid="public-page-save">
             {pending ? t("saving") : t("save")}
           </button>
           {state.saved && !state.error && (
@@ -372,6 +435,65 @@ function CloseIcon() {
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
       <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** Hlavná fotka: nahrá sa hneď (server action), nie cez „Uložiť stránku“. */
+function PhotoManager({ photoUrl }: { photoUrl: string | null }) {
+  const t = useTranslations("publicPage.settings");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  const input = useRef<HTMLInputElement>(null);
+
+  function onPick(file: File | undefined) {
+    if (!file) return;
+    startTransition(async () => {
+      const small = await shrinkPhoto(file);
+      const fd = new FormData();
+      fd.set("photo", small);
+      const res = await uploadPublicPhotoAction(fd);
+      setError(res.error);
+      if (input.current) input.current.value = "";
+    });
+  }
+
+  return (
+    <div className={b.field} data-testid="public-photo">
+      <span className={b.label}>{t("photoTitle")}</span>
+      <div className={b.fileRow}>
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoUrl} alt="" className={`${b.fileThumb} ${p.photoThumb}`} data-testid="public-photo-img" />
+        ) : (
+          <span className={`${b.fileThumb} ${p.photoThumb} ${b.thumbEmpty}`} aria-hidden="true" />
+        )}
+        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className={b.fileInput} id="pp-photo-file" onChange={(e) => onPick(e.target.files?.[0])} disabled={busy} />
+        <label htmlFor="pp-photo-file" className={`${pa.action} ${pa.small} ${pa.inline}`} aria-disabled={busy}>
+          {busy ? t("photoUploading") : photoUrl ? t("photoChange") : t("photoAdd")}
+        </label>
+        {photoUrl && (
+          <button
+            type="button"
+            className={b.linkBtn}
+            disabled={busy}
+            onClick={() =>
+              startTransition(async () => {
+                const res = await removePublicPhotoAction();
+                setError(res.error);
+              })
+            }
+          >
+            {t("photoRemove")}
+          </button>
+        )}
+        {error && (
+          <span className={b.err} role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+      <p className={b.hint}>{t("photoHint")}</p>
+    </div>
   );
 }
 

@@ -5,12 +5,16 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import type { LeadStatus } from "@/lib/publicPage/leads";
 import { mailConfigured } from "@/lib/mail/config";
+import { withColumnFallback } from "@/lib/columnFallback";
 import styles from "@/app/dashboard/dashboard.module.css";
 import l from "../leads.module.css";
 import { LeadActions } from "./LeadActions";
 
 /* Detail záujemcu: všetko z formulára (len na čítanie), stav, poznámky, pozvánka, zmazanie. Číta sa cez RLS
-   — cudzie alebo neexistujúce id = 404. Obsah formulára sa vykresľuje ako obyčajný text (React escapuje). */
+   — cudzie alebo neexistujúce id = 404. Obsah formulára sa vykresľuje ako obyčajný text (React escapuje).
+   Vybraná služba (service_name) pribudla v 0091 — bez stĺpca sa detail načíta bez nej. */
+
+const LEAD_COLS = "id, name, email, phone, goal, experience, availability, message, status, notes, consent_version, consent_at, invited_at, created_at";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,6 +33,7 @@ interface LeadFull {
   consent_at: string;
   invited_at: string | null;
   created_at: string;
+  service_name?: string;
 }
 
 export default async function ZaujemcaDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -40,14 +45,11 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
   if (!user) redirect("/prihlasenie");
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("trainer_leads")
-    .select("id, name, email, phone, goal, experience, availability, message, status, notes, consent_version, consent_at, invited_at, created_at")
-    .eq("id", id)
-    .eq("trainer_id", user.id)
-    .maybeSingle();
+  const {
+    res: { data, error },
+  } = await withColumnFallback([`${LEAD_COLS}, service_name`, LEAD_COLS], (cols) => supabase.from("trainer_leads").select(cols).eq("id", id).eq("trainer_id", user.id).maybeSingle());
   if (error || !data) notFound();
-  const lead = data as LeadFull;
+  const lead = data as unknown as LeadFull;
 
   const [t, tg, te, locale] = await Promise.all([
     getTranslations("publicPage.leads"),
@@ -83,6 +85,12 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
                 <dd>
                   <a href={`tel:${lead.phone.replace(/[^+\d]/g, "")}`}>{lead.phone}</a>
                 </dd>
+              </div>
+            )}
+            {lead.service_name && (
+              <div>
+                <dt>{t("service")}</dt>
+                <dd data-testid="lead-service">{lead.service_name}</dd>
               </div>
             )}
             <div>

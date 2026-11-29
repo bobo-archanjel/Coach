@@ -1,6 +1,5 @@
 import styles from "./dashboard.module.css";
 import builderStyles from "@/app/components/workoutBuilder.module.css";
-import sectionTabs from "@/app/components/sectionTabs.module.css";
 
 /**
  * Skeleton TVAROM podľa cieľovej stránky (pokračovanie feature/navod) — predtým
@@ -138,11 +137,11 @@ function SablonySkeleton() {
 /** /dashboard/nastavenia — mriežka menších kariet (profil, notifikácie, AI náklady, fakturácia, návod). */
 function NastaveniaSkeleton() {
   return (
-    <div className={`${styles.skeletonWrap} ${styles.settingsPageWide}`}>
+    <div className={`${styles.skeletonWrap} ${styles.settingsPage}`}>
       <Head />
-      {/* záložky: zvislé menu vľavo na počítači, rad hore na mobile (ako SectionTabs layout „side“) */}
-      <div className={sectionTabs.side}>
-        <B className={`${styles.skeletonTabs} ${sectionTabs.skeletonMenu}`} />
+      {/* záložky hore ako pri detaile klienta */}
+      <div className={styles.clientDetail}>
+        <B className={`${styles.skeletonTabs} ${styles.clientTabsWide}`} />
         <div className={styles.settingsGrid}>
           {[0, 1, 2].map((i) => (
             <CardSkeleton key={i} lines={2} />

@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { deleteClientEventAction, getPortalWeekAction, saveClientEventAction } from "./actions";
 import type { CalendarEvent, WeekDay, WeekView } from "@/lib/portal/types";
-import { CompletedExercises } from "@/app/components/CompletedExercises";
+import { CommentMarker, CompletedWithComments } from "./PortalComments";
 import { dayTitle } from "@/lib/calendar/month";
 import styles from "./portal.module.css";
 
@@ -147,6 +147,9 @@ export function WeekHistory({ initial, footer, preview = false }: { initial: Wee
               <span className={styles.calNum}>{day.dayNum}</span>
               <span className={styles.calDots} aria-hidden="true">
                 {day.sessions.length > 0 && <span className={styles.calDot} data-kind="training" />}
+                {day.sessions.map((s, i) => (
+                  <CommentMarker key={i} logId={s.logId} />
+                ))}
                 {hasTrainer && <span className={styles.calDot} data-kind="trainer" />}
                 {hasOwn && <span className={styles.calDot} data-kind="own" />}
               </span>
@@ -306,10 +309,11 @@ function DayDialog({
                 <div key={si} className={styles.whSession}>
                   <div className={styles.whSessionHead}>
                     {(multi || session.dayName) && <p className={styles.whSessionName}>{session.dayName}</p>}
+                    <CommentMarker logId={session.logId} />
                     {session.planName && <span className={styles.whPlan}>{session.planName}</span>}
                   </div>
                   {session.compare.exercises.length > 0 ? (
-                    <CompletedExercises exercises={session.compare.exercises} hasPlan={session.compare.hasPlan} flat />
+                    <CompletedWithComments logId={session.logId} compare={session.compare} flat />
                   ) : (
                     <p className={styles.whNoEntries}>
                       <CheckIcon /> {tw("doneNoSets")}

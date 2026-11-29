@@ -39,7 +39,7 @@ test.describe("cvik na čas v builderi", () => {
     const note = page.getByLabel("Poznámka", { exact: true });
     await expect(note).toHaveAttribute("name", "tempo");
     await expect(note).toHaveAttribute("placeholder", "napr. pomaly dole, úzky úchop");
-    await expect(note).toHaveAttribute("maxlength", "200");
+    await expect(note).toHaveAttribute("maxlength", "500");
     await expect(page.getByText("Tempo", { exact: true })).toHaveCount(0);
   });
 

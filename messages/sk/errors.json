@@ -217,5 +217,12 @@
     "trainerOnly": "Predplatné je len pre trénerov.",
     "readOnlyGeneric": "Účet je len na čítanie — obnov predplatné v sekcii Predplatné.",
     "clientLimitGeneric": "Dosiahol si limit aktívnych klientov svojej tarify. Prejdi na vyššiu tarifu v sekcii Predplatné."
+  },
+  "comment": {
+    "empty": "Napíš komentár.",
+    "tooLong": "Komentár k tréningu môže mať najviac 1000 znakov.",
+    "tooLongExercise": "Komentár ku cviku môže mať najviac 300 znakov.",
+    "notFound": "Tréning sa nenašiel alebo ešte nie je dokončený.",
+    "unavailable": "Komentáre zatiaľ nie sú dostupné."
   }
 }

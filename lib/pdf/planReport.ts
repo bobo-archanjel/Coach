@@ -1,6 +1,7 @@
 // FitPilot — export tréningového plánu do PDF (feature/export-dat, vzhľad v6).
 
 import type { Locale } from "@/lib/i18n/locales";
+import { flattenExerciseNote } from "@/lib/workouts/exerciseNote";
 import { createPdfContext, PdfWriter, type PdfBrand, type TableColumn } from "./document";
 import { supersetPositions } from "@/lib/workouts/superset";
 
@@ -85,7 +86,7 @@ export async function generatePlanPdf(input: PlanReportInput, locale: Locale = "
             ex.loadKg != null ? `${ex.loadKg} kg` : "—",
             // superséria: medzi cvikmi bez pauzy, pauza až po kole
             ss && !ss.last ? "—" : restLabel(ex.restSeconds),
-            ex.tempo || "—",
+            flattenExerciseNote(ex.tempo) || "—",
           ],
         };
       }),

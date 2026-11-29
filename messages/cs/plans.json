@@ -123,6 +123,8 @@
     "editsText": "Klient už z tohoto plánu cvičil. Odcvičené dny jsou uzamčené — vidíš v nich, co klient opravdu udělal; ostatní dny můžeš dál upravovat.",
     "reps": "Opakování",
     "note": "Poznámka",
+    "noteAdd": "+ Poznámka",
+    "noteEdit": "Upravit poznámku",
     "notePlaceholder": "např. pomalu dolů, úzký úchop",
     "rest": "Pauza (s)",
     "restValue": "pauza {seconds} s",

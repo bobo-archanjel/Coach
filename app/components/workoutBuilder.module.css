@@ -276,6 +276,67 @@
   font-size: 12.5px;
   font-style: italic;
   overflow-wrap: anywhere;
+  white-space: pre-line; /* viacriadkové poznámky */
+}
+/* rýchla poznámka k cviku v zozname */
+.noteAddBtn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 32px;
+  padding: 4px 10px;
+  margin-left: -2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.noteAddBtn:hover {
+  background: var(--fill);
+}
+.noteForm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.noteLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.noteLabel textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--fill);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: var(--paper);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.noteLabel textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface-solid);
+}
+.noteFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.noteCounter {
+  font-size: 12px;
+  color: var(--paper-faint);
+  font-variant-numeric: tabular-nums;
 }
 .rowActions {
   grid-column: 2;
@@ -356,7 +417,8 @@
   font-weight: 650;
   color: var(--paper-faint);
 }
-.editField input {
+.editField input,
+.editField textarea {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
@@ -368,7 +430,8 @@
   font-size: 16px; /* iOS nezoomuje */
   font-weight: 650;
 }
-.editField input:focus {
+.editField input:focus,
+.editField textarea:focus {
   outline: none;
   border-color: var(--accent);
   background: var(--surface-solid);

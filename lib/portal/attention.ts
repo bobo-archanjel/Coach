@@ -20,8 +20,11 @@ export const planDismissKey = (planId: string) => `plan:${planId}`;
 export const mealDismissKey = (planId: string) => `meal:${planId}`;
 export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
 export const highFiveDismissKey = (highFiveId: string) => `hf:${highFiveId}`;
+/** Komentár trénera k tréningu (0092): kľúč nesie čas poslednej úpravy, takže upravený komentár vyskočí znova. */
+export const commentDismissKey = (logId: string, updatedAtIso: string) =>
+  `wc:${logId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
 
-const KEY_PATTERN = /^(plan|meal|appt|hf):[\w-]{1,80}$/;
+const KEY_PATTERN = /^(plan|meal|appt|hf|wc):[\w-]{1,80}$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidClientDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -61,6 +64,19 @@ export interface AttentionHighFive {
   exercise: string | null;
 }
 
+/** Tréner okomentoval klientov dokončený tréning (0092) — kým ho klient neotvorí (seen_at) alebo neskryje. */
+export interface AttentionComment {
+  logId: string;
+  key: string;
+  /** názov dňa tréningu (alebo dátum, keď deň zanikol) */
+  dayName: string;
+  /** odkaz na tréning (Tréning → deň), prípadne /portal */
+  href: string;
+}
+
+/** Komentár sa v zvončeku ukazuje len takto dlho od poslednej úpravy. */
+export const COMMENT_WINDOW_DAYS = 30;
+
 /** High five sa v zvončeku ukazuje len takto dlho od odoslania. */
 export const HIGH_FIVE_WINDOW_DAYS = 14;
 
@@ -73,6 +89,8 @@ export interface PortalAttentionData {
   appointments: AttentionAppointment[];
   /** high five od trénera za rekord/odznak (voliteľné — chýba pred migráciou 0078) */
   highFives?: AttentionHighFive[];
+  /** komentáre trénera k tréningom (voliteľné — chýba pred migráciou 0092) */
+  comments?: AttentionComment[];
 }
 
 /** Odstráni skryté upozornenia — vstup pre odznak aj zoznam zvončeka. */
@@ -86,6 +104,7 @@ export function applyPortalDismissals(
     newMealPlans: data.newMealPlans.filter((p) => !dismissed.has(p.key)),
     appointments: data.appointments.filter((a) => !dismissed.has(a.key)),
     highFives: (data.highFives ?? []).filter((h) => !dismissed.has(h.key)),
+    comments: (data.comments ?? []).filter((c) => !dismissed.has(c.key)),
   };
 }
 
@@ -97,7 +116,7 @@ export interface PortalAttentionLink {
 }
 
 export interface PortalAttentionItem {
-  id: "messages" | "plans" | "meals" | "appointments" | "highFives";
+  id: "messages" | "plans" | "meals" | "appointments" | "highFives" | "comments";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky) */
@@ -115,7 +134,7 @@ export const portalPlanHref = (planId: string) => `/portal/trening?plan=${encode
 
 /** Počet na odznaku zvončeka: neprečítané správy + nové plány/jedálničky + blížiace sa termíny. */
 export function portalAttentionTotal(data: PortalAttentionData): number {
-  return data.unread + data.newPlans.length + data.newMealPlans.length + data.appointments.length + (data.highFives?.length ?? 0);
+  return data.unread + data.newPlans.length + data.newMealPlans.length + data.appointments.length + (data.highFives?.length ?? 0) + (data.comments?.length ?? 0);
 }
 
 /**
@@ -153,6 +172,26 @@ export function buildPortalAttentionItems(data: PortalAttentionData, locale: Loc
       })),
       markRead: false,
       dismiss: { keys: data.appointments.map((a) => a.key), days: DISMISS_APPOINTMENT_DAYS },
+    });
+  }
+
+  const commented = data.comments ?? [];
+  if (commented.length > 0) {
+    items.push({
+      id: "comments",
+      tone: "alert",
+      title:
+        commented.length === 1
+          ? t("client.workoutCommented", { day: commented[0].dayName })
+          : t("client.workoutsCommented", { count: commented.length }),
+      href: commented.length === 1 ? commented[0].href : null,
+      links:
+        commented.length === 1
+          ? []
+          : commented.map((c) => ({ label: c.dayName, meta: "", href: c.href, dismissKey: c.key })),
+      markRead: false,
+      dismiss: { keys: commented.map((c) => c.key), days: null },
+      dismissOnOpen: true,
     });
   }
 
