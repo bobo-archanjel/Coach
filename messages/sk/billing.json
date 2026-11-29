@@ -36,7 +36,8 @@
       "meals": "Jedálničky a food diary",
       "dashboard": "Základný dashboard",
       "templates": "Vlastné šablóny tréningov a jedálničkov",
-      "challenges": "1 výzva a týždenný rebríček"
+      "challenges": "1 výzva a týždenný rebríček",
+      "publicPage": "Verejná stránka s formulárom pre záujemcov"
     },
     "pro": {
       "clients": "Do 30 aktívnych klientov",
@@ -50,7 +51,8 @@
     "business": {
       "clients": "Neobmedzený počet klientov",
       "base": "Všetko z Pro",
-      "branding": "Vlastné logo / branding appky"
+      "branding": "Vlastné logo / branding appky",
+      "pageTemplates": "Všetky šablóny a farby verejnej stránky"
     }
   },
   "perMonth": "{price} / mesiac",

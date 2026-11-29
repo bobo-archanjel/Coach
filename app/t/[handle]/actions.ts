@@ -2,7 +2,7 @@
 
 // Formulár „Chcem trénovať s tebou“ na verejnej stránke trénera. Server action je verejný endpoint
 // BEZ prihlásenia, takže TU sa overuje všetko: honeypot, limit z IP v pamäti, validácia a čistenie
-// vstupu, Cloudflare Turnstile (siteverify), viditeľnosť stránky (publikovaná + Business, cez RPC),
+// vstupu, Cloudflare Turnstile (siteverify), viditeľnosť stránky (publikovaná + aktívna tarifa, cez RPC),
 // atómové limity v DB (reserve_lead_submit: IP, tréner, duplicita) a až potom zápis cez service role
 // (na trainer_leads nie je žiadna INSERT politika pre anon/authenticated). Voliteľne vybraná služba sa
 // uloží len ako presný názov jednej zo služieb trénera (resolveLeadService), inak bez služby.
@@ -80,7 +80,7 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
   const admin = tryCreateAdminClient();
   if (!admin) return { error: t("unavailable"), sent: false };
 
-  // stránka musí byť teraz viditeľná (publikovaná + Business) — inak rovnaká chyba ako pri výpadku
+  // stránka musí byť teraz viditeľná (publikovaná + aktívna tarifa) — inak rovnaká chyba ako pri výpadku
   const { data: trainerId, error: targetErr } = await admin.rpc("get_public_trainer_target", { p_handle: handle });
   if (targetErr) {
     console.error("publicPage.submitLead target:", targetErr.message);

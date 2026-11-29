@@ -41,7 +41,7 @@ import { FreshServices } from "./sections/fresh/FreshServices";
 import { FreshTestimonials } from "./sections/fresh/FreshTestimonials";
 import fresh from "./sections/fresh/fresh.module.css";
 
-/* Vykreslenie verejnej stránky trénera (Business) ako samostatného webu. Klasik (chrome "glass") je v štýle „liquid glass“:
+/* Vykreslenie verejnej stránky trénera (každá aktívna tarifa) ako samostatného webu. Klasik (chrome "glass") je v štýle „liquid glass“:
    plávajúca sklenená lišta s navigáciou, hrdina, sekcie nad spoločným farebným pozadím (.bg), kontakt a päta; Bold, Editorial
    a Fresh majú vlastný rám a sekcie. Zdieľa ho /t/<handle> aj náhľad v dashboarde.
    Šablóna (page.template) je „recept“ (lib/publicPage/templates.ts): poradie sekcií, variant každej a pevný tón;

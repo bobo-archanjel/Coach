@@ -1,8 +1,9 @@
 "use server";
 
-// Verejná stránka trénera (tarifa Business) — uloženie obsahu, kontrola adresy, galéria.
-// Server action je verejný endpoint, takže TU sa overuje všetko: session, rola tréner, tarifa Business
-// (trainerBlock feature "branding"), limity pokusov, validácia (lib/publicPage/*), pri obrázkoch veľkosť,
+// Verejná stránka trénera (každá aktívna tarifa) — uloženie obsahu, kontrola adresy, galéria, fotka.
+// Server action je verejný endpoint, takže TU sa overuje všetko: session, rola tréner, aktívna tarifa
+// (trainerBlock: nie read-only), pre vzhľad (šablóna, paleta, vlastná farba tlačidiel) tarifa Business
+// (saveTemplateAction; tarifu berie server z predplatného, nikdy z klienta), limity pokusov, validácia (lib/publicPage/*), pri obrázkoch veľkosť,
 // magic bytes a sharp re-encode (rovnaká cesta ako logo/fotka v brandingu). Zápis do DB ide cez RLS
 // vlastného trénera (0083), do úložiska výhradne cez service role.
 
@@ -11,7 +12,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
-import { trainerBlock } from "@/lib/billing/server";
+import { getMyTrainerBilling, trainerBlock } from "@/lib/billing/server";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { dbErr } from "@/lib/dbError";
 import { MAX_UPLOAD_BYTES } from "@/lib/branding/validation";
@@ -23,6 +24,7 @@ import { isPaletteId, type PaletteId } from "@/lib/publicPage/palettes";
 import { LIMITS, validateProfile } from "@/lib/publicPage/profile";
 import { PUBLIC_PAGE_TAG } from "@/lib/publicPage/server";
 import { isTemplateId, type TemplateId } from "@/lib/publicPage/templates";
+import { hasFullPageLook } from "@/lib/publicPage/visibility";
 
 export interface PublicPageState {
   error: string | null;
@@ -55,7 +57,7 @@ export interface GalleryState {
 
 type Guard = { userId: string } | { error: string };
 
-/** Spoločná stráž: prihlásený tréner s tarifou Business. */
+/** Spoločná stráž: prihlásený tréner s aktívnou tarifou (Starter, Pro aj Business; nie read-only). */
 async function requirePageTrainer(): Promise<Guard> {
   const t = await getTranslations("publicPage.settings.errors");
   const supabase = await createClient();
@@ -65,7 +67,7 @@ async function requirePageTrainer(): Promise<Guard> {
   if (!user) return { error: t("notSignedIn") };
   const { data: profile } = await getProfile(user.id);
   if (profile?.role !== "trainer") return { error: t("notTrainer") };
-  const blocked = await trainerBlock({ feature: "branding" });
+  const blocked = await trainerBlock();
   if (blocked) return { error: blocked };
   return { userId: user.id };
 }
@@ -81,7 +83,7 @@ function refreshPublic(...handles: (string | null | undefined)[]) {
 }
 
 /**
- * Uloží vzhľad stránky (mení len prezentáciu): šablónu a ak ich formulár poslal (blok farieb pri šablóne s paletou),
+ * Uloží vzhľad stránky (len Business; mení len prezentáciu): šablónu a ak ich formulár poslal (blok farieb pri šablóne s paletou),
  * aj paletu a vlastnú farbu tlačidiel — chýbajúce pole = uložená hodnota sa nemení. Stránka musí už existovať.
  * Pred migráciou 0090 stĺpec šablóny chýba → vľúdna hláška; pred 0091 chýbajú farby → uloží sa aspoň šablóna + upozornenie.
  */
@@ -90,6 +92,10 @@ export async function saveTemplateAction(_prev: TemplateState, formData: FormDat
   const guard = await requirePageTrainer();
   if ("error" in guard) return { error: guard.error, saved: false };
   const trainerId = guard.userId;
+  // šablóny, palety a vlastná farba tlačidiel sú len Business; Starter/Pro majú vždy Klasik s predvolenou paletou
+  // (uložené hodnoty sa nemenia, takže po návrate na Business sa obnovia). Tarifu berie server, nie klient.
+  const { state } = await getMyTrainerBilling(trainerId);
+  if (!hasFullPageLook(state.accessTier)) return { error: t("templateLocked"), saved: false };
   if (!allowWithinWindow(`public-page-template:${trainerId}`, 30, 10 * 60_000)) return { error: t("tooFast"), saved: false };
 
   const template = formData.get("template");

@@ -79,7 +79,7 @@ async function shrinkPhoto(file: File): Promise<File> {
   }
 }
 
-export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, businessReady }: { initial: PublicPageInitial; host: string; siteOrigin: string; subdomainBase: string | null; businessReady: boolean }) {
+export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullLook }: { initial: PublicPageInitial; host: string; siteOrigin: string; subdomainBase: string | null; fullLook: boolean }) {
   const t = useTranslations("publicPage.settings");
   const tt = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(savePublicPageAction, initialState);
@@ -149,6 +149,7 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
         ready={initial.templateReady}
         hasPage={state.saved || initial.saved}
         disabledReason={null}
+        fullLook={fullLook}
         palette={initial.palette}
         pageAccent={initial.pageAccent}
         colorsReady={initial.colorsReady}
@@ -400,7 +401,7 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
           </div>
         </div>
 
-        <p className={b.hint}>{t("needBranding")}</p>
+        <p className={b.hint}>{fullLook ? t("needBranding") : t("needBrandingLocked")}</p>
 
         {initial.loadFailed && (
           <p className={b.err} role="alert" data-testid="public-page-load-failed">
@@ -409,7 +410,7 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, busin
         )}
 
         <div className={b.actions}>
-          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || !businessReady || initial.loadFailed} data-testid="public-page-save">
+          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || initial.loadFailed} data-testid="public-page-save">
             {pending ? t("saving") : t("save")}
           </button>
           {state.saved && !state.error && (

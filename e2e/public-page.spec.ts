@@ -18,7 +18,11 @@ import {
   validateLead,
   LEAD_STATUSES,
 } from "../lib/publicPage/leads";
-import { isPageVisible, pageState } from "../lib/publicPage/visibility";
+import { applyTierLook, effectiveLook, hasFullPageLook, isActiveTier, isPageVisible, pageState } from "../lib/publicPage/visibility";
+import { DEFAULT_PALETTE } from "../lib/publicPage/palettes";
+import { DEFAULT_TEMPLATE } from "../lib/publicPage/templates";
+import { deriveBrandTheme } from "../lib/branding/colors";
+import type { PublicPageData } from "../lib/publicPage/types";
 import { DESCRIPTION_MAX, buildPageMetadata, pageCanonical, pageDescription } from "../lib/publicPage/seo";
 import { renderLeadMail } from "../lib/mail/templates";
 import { applyDismissals, attentionTotal, buildAttentionItems } from "../lib/dashboard/attention";
@@ -414,39 +418,144 @@ function sub(over: Partial<SubscriptionRow>): SubscriptionRow {
 }
 
 test.describe("viditeľnosť stránky (publikovaná × tarifa)", () => {
-  test("verejná je len publikovaná stránka trénera s Business", () => {
-    expect(isPageVisible({ published: true, tier: "business" })).toBe(true);
-    expect(isPageVisible({ published: false, tier: "business" })).toBe(false);
-    expect(isPageVisible({ published: true, tier: "pro" })).toBe(false);
-    expect(isPageVisible({ published: true, tier: "starter" })).toBe(false);
+  test("verejná je len publikovaná stránka trénera s AKTÍVNOU tarifou (Starter, Pro aj Business)", () => {
+    for (const tier of ["starter", "pro", "business"]) {
+      expect(isPageVisible({ published: true, tier }), tier).toBe(true);
+      expect(isPageVisible({ published: false, tier }), tier).toBe(false);
+    }
     expect(isPageVisible({ published: true, tier: null })).toBe(false);
+    expect(isPageVisible({ published: true, tier: undefined })).toBe(false);
+    expect(isPageVisible({ published: true, tier: "enterprise" })).toBe(false);
     expect(isPageVisible({ published: false, tier: null })).toBe(false);
+    expect(isActiveTier("pro")).toBe(true);
+    expect(isActiveTier("")).toBe(false);
   });
 
-  test("tarifa z predplatného: aktívny Business áno; skončené / bez prístupu / nižšia tarifa nie", () => {
+  test("tarifa z predplatného: aktívna (aj skúška, komped) áno; skončené / bez prístupu / nezaplatené nie", () => {
     const tier = (s: SubscriptionRow | null) => effectiveTier(s, NOW);
     expect(isPageVisible({ published: true, tier: tier(sub({})) })).toBe(true);
     expect(isPageVisible({ published: true, tier: tier(sub({ comped: true })) })).toBe(true);
-    expect(isPageVisible({ published: true, tier: tier(sub({ tier: "pro" })) })).toBe(false);
+    expect(isPageVisible({ published: true, tier: tier(sub({ tier: "pro" })) })).toBe(true);
+    expect(isPageVisible({ published: true, tier: tier(sub({ tier: "starter", status: "app_trial", trial_ends_at: new Date(NOW.getTime() + 86_400_000).toISOString() })) })).toBe(true);
+    expect(isPageVisible({ published: true, tier: tier(sub({ tier: "starter", status: "app_trial", trial_ends_at: new Date(NOW.getTime() - 1000).toISOString() })) })).toBe(false);
     expect(isPageVisible({ published: true, tier: tier(sub({ status: "canceled" })) })).toBe(false);
+    expect(isPageVisible({ published: true, tier: tier(sub({ tier: "pro", status: "unpaid" })) })).toBe(false);
     expect(isPageVisible({ published: true, tier: tier(null) })).toBe(false);
   });
 
-  test("stav v nastaveniach", () => {
-    expect(pageState({ businessUnlocked: false, hasHandle: true, published: true })).toBe("locked");
-    expect(pageState({ businessUnlocked: true, hasHandle: false, published: true })).toBe("draft");
-    expect(pageState({ businessUnlocked: true, hasHandle: true, published: false })).toBe("draft");
-    expect(pageState({ businessUnlocked: true, hasHandle: true, published: true })).toBe("live");
+  test("vzhľad podľa tarify: len Business má všetko, Starter a Pro vždy Klasik s predvolenou paletou", () => {
+    const saved = { template: "wellness", palette: "neon", pageAccent: "#ff0066" } as const;
+    expect(hasFullPageLook("business")).toBe(true);
+    for (const tier of ["starter", "pro", null, undefined, "x"]) expect(hasFullPageLook(tier), String(tier)).toBe(false);
+    expect(effectiveLook({ tier: "business", ...saved })).toEqual(saved);
+    for (const tier of ["starter", "pro"]) {
+      expect(effectiveLook({ tier, ...saved }), tier).toEqual({ template: DEFAULT_TEMPLATE, palette: DEFAULT_PALETTE, pageAccent: null });
+    }
+    expect(DEFAULT_TEMPLATE).toBe("klasik");
+    expect(DEFAULT_PALETTE).toBe("ocean");
   });
 
-  test("SQL: verejné RPC len pre service_role a len publikované + Business", () => {
+  const FULL: PublicPageData = {
+    handle: "maja",
+    displayName: "Fit s Majou",
+    headline: "h",
+    bio: "b",
+    location: "",
+    online: true,
+    specializations: [],
+    socials: {},
+    services: [],
+    testimonials: [],
+    galleryUrls: [],
+    logoUrl: "https://x.test/logo.webp",
+    logoDarkUrl: "https://x.test/logodark.webp",
+    photoUrl: "https://x.test/photo.webp",
+    theme: deriveBrandTheme("#ff0066"),
+    template: "sport",
+    palette: "neon",
+    pageAccent: "#ff0066",
+    updatedAt: null,
+  };
+
+  test("applyTierLook: Business bez zmeny; Starter/Pro bez loga, farby značky, s menom z profilu a fotkou", () => {
+    expect(applyTierLook(FULL, "business", "Maja Nováková")).toBe(FULL);
+    for (const tier of ["starter", "pro", null]) {
+      const p = applyTierLook(FULL, tier, "Maja Nováková");
+      expect(p.template, String(tier)).toBe("klasik");
+      expect(p.palette).toBe("ocean");
+      expect(p.pageAccent).toBeNull();
+      expect(p.logoUrl).toBeNull();
+      expect(p.logoDarkUrl).toBeNull();
+      expect(p.theme).toBeNull();
+      expect(p.displayName).toBe("Maja Nováková");
+      expect(p.photoUrl).toBe(FULL.photoUrl);
+      expect(p.handle).toBe("maja");
+    }
+    // pôvodné dáta sa nemenia (uložené hodnoty ostávajú, vykreslenie je len kópia)
+    expect(FULL.template).toBe("sport");
+    // bez náhradného mena sa meno nemení
+    expect(applyTierLook(FULL, "pro").displayName).toBe("Fit s Majou");
+  });
+
+
+  test("stav v nastaveniach", () => {
+    expect(pageState({ unlocked: false, hasHandle: true, published: true })).toBe("locked");
+    expect(pageState({ unlocked: true, hasHandle: false, published: true })).toBe("draft");
+    expect(pageState({ unlocked: true, hasHandle: true, published: false })).toBe("draft");
+    expect(pageState({ unlocked: true, hasHandle: true, published: true })).toBe("live");
+  });
+
+  test("SQL 0093: verejné RPC pre aktívnu tarifu; Business len pre vzhľad a značku; len service_role", () => {
+    const sql = readFileSync("supabase/migrations/0093_public_page_all_tiers.sql", "utf8");
+    for (const fn of ["get_public_trainer_page(text)", "get_public_trainer_target(text)", "list_public_trainer_pages()"]) {
+      expect(sql, fn).toContain(`revoke execute on function public.${fn} from public, anon, authenticated;`);
+      expect(sql, fn).toContain(`grant execute on function public.${fn} to service_role;`);
+    }
+    expect(sql).toContain("security definer");
+    expect(sql.match(/set search_path = public/g)?.length).toBe(3);
+    expect(sql).toContain("p.published");
+    // aktívna tarifa namiesto Business v cieli záujemcu, zozname a stránke
+    expect(sql).toContain("public.billing_effective_tier(p.trainer_id) is not null");
+    expect(sql).toContain("bt.tier is not null");
+    expect(sql).not.toContain("billing_effective_tier(p.trainer_id) = 'business'");
+    // Starter/Pro: Klasik, predvolená paleta, bez farby tlačidiel, loga a farby značky, meno z profilu; fotka všetkým
+    expect(sql).toContain("'template', case when bt.tier = 'business' then p.template else 'klasik' end");
+    expect(sql).toContain("'palette', case when bt.tier = 'business' then p.palette else 'ocean' end");
+    expect(sql).toContain("'page_accent', case when bt.tier = 'business' then p.page_accent else null end");
+    expect(sql).toContain("'logo_path', case when bt.tier = 'business' then b.logo_path else null end");
+    expect(sql).toContain("'logo_dark_path', case when bt.tier = 'business' then b.logo_dark_path else null end");
+    expect(sql).toContain("'accent_color', case when bt.tier = 'business' then b.accent_color else null end");
+    expect(sql).toContain("'photo_path', b.photo_path");
+    expect(sql).toContain("else coalesce(pr.full_name, '')");
+    expect(sql).not.toMatch(/to anon/);
+    // žiadne pole z 0091 nesmie vypadnúť
+    const prev = readFileSync("supabase/migrations/0091_public_page_colors.sql", "utf8");
+    const keys = (s: string) => [...s.matchAll(/^\s+'([a-z_]+)', /gm)].map((m) => m[1]);
+    expect(keys(prev.slice(prev.indexOf("create or replace function public.get_public_trainer_page"))).length).toBeGreaterThan(15);
+    for (const k of keys(prev.slice(prev.indexOf("create or replace function public.get_public_trainer_page")))) expect(sql, k).toContain(`'${k}'`);
+  });
+
+  test("server action: stránku ukladá každá aktívna tarifa, vzhľad len Business (tarifa zo servera)", () => {
+    const src = readFileSync("app/dashboard/nastavenia/publicPageActions.ts", "utf8");
+    // spoločná stráž bez feature "branding" (Starter/Pro smú upravovať obsah, galériu a fotku)
+    expect(src).not.toContain('trainerBlock({ feature: "branding" })');
+    expect(src).toContain("const blocked = await trainerBlock();");
+    // vzhľad: tarifu určuje server z predplatného a ne-Business sa odmietne ešte pred zápisom
+    expect(src).toMatch(/getMyTrainerBilling\(trainerId\)[\s\S]*hasFullPageLook\(state\.accessTier\)[\s\S]*templateLocked[\s\S]*from\("trainer_public_profiles"\)\.update/);
+    // uloženie obsahu nikdy nemení šablónu, paletu ani farbu tlačidiel
+    const save = src.slice(src.indexOf("export async function savePublicPageAction"), src.indexOf("async function syncList"));
+    expect(save).not.toMatch(/template|palette|page_accent/);
+    // logo a farba značky ostávajú Business
+    expect(readFileSync("app/dashboard/nastavenia/brandingActions.ts", "utf8")).toContain('trainerBlock({ feature: "branding" })');
+  });
+
+  test("SQL: pôvodné verejné RPC (0083) len pre service_role a len publikované", () => {
     const sql = readFileSync("supabase/migrations/0083_trainer_public_page.sql", "utf8");
     for (const fn of ["get_public_trainer_page(text)", "get_public_trainer_target(text)", "list_public_trainer_pages()", "purge_old_leads(int)", "reserve_lead_submit(uuid, text, text, int, int, int, int, int)"]) {
       expect(sql, fn).toContain(`revoke execute on function public.${fn} from public, anon, authenticated;`);
       expect(sql, fn).toContain(`grant execute on function public.${fn} to service_role;`);
     }
     expect(sql).toContain("p.published");
-    expect(sql).toContain("billing_effective_tier(p.trainer_id) = 'business'");
     // záujemcovia: žiadna INSERT politika, tréner mení len stav a poznámky
     expect(sql).not.toMatch(/create policy "leads_insert/);
     expect(sql).toContain("grant update (status, notes, status_changed_at, invited_at) on public.trainer_leads");

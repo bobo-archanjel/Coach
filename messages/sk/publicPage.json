@@ -83,11 +83,10 @@
   },
   "settings": {
     "title": "Verejná stránka",
-    "badge": "Business",
     "subtitle": "Vlastná stránka s tvojím menom, službami a formulárom pre nových klientov. Hodí sa na Instagram alebo vizitku.",
     "locked": {
-      "title": "Verejná stránka je súčasťou tarify Business",
-      "text": "Získaj vlastnú adresu, na ktorej nájdu nových klientov tvoje služby, ceny aj kontaktný formulár.",
+      "title": "Verejná stránka potrebuje aktívnu tarifu",
+      "text": "Obnov predplatné a vlastná adresa s tvojimi službami a kontaktným formulárom sa znova sprístupní.",
       "upgrade": "Pozrieť tarify"
     },
     "stateLive": "Zverejnená",
@@ -195,8 +194,10 @@
       "templateUnavailable": "Šablóny budú dostupné po aktualizácii databázy.",
       "paletteInvalid": "Táto paleta neexistuje.",
       "pageAccentInvalid": "Farba tlačidiel musí byť v tvare #RRGGBB.",
-      "colorsUnavailable": "Šablóna je uložená. Farby budú dostupné po aktualizácii databázy."
-    }
+      "colorsUnavailable": "Šablóna je uložená. Farby budú dostupné po aktualizácii databázy.",
+      "templateLocked": "Šablóny, palety a vlastná farba tlačidiel sú súčasťou tarify Business."
+    },
+    "needBrandingLocked": "Logo, farba značky, šablóny a farby stránky sú súčasťou tarify Business. Tvoja stránka má vzhľad Klasik."
   },
   "dash": {
     "title": "Záujemcovia",
@@ -249,7 +250,7 @@
     "deleteNo": "Zrušiť",
     "deleting": "Mažem…",
     "locked": {
-      "title": "Záujemcovia sú súčasťou verejnej stránky v tarife Business",
+      "title": "Záujemcovia sú dostupní s aktívnou tarifou",
       "text": "S verejnou stránkou ti noví klienti píšu priamo cez formulár a ty ich spravuješ na jednom mieste.",
       "upgrade": "Pozrieť tarify"
     },
@@ -300,7 +301,7 @@
       "wellness": "Svetlé, vzdušné portfólio: veľké „Ahoj, som…“, bento karty s tebou a tvojím zameraním a jemné sivé karty služieb."
     },
     "disabled": {
-      "locked": "Šablóny sú súčasťou tarify Business.",
+      "locked": "Výber vzhľadu je dostupný s aktívnou tarifou.",
       "needPage": "Najprv ulož stránku (adresu a texty), potom si vyberieš šablónu.",
       "notReady": "Šablóny budú dostupné po aktualizácii databázy."
     },
@@ -324,7 +325,14 @@
     "customAccentPicker": "Vybrať farbu tlačidiel",
     "customAccentHex": "Farba tlačidiel v tvare #RRGGBB",
     "usePaletteAccent": "Použiť farbu palety",
-    "previewColors": "Náhľad s týmito farbami"
+    "previewColors": "Náhľad s týmito farbami",
+    "tier": {
+      "badge": "Business",
+      "note": "Stránka sa zobrazuje ako Klasik. Ďalšie šablóny sú súčasťou tarify Business.",
+      "colors": "Palety a vlastná farba tlačidiel sú súčasťou tarify Business. Používa sa predvolená paleta.",
+      "unlock": "Odomknúť v predplatnom",
+      "downgraded": "Tvoja stránka sa teraz zobrazuje ako Klasik. Tvoj uložený výber (šablóna „{name}“) sa obnoví, keď sa vrátiš na Business."
+    }
   },
   "nav": {
     "label": "Hlavná navigácia",

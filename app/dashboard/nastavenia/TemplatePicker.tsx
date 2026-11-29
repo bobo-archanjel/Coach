@@ -2,7 +2,9 @@
 
 // Nastavenia → „Verejná stránka“ → karta „Vzhľad stránky“: šablóna a pri šablóne s paletou (Klasik) aj farby
 // stránky — 8 paliet a voliteľná vlastná farba tlačidiel. Mení sa len prezentácia (obsah ostáva), takže prepnutie
-// o nič nepripraví. Rádiové skupiny (šípky/Tab fungujú natívne), „Náhľad“ otvorí vlastné dáta vo vybranom vzhľade
+// o nič nepripraví. Celý výber je len pre Business (fullLook); Starter a Pro majú vždy Klasik s predvolenou paletou:
+// ostatné šablóny, palety a vlastná farba sú viditeľné, ale zamknuté (zámok, štítok Business, odkaz na predplatné),
+// klik výber nezmení. Uložený výber po prechode na nižšiu tarifu ostáva v DB (obnoví sa s Business), tu len informácia. Rádiové skupiny (šípky/Tab fungujú natívne), „Náhľad“ otvorí vlastné dáta vo vybranom vzhľade
 // bez uloženia (?sablona=&paleta=&akcent=). Jedno tlačidlo uloží šablónu aj farby. Pravidlá (Business, existujúca
 // stránka, hodnoty) znova overuje server (saveTemplateAction); farby sa posielajú len keď je ich blok zapnutý.
 
@@ -11,12 +13,24 @@ import { useTranslations } from "next-intl";
 import { AppLink as Link } from "@/app/components/AppLink";
 import { hexToRgb, normalizeHex, rgbToHex } from "@/lib/branding/colors";
 import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, pageAccentTone, paletteSwatchBackground, parseRgba, type PaletteId } from "@/lib/publicPage/palettes";
-import { TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
+import { DEFAULT_TEMPLATE, TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
 import { saveTemplateAction, type TemplateState } from "./publicPageActions";
 import b from "./branding.module.css";
 import tp from "./templatePicker.module.css";
 
 const initialState: TemplateState = { error: null, saved: false };
+
+const UPGRADE_HREF = "/dashboard/predplatne";
+
+/** Malý zámok pri zamknutých voľbách (ikona je dekoratívna, význam nesie text štítka). */
+function LockGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="4" y="11" width="16" height="9" rx="2.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
 
 /** Farebná škvrna za sklom (radiálny prechod) — rovnaký princíp ako pozadie webu. */
 function Blob({ id, cx, cy, r, color, opacity }: { id: string; cx: number; cy: number; r: number; color: string; opacity: number }) {
@@ -218,14 +232,19 @@ export function TemplatePicker({
   ready,
   hasPage,
   disabledReason,
+  fullLook,
   palette = DEFAULT_PALETTE,
   pageAccent = null,
   colorsReady = false,
 }: {
+  /** uložená šablóna (môže byť nedostupná po prechode na nižšiu tarifu) */
   initial: TemplateId;
   ready: boolean;
   hasPage: boolean;
+  /** "locked" = tréner nemá aktívnu tarifu (celá stránka je zamknutá) */
   disabledReason: PickerDisabled;
+  /** tarifa Business: všetky šablóny, palety a vlastná farba tlačidiel (inak len Klasik s predvolenou paletou) */
+  fullLook: boolean;
   /** uložená paleta a vlastná farba tlačidiel (null = farba palety) */
   palette?: PaletteId;
   pageAccent?: string | null;
@@ -234,22 +253,31 @@ export function TemplatePicker({
 }) {
   const t = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(saveTemplateAction, initialState);
-  const active: TemplateId = state.saved && state.template ? state.template : initial;
-  const activePalette: PaletteId = state.saved && state.palette ? state.palette : palette;
-  const activeAccent: string | null = state.saved && state.pageAccent !== undefined ? state.pageAccent : pageAccent;
-  const [picked, setPicked] = useState<TemplateId>(initial);
-  const [pickedPalette, setPickedPalette] = useState<PaletteId>(palette);
-  const [accent, setAccent] = useState<string | null>(pageAccent);
+  // bez Business sa vždy použije Klasik s predvolenou paletou a bez vlastnej farby (uložené hodnoty sa nemenia)
+  const savedTemplate: TemplateId = fullLook ? initial : DEFAULT_TEMPLATE;
+  const savedPalette: PaletteId = fullLook ? palette : DEFAULT_PALETTE;
+  const savedAccent: string | null = fullLook ? pageAccent : null;
+  const active: TemplateId = state.saved && state.template ? state.template : savedTemplate;
+  const activePalette: PaletteId = state.saved && state.palette ? state.palette : savedPalette;
+  const activeAccent: string | null = state.saved && state.pageAccent !== undefined ? state.pageAccent : savedAccent;
+  // uložený výber, ktorý tarifa teraz nepustí (po prechode z Business) — len informácia, nič sa neprepíše
+  const hasHiddenChoice = !fullLook && disabledReason === null && (initial !== DEFAULT_TEMPLATE || palette !== DEFAULT_PALETTE || pageAccent !== null);
+  const [picked, setPicked] = useState<TemplateId>(savedTemplate);
+  const [pickedPalette, setPickedPalette] = useState<PaletteId>(savedPalette);
+  const [accent, setAccent] = useState<string | null>(savedAccent);
   // naposledy vybraná vlastná farba (po vypnutí a zapnutí sa vráti) a rozpísaný hex v textovom poli
-  const [lastAccent, setLastAccent] = useState<string | null>(pageAccent);
-  const [hexDraft, setHexDraft] = useState((pageAccent ?? "").toUpperCase());
+  const [lastAccent, setLastAccent] = useState<string | null>(savedAccent);
+  const [hexDraft, setHexDraft] = useState((savedAccent ?? "").toUpperCase());
 
-  // dôvod vypnutia: tarifa → ešte neuložená stránka → databáza bez migrácie
+  // dôvod vypnutia: aktívna tarifa → ešte neuložená stránka → databáza bez migrácie (voľby len pre Business sa zamykajú osobitne)
   const reason = disabledReason === "locked" ? t("disabled.locked") : !hasPage ? t("disabled.needPage") : !ready ? t("disabled.notReady") : null;
   const disabled = reason !== null;
+  /** zámok jednej voľby: bez Business sa dá vybrať len Klasik a predvolená paleta */
+  const templateLocked = (id: TemplateId) => !fullLook && id !== DEFAULT_TEMPLATE;
+  const paletteLocked = (id: PaletteId) => !fullLook && id !== DEFAULT_PALETTE;
   // farby stránky má zatiaľ len šablóna s paletou (Klasik); bez migrácie 0091 sú vypnuté a nič sa neposiela
   const colorsShown = TEMPLATES[picked].colors === "palette";
-  const colorsOn = colorsShown && colorsReady && !disabled;
+  const colorsOn = colorsShown && colorsReady && !disabled && fullLook;
   const dirty = picked !== active || (colorsOn && (pickedPalette !== activePalette || accent !== activeAccent));
 
   function changeAccent(next: string | null) {
@@ -261,7 +289,7 @@ export function TemplatePicker({
   /** Náhľad bez uloženia: šablóna + pri palete aj neuložené farby (akcent=paleta = bez vlastnej farby). */
   function previewHref(id: TemplateId): string {
     const q = new URLSearchParams({ sablona: id });
-    if (TEMPLATES[id].colors === "palette" && colorsReady) {
+    if (TEMPLATES[id].colors === "palette" && colorsReady && fullLook) {
       q.set("paleta", pickedPalette);
       if (accent) q.set("akcent", accent.slice(1));
       else if (activeAccent) q.set("akcent", "paleta");
@@ -280,25 +308,49 @@ export function TemplatePicker({
           {reason}
         </p>
       )}
+      {!reason && !fullLook && (
+        <p className={tp.tierNote} data-testid="template-picker-tier-note">
+          <LockGlyph /> {t("tier.note")}{" "}
+          <Link href={UPGRADE_HREF} className={tp.unlock} data-testid="template-picker-unlock">
+            {t("tier.unlock")}
+          </Link>
+        </p>
+      )}
+      {hasHiddenChoice && (
+        <p className={tp.note} role="note" data-testid="template-picker-downgrade">
+          {t("tier.downgraded", { name: t(`names.${initial}`) })}
+        </p>
+      )}
       <form action={formAction}>
         <fieldset className={tp.group} disabled={disabled || pending}>
           <legend className={tp.legend}>{t("legend")}</legend>
           {TEMPLATE_IDS.map((id) => {
             const isActive = id === active;
+            const locked = templateLocked(id);
             return (
-              <div key={id} className={`${tp.option} ${picked === id ? tp.optionOn : ""}`} data-template-option={id}>
+              <div key={id} className={`${tp.option} ${picked === id ? tp.optionOn : ""} ${locked ? tp.optionLocked : ""}`} data-template-option={id} data-locked={locked ? "true" : undefined}>
                 <label className={tp.label}>
-                  <input type="radio" name="template" value={id} checked={picked === id} onChange={() => setPicked(id)} className={tp.radio} />
+                  <input type="radio" name="template" value={id} checked={picked === id} disabled={locked} onChange={() => !locked && setPicked(id)} className={tp.radio} />
                   <span className={tp.thumb}>
                     <Thumb id={id} palette={pickedPalette} accent={accent} />
                   </span>
                   <span className={tp.name}>
                     {t(`names.${id}`)}
                     {isActive && <span className={tp.badge}>{t("active")}</span>}
+                    {locked && (
+                      <span className={tp.lockTag} data-testid={`template-lock-${id}`}>
+                        <LockGlyph /> {t("tier.badge")}
+                      </span>
+                    )}
                   </span>
                   <span className={tp.desc}>{t(`descriptions.${id}`)}</span>
                 </label>
-                {hasPage && (
+                {locked && (
+                  <Link href={UPGRADE_HREF} className={tp.preview} data-testid={`template-unlock-${id}`}>
+                    {t("tier.unlock")}
+                  </Link>
+                )}
+                {hasPage && !locked && (
                   <Link href={previewHref(id)} className={tp.preview} data-testid={`template-preview-${id}`}>
                     {t("preview")}
                   </Link>
@@ -322,22 +374,32 @@ export function TemplatePicker({
                   {t("colorsNotReady")}
                 </p>
               )}
+              {!fullLook && !disabled && (
+                <p className={tp.tierNote} data-testid="page-colors-tier-note">
+                  <LockGlyph /> {t("tier.colors")}{" "}
+                  <Link href={UPGRADE_HREF} className={tp.unlock} data-testid="page-colors-unlock">
+                    {t("tier.unlock")}
+                  </Link>
+                </p>
+              )}
               <fieldset className={tp.palettes} disabled={!colorsOn || pending}>
                 <legend className={tp.legend}>{t("paletteLegend")}</legend>
                 {PALETTE_IDS.map((id) => {
                   const p = PALETTES[id];
                   const on = pickedPalette === id;
+                  const locked = paletteLocked(id);
                   // bodka = farba tlačidiel v tejto palete (pri vybranej aj s vlastnou farbou)
                   const dot = pageAccentTone(p, on ? accent : null).fill;
                   return (
-                    <label key={id} className={`${tp.pal} ${on ? tp.palOn : ""}`} data-palette-option={id}>
-                      <input type="radio" name="palette" value={id} checked={on} onChange={() => setPickedPalette(id)} className={tp.radio} />
+                    <label key={id} className={`${tp.pal} ${on ? tp.palOn : ""} ${locked ? tp.palLocked : ""}`} data-palette-option={id} data-locked={locked ? "true" : undefined}>
+                      <input type="radio" name="palette" value={id} checked={on} disabled={locked} onChange={() => !locked && setPickedPalette(id)} className={tp.radio} />
                       <span className={tp.palSwatch} style={{ background: paletteSwatchBackground(p, on ? accent : null) }} data-tone={p.tone} aria-hidden="true">
                         <span className={tp.palDot} style={{ background: dot }} />
                       </span>
                       <span className={tp.palName}>
                         {t(`palettes.${id}`)}
                         {colorsReady && id === activePalette && active === "klasik" && <span className={tp.badge}>{t("active")}</span>}
+                        {locked && <LockGlyph />}
                       </span>
                     </label>
                   );
