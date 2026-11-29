@@ -26,7 +26,7 @@ import { LoggedWorkoutEditor } from "../LoggedWorkoutEditor";
 import { formatCompletedDate, formatEditDeadline, isStillEditable } from "@/lib/workouts/completed";
 import { ProgressionDialog } from "./PlanReviewView";
 import { progressedTemplate } from "./ClientPlanBuilder";
-import { ActionSparkIcon, ActionActivateIcon, ActionEditIcon, ActionPreviewIcon, ActionTemplateIcon, ActionTrashIcon, ActionUseIcon } from "@/app/components/ActionIcons";
+import { ActionRepeatProgressIcon, ActionActivateIcon, ActionEditIcon, ActionPreviewIcon, ActionTemplateIcon, ActionTrashIcon, ActionUseIcon } from "@/app/components/ActionIcons";
 import pa from "@/app/components/planActions.module.css";
 import styles from "../portal.module.css";
 
@@ -752,7 +752,7 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
                               aria-busy={repeatLoading === plan.id || undefined}
                               data-testid="plan-repeat"
                             >
-                              <ActionSparkIcon />
+                              <ActionRepeatProgressIcon />
                               {tb("repeat")}
                             </button>
                           )}

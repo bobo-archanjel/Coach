@@ -65,3 +65,10 @@ export const ActionSignOutIcon = () => (
     <path d="M14 4.5H7.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14M10.5 12h9m0 0-3.2-3.2M19.5 12l-3.2 3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+/** Zopakovať s progresiou — slučka „opakuj“ so šípkou nahor v strede (nie iskra: tá je len pre AI). */
+export const ActionRepeatProgressIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5 12a7 7 0 0 1 12-4.9M19 4.5v3.2h-3.2M19 12a7 7 0 0 1-12 4.9M5 19.5v-3.2h3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 14.6V9.6M9.8 11.7 12 9.5l2.2 2.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

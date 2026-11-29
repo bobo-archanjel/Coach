@@ -3,7 +3,7 @@ import { sessionLogin } from "./helpers/sessionLogin";
 
 /**
  * Nastavenia trénera sú rozdelené do 7 záložiek (?sekcia=): Účet (predvolená), Komunikácia,
- * Značka, Verejná stránka, Záujemcovia, Predplatné, Aplikácia. Na počítači zvislé menu vľavo, na mobile rad hore.
+ * Značka, Verejná stránka, Záujemcovia, Predplatné, Aplikácia. Rad záložiek hore (ako detail klienta), na mobile sa posúva do strán.
  * Prihlásenie bez formulára (CAPTCHA) — e2e/helpers/sessionLogin.ts.
  *   E2E_TRAINER_EMAIL
  */
@@ -79,18 +79,17 @@ test.describe("nastavenia — záložky kategórií", () => {
     await expect(tablist.getByRole("tab", { name: "Aplikácia" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("rozloženie: na počítači zvislé menu vľavo od obsahu, na mobile rad nad obsahom", async ({ page }, testInfo) => {
+  test("rozloženie: rad záložiek nad obsahom (ako detail klienta), bez pretečenia stránky", async ({ page }, testInfo) => {
     await page.goto("/dashboard/nastavenia");
     const tabs = await page.getByRole("tablist", { name: "Kategórie nastavení" }).boundingBox();
     const panel = await page.getByRole("tabpanel").boundingBox();
     expect(tabs && panel).toBeTruthy();
     const vw = page.viewportSize()!.width;
+    expect(tabs!.y + tabs!.height, `${testInfo.project.name}: rad nad obsahom`).toBeLessThanOrEqual(panel!.y + 1);
+    expect(tabs!.width).toBeGreaterThan(tabs!.height);
     if (vw >= 900) {
-      expect(tabs!.x + tabs!.width, `${testInfo.project.name}: menu vľavo`).toBeLessThanOrEqual(panel!.x + 1);
-      expect(tabs!.height).toBeGreaterThan(tabs!.width); // zvislý stĺpec
-    } else {
-      expect(tabs!.y + tabs!.height, `${testInfo.project.name}: rad nad obsahom`).toBeLessThanOrEqual(panel!.y + 1);
-      expect(tabs!.width).toBeGreaterThan(tabs!.height);
+      // na počítači rovnaký stĺpec ako obsah (zarovnané vľavo s kartami)
+      expect(Math.abs(tabs!.x - panel!.x), "záložky zarovnané s obsahom").toBeLessThanOrEqual(1);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(vw);
   });
