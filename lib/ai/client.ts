@@ -17,6 +17,8 @@ export const AI_MODEL = {
   PROGRESS_SUMMARY: "claude-haiku-4-5",
   PLAN_GENERATOR: "claude-sonnet-5",
   MEAL_GENERATOR: "claude-sonnet-5",
+  // import receptu z textu / odkazu (lib/ai/recipeImport.ts): extrakcia + párovanie surovín na potraviny
+  RECIPE_IMPORT: "claude-sonnet-5",
 } as const;
 
 let cached: Anthropic | null = null;

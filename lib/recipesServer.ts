@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sniffImageType } from "@/lib/branding/image";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { isPortionUnit, MAX_PORTION_GRAMS, portionGrams, type BaseUnit, type PortionFood, type PortionUnit } from "@/lib/portions";
+import type { Locale } from "@/lib/i18n/locales";
+import { foodNameForLocale } from "@/lib/foodStaples";
 import { isOwnRecipeImagePath, RECIPE_ENTRY_ID_RE, recipeImagePath, type RecipeIngredient } from "@/lib/recipes";
 
 // Serverové pomocné funkcie receptov (migrácia 0094): fotky v súkromnom buckete `recipes` (zápis a podpisovanie
@@ -88,9 +90,10 @@ export async function signRecipeImages(paths: (string | null | undefined)[]): Pr
 
 // ---------- suroviny: snapshot z DB ----------
 
-type FoodRow = {
+export type FoodRow = {
   id: string;
   name: string;
+  name_cs?: string | null;
   kcal_100g: number;
   protein_100g: number;
   carbs_100g: number;
@@ -102,12 +105,19 @@ type FoodRow = {
 };
 
 /** Potraviny podľa id aj s údajmi o porciách; pred migráciou 0066 (chýbajúce stĺpce) bez nich. */
-async function loadFoods(supabase: SupabaseClient, ids: string[]): Promise<Map<string, FoodRow>> {
+export async function loadFoods(supabase: SupabaseClient, ids: string[]): Promise<Map<string, FoodRow>> {
   if (ids.length === 0) return new Map();
   const base = "id, name, kcal_100g, protein_100g, carbs_100g, fat_100g, serving_g";
-  const full = await supabase.from("foods").select(`${base}, unit_base, piece_g, package_g`).in("id", ids);
-  const res = full.error ? await supabase.from("foods").select(base).in("id", ids) : full;
-  return new Map(((res.data ?? []) as unknown as FoodRow[]).map((f) => [f.id, f]));
+  // name_cs (0064) a porcie (0066) — kým nie sú spustené, select zlyhá, preto sa postupne zopakuje bez nich
+  let rows: FoodRow[] = [];
+  for (const cols of [`${base}, name_cs, unit_base, piece_g, package_g`, `${base}, unit_base, piece_g, package_g`, `${base}, name_cs`, base]) {
+    const res = await supabase.from("foods").select(cols).in("id", ids);
+    if (!res.error) {
+      rows = (res.data ?? []) as unknown as FoodRow[];
+      break;
+    }
+  }
+  return new Map(rows.map((f) => [f.id, f]));
 }
 
 const portionFood = (f: FoodRow): PortionFood => ({
@@ -135,6 +145,8 @@ export async function buildIngredients(
   supabase: SupabaseClient,
   drafts: IngredientDraft[],
   previous: RecipeIngredient[],
+  /** jazyk, v ktorom sa uloží názov potraviny do snapshotu (čeština = foods.name_cs, inak name) */
+  locale: Locale = "sk",
 ): Promise<{ ok: true; ingredients: RecipeIngredient[] } | { ok: false; code: "invalid" | "foodMissing" | "db"; name?: string }> {
   const ids = [...new Set(drafts.map((d) => d.food_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
   const foods = await loadFoods(supabase, ids);
@@ -151,7 +163,7 @@ export async function buildIngredients(
     const food = foods.get(d.food_id);
     const prev = prevById.get(entryId);
     const snapshot = food
-      ? { food_name: food.name, kcal_100g: Number(food.kcal_100g), protein_100g: Number(food.protein_100g), carbs_100g: Number(food.carbs_100g), fat_100g: Number(food.fat_100g) }
+      ? { food_name: foodNameForLocale(food, locale), kcal_100g: Number(food.kcal_100g), protein_100g: Number(food.protein_100g), carbs_100g: Number(food.carbs_100g), fat_100g: Number(food.fat_100g) }
       : prev && prev.food_id === d.food_id
         ? { food_name: prev.food_name, kcal_100g: prev.kcal_100g, protein_100g: prev.protein_100g, carbs_100g: prev.carbs_100g, fat_100g: prev.fat_100g }
         : null;

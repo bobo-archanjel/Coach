@@ -23,7 +23,9 @@ import {
   recipeTotals,
   type RecipeIngredient,
 } from "@/lib/recipes";
+import { sourceDomain, type UnmatchedIngredient } from "@/lib/recipeImportCore";
 import { deleteRecipeAction, saveRecipeAction } from "./actions";
+import { IMPORT_DRAFT_KEY, IMPORT_DRAFT_PARAM, readImportDraft } from "./importDraft";
 import r from "./recepty.module.css";
 
 export interface RecipeEditorInitial {
@@ -38,6 +40,8 @@ export interface RecipeEditorInitial {
   visibleToClients: boolean;
   ingredients: RecipeIngredient[];
   imageUrl: string | null;
+  /** odkaz na pôvodnú stránku (importovaný recept, migrácia 0095) */
+  sourceUrl: string | null;
 }
 
 // crypto.randomUUID existuje len v secure contexte (iPhone cez LAN) — server ID aj tak overí
@@ -182,15 +186,48 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [picking, setPicking] = useState(false);
+  // import receptu (0095): neuložený koncept z dialógu, nespárované suroviny a odkaz na zdroj
+  const [unmatched, setUnmatched] = useState<UnmatchedIngredient[]>([]);
+  const [sourceUrl, setSourceUrl] = useState<string | null>(initial.sourceUrl);
+  const [importInfo, setImportInfo] = useState<{ matched: number; total: number } | null>(null);
+  const [pickingFor, setPickingFor] = useState<UnmatchedIngredient | null>(null);
   const [library, setLibrary] = useState(foods);
   const [error, setError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, startDelete] = useTransition();
 
-  const signature = () => JSON.stringify([name, description, steps, servings, prep, slots, tagsText, visible, ingredients, !!imageFile, removeImage]);
+  const signature = () =>
+    JSON.stringify([name, description, steps, servings, prep, slots, tagsText, visible, ingredients, !!imageFile, removeImage, unmatched, sourceUrl]);
   const [baseline, setBaseline] = useState(signature);
   const dirty = signature() !== baseline;
+
+  // koncept z importu (sessionStorage): len pre nový recept a len s ?import=1; prečíta sa a zmaže hneď
+  useEffect(() => {
+    if (initial.id) return;
+    if (new URLSearchParams(window.location.search).get(IMPORT_DRAFT_PARAM) !== "1") return;
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(IMPORT_DRAFT_KEY);
+      sessionStorage.removeItem(IMPORT_DRAFT_KEY);
+    } catch {
+      return;
+    }
+    const draft = readImportDraft(raw);
+    if (!draft) return;
+    setName(draft.name);
+    setDescription(draft.description);
+    setSteps(draft.steps);
+    setServings(String(draft.servings));
+    setPrep(draft.prepMinutes ? String(draft.prepMinutes) : "");
+    setSlots(draft.mealSlots.filter(isMealSlot));
+    setTagsText(draft.tags.join(", "));
+    setIngredients(draft.ingredients);
+    setUnmatched(draft.unmatched);
+    setSourceUrl(draft.sourceUrl);
+    setImportInfo({ matched: draft.ingredients.length, total: draft.totalLines });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // náhľad vybranej (ešte neuloženej) fotky
   useEffect(() => {
@@ -268,6 +305,10 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
   const save = () => {
     setError(null);
     setSavedMsg(false);
+    if (unmatched.length > 0) {
+      setError(t("unmatchedBlock", { count: unmatched.length }));
+      return;
+    }
     const fd = new FormData();
     if (initial.id) fd.set("recipe_id", initial.id);
     fd.set(
@@ -282,6 +323,8 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
         mealSlots: slots,
         visibleToClients: visible,
         ingredients: ingredients.map(({ entry_id, food_id, grams, portion_unit, portion_qty }) => ({ entry_id, food_id, grams, portion_unit, portion_qty })),
+        // odkaz na zdroj sa ukladá len pri vytvorení importovaného receptu
+        ...(!initial.id && sourceUrl ? { sourceUrl } : {}),
       }),
     );
     if (imageFile) fd.set("image", imageFile);
@@ -335,6 +378,18 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
         save();
       }}
     >
+      {importInfo && (
+        <p className={r.draftBanner} role="status" data-testid="import-banner">
+          <span>{t("draftBanner")}</span>
+          <span data-testid="import-summary">{t("importSummary", { matched: importInfo.matched, total: importInfo.total })}</span>
+        </p>
+      )}
+      {sourceUrl && sourceDomain(sourceUrl) && (
+        <p className={r.sourceLine} data-testid="recipe-source">
+          {t("source", { domain: sourceDomain(sourceUrl) as string })}
+        </p>
+      )}
+
       <section className={r.section}>
         <h3>{t("photo")}</h3>
         <div className={r.photoRow}>
@@ -425,6 +480,37 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
           <textarea className={r.textarea} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("descriptionPlaceholder")} maxLength={RECIPE_DESCRIPTION_MAX} />
         </label>
       </section>
+
+      {unmatched.length > 0 && (
+        <section className={r.section} data-testid="unmatched-section">
+          <h3>{t("unmatchedTitle")}</h3>
+          <p className={r.hint}>{t("unmatchedHint")}</p>
+          <ul className={r.ingList}>
+            {unmatched.map((u) => (
+              <li key={u.entry_id} className={r.unmatchedItem} data-testid="unmatched-item">
+                <span className={r.unmatchedText}>{u.original}</span>
+                <span className={r.unmatchedActions}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      setPickingFor(u);
+                      setPicking(true);
+                    }}
+                    disabled={busy || ingredients.length >= RECIPE_MAX_INGREDIENTS}
+                  >
+                    {t("pickFood")}
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUnmatched((prev) => prev.filter((x) => x.entry_id !== u.entry_id))} disabled={busy}>
+                    {t("removeUnmatched")}
+                  </button>
+                </span>
+                {u.grams ? <span className={r.unmatchedMeta}>{t("unmatchedGuess", { grams: u.grams })}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={r.section} data-tour="recipe-ingredients">
         <h3>{t("ingredients")}</h3>
@@ -550,11 +636,19 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
       {picking && (
         <FoodPickerSheet
           title={t("pickerTitle")}
+          note={pickingFor ? pickingFor.original : null}
           library={library}
           staples={library.filter((f) => f.source === "import")}
-          onSubmit={addIngredient}
+          onSubmit={(option, grams, portion) => {
+            addIngredient(option, grams, portion);
+            // spárovaná surovina nahradí nespárovanú položku, pre ktorú sa potravina vyberala
+            if (pickingFor && option.foodId) setUnmatched((prev) => prev.filter((x) => x.entry_id !== pickingFor.entry_id));
+          }}
           onFoodCreated={(option) => setLibrary((prev) => [...prev, option])}
-          onClose={() => setPicking(false)}
+          onClose={() => {
+            setPicking(false);
+            setPickingFor(null);
+          }}
         />
       )}
     </form>

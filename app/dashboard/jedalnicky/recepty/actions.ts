@@ -12,6 +12,10 @@ import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { trainerBlock } from "@/lib/billing/server";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { dbErr } from "@/lib/dbError";
+import { getUserLocale } from "@/lib/i18n/server";
+import { isMissingRecipeLibraryColumns } from "@/lib/recipesData";
+import { LIBRARY_COLUMNS, libraryCopyFields, type LibraryRecipeRow } from "@/lib/recipeLibrary";
+import { normalizeSourceUrl } from "@/lib/recipeImportCore";
 import { joinSteps, parseIngredients, validateRecipeInput, RECIPE_MAX_INGREDIENTS } from "@/lib/recipes";
 import { buildIngredients, isMissingRecipesTable, processRecipeImage, removeRecipeImage, storeRecipeImage, RECIPE_MAX_UPLOAD_BYTES } from "@/lib/recipesServer";
 
@@ -32,6 +36,8 @@ interface RecipePayload {
   mealSlots?: unknown;
   visibleToClients?: unknown;
   ingredients?: unknown;
+  /** odkaz na zdroj (len pri importe z odkazu; uloží sa len pri vytvorení receptu) */
+  sourceUrl?: unknown;
 }
 
 /**
@@ -100,7 +106,8 @@ export async function saveRecipeAction(_prev: RecipeActionState, formData: FormD
     previousIngredients = parseIngredients(existing.ingredients);
   }
 
-  const built = await buildIngredients(supabase, drafts as never[], previousIngredients);
+  const locale = await getUserLocale();
+  const built = await buildIngredients(supabase, drafts as never[], previousIngredients, locale);
   if (!built.ok) return { error: built.code === "foodMissing" ? t("foodMissing") : t("ingredientInvalid") };
 
   // fotka: najprv overiť a znovu zakódovať, až potom zapisovať
@@ -140,14 +147,20 @@ export async function saveRecipeAction(_prev: RecipeActionState, formData: FormD
     const { error } = await supabase.from("recipes").update(row).eq("id", recipeId).eq("trainer_id", user.id);
     dbError = error;
   } else {
-    const { data, error } = await supabase.from("recipes").insert({ ...row, trainer_id: user.id }).select("id").single();
+    // source_url (0095) sa posiela len pri importovanom recepte — pred migráciou stĺpec neexistuje
+    const sourceUrl = normalizeSourceUrl(payload.sourceUrl);
+    const { data, error } = await supabase
+      .from("recipes")
+      .insert({ ...row, trainer_id: user.id, ...(sourceUrl ? { source_url: sourceUrl } : {}) })
+      .select("id")
+      .single();
     dbError = error;
     savedId = (data?.id as string | undefined) ?? null;
   }
   if (dbError || !savedId) {
     // nezapísané → vrátiť práve nahratú fotku
     if (admin && newPath) await removeRecipeImage(admin, user.id, newPath);
-    if (dbError && isMissingRecipesTable(dbError)) return { error: t("notReady") };
+    if (dbError && (isMissingRecipesTable(dbError) || isMissingRecipeLibraryColumns(dbError))) return { error: t("notReady") };
     return { error: dbError ? await dbErr(dbError, "actions") : t("saveFailed") };
   }
 
@@ -194,4 +207,60 @@ export async function deleteRecipeAction(recipeId: string): Promise<RecipeAction
   revalidatePath("/dashboard/jedalnicky/recepty");
   revalidatePath("/dashboard/jedalnicky/jedalnicek/[planId]", "page");
   return { error: null };
+}
+
+/**
+ * „Pridať k mojim“: skopíruje globálny recept z knižnice FitPilot medzi vlastné recepty trénera. Texty podľa jazyka
+ * trénera (CS s návratom na SK), suroviny sa znova nasnímkujú z `foods` (názvy v jazyku trénera, aktuálne makrá) —
+ * jedálničky tak odkazujú len na vlastné recepty. Ak už kópiu má, vráti ju (žiadny duplikát). Vyžaduje migráciu 0095.
+ */
+export async function copyLibraryRecipeAction(libraryRecipeId: string): Promise<RecipeActionState> {
+  const t = await getTranslations("recipes.errors");
+  const blocked = await trainerBlock({ feature: "recipes" });
+  if (blocked) return { error: blocked };
+  if (typeof libraryRecipeId !== "string" || !ID_RE.test(libraryRecipeId)) return { error: t("notFound") };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: t("notSignedIn") };
+  if (!allowWithinWindow(`recipe-copy:${user.id}`, 30, 10 * 60_000)) return { error: t("tooManyRequests") };
+
+  // originál (RLS: globálne riadky číta len tréner s funkciou Recepty)
+  const { data: lib, error: libErr } = await supabase.from("recipes").select(LIBRARY_COLUMNS).eq("id", libraryRecipeId).is("trainer_id", null).maybeSingle();
+  if (libErr) return { error: isMissingRecipesTable(libErr) || isMissingRecipeLibraryColumns(libErr) ? t("notReady") : await dbErr(libErr, "actions") };
+  if (!lib) return { error: t("notFound") };
+  const row = lib as unknown as LibraryRecipeRow;
+
+  // už skopírované → vráť existujúcu kópiu
+  const { data: existing, error: exErr } = await supabase
+    .from("recipes")
+    .select("id")
+    .eq("trainer_id", user.id)
+    .eq("copied_from", row.id)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (exErr) return { error: isMissingRecipeLibraryColumns(exErr) ? t("notReady") : await dbErr(exErr, "actions") };
+  if (existing && existing.length > 0) return { error: null, recipeId: existing[0].id as string };
+
+  const locale = await getUserLocale();
+  const source = parseIngredients(row.ingredients);
+  const drafts = source.map((i) => ({ entry_id: i.entry_id, food_id: i.food_id, grams: i.grams, portion_unit: i.portion_unit, portion_qty: i.portion_qty }));
+  const built = await buildIngredients(supabase, drafts, source, locale);
+  if (!built.ok) return { error: built.code === "foodMissing" ? t("foodMissing") : t("ingredientInvalid") };
+
+  const { data, error } = await supabase
+    .from("recipes")
+    .insert({ ...libraryCopyFields(row, locale), trainer_id: user.id, ingredients: built.ingredients })
+    .select("id")
+    .single();
+  if (error || !data) {
+    if (error && (isMissingRecipesTable(error) || isMissingRecipeLibraryColumns(error))) return { error: t("notReady") };
+    return { error: error ? await dbErr(error, "actions") : t("saveFailed") };
+  }
+
+  revalidatePath("/dashboard/jedalnicky/recepty");
+  revalidatePath("/dashboard/jedalnicky/recepty/kniznica");
+  return { error: null, recipeId: data.id as string };
 }

@@ -52,6 +52,8 @@ export interface RecipeRow {
   meal_slots: string[];
   ingredients: unknown;
   visible_to_clients: boolean;
+  /** odkaz na pôvodnú stránku pri importovanom recepte (migrácia 0095; pred ňou stĺpec neexistuje) */
+  source_url?: string | null;
   created_at: string;
   updated_at: string;
 }

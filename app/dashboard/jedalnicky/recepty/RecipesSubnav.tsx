@@ -16,3 +16,23 @@ export async function RecipesSubnav({ active }: { active: "plans" | "recipes" })
     </nav>
   );
 }
+
+/** Prepínač „Moje recepty | Knižnica FitPilot“ v sekcii Recepty (odkazy). */
+export async function RecipesSegment({ active }: { active: "mine" | "library" }) {
+  const t = await getTranslations("recipes");
+  return (
+    <nav className={styles.segment} aria-label={t("segmentAria")} data-tour="recipe-segment">
+      <Link href="/dashboard/jedalnicky/recepty" className={`${styles.segmentLink} ${active === "mine" ? styles.segmentActive : ""}`} aria-current={active === "mine" ? "page" : undefined}>
+        {t("tabMine")}
+      </Link>
+      <Link
+        href="/dashboard/jedalnicky/recepty/kniznica"
+        className={`${styles.segmentLink} ${active === "library" ? styles.segmentActive : ""}`}
+        aria-current={active === "library" ? "page" : undefined}
+        data-testid="recipe-library-tab"
+      >
+        {t("tabLibrary")}
+      </Link>
+    </nav>
+  );
+}

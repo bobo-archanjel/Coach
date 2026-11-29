@@ -4,7 +4,8 @@ import type { Locale } from "@/lib/i18n/locales";
 import { foodNameForLocale } from "@/lib/foodStaples";
 import type { FoodSource, PortalFoodOption } from "@/lib/portal/types";
 import { parseIngredients, recipePer100g, recipePerServing, type RecipeIngredient, type RecipeRow, type RecipeTotals } from "@/lib/recipes";
-import { isMissingRecipesTable, signRecipeImages } from "@/lib/recipesServer";
+import { isMissingRecipesTable, loadFoods, signRecipeImages } from "@/lib/recipesServer";
+import { LIBRARY_COLUMNS, libraryTexts, type LibraryRecipeRow } from "@/lib/recipeLibrary";
 import type { FoodMacros100g } from "@/lib/meals";
 
 // Načítanie receptov pre stránky trénera (zoznam, editor, builder jedálnička). Pred spustením migrácie 0094
@@ -67,7 +68,12 @@ export async function loadTrainerRecipe(
   trainerId: string,
   recipeId: string,
 ): Promise<{ status: RecipesStatus | "missing"; row: RecipeRow | null; ingredients: RecipeIngredient[]; imageUrl: string | null }> {
-  const { data, error } = await supabase.from("recipes").select(RECIPE_COLUMNS).eq("id", recipeId).eq("trainer_id", trainerId).maybeSingle();
+  // source_url (0095) — pred migráciou stĺpec neexistuje, vtedy sa načíta bez neho
+  let res = await supabase.from("recipes").select(`${RECIPE_COLUMNS}, source_url`).eq("id", recipeId).eq("trainer_id", trainerId).maybeSingle();
+  if (res.error && isMissingRecipeLibraryColumns(res.error)) {
+    res = await supabase.from("recipes").select(RECIPE_COLUMNS).eq("id", recipeId).eq("trainer_id", trainerId).maybeSingle();
+  }
+  const { data, error } = res;
   if (error) {
     if (isMissingRecipesTable(error)) return { status: "notReady", row: null, ingredients: [], imageUrl: null };
     // zlé UUID v adrese (22P02) = neexistuje
@@ -121,4 +127,99 @@ export async function loadTrainerFoodOptions(supabase: SupabaseClient, locale: L
     pieceGrams: f.piece_g ?? null,
     packageGrams: f.package_g ?? null,
   }));
+}
+
+// ---------------------------------------------------------------- knižnica FitPilot (migrácia 0095)
+
+/** Chýbajú stĺpce z migrácie 0095 (external_id, copied_from, source_url …)? PostgREST: 42703 / PGRST204. */
+export function isMissingRecipeLibraryColumns(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|Could not find the .* column/i.test(error.message ?? "");
+}
+
+export type LibraryStatus = "ok" | "notReady" | "error";
+
+/** Karta receptu z knižnice FitPilot; `copiedRecipeId` = id vlastnej kópie trénera (ak už recept má). */
+export interface LibraryCardData extends RecipeCardData {
+  copiedRecipeId: string | null;
+}
+
+function toLibraryCard(row: LibraryRecipeRow, locale: Locale, copiedId: string | null): LibraryCardData {
+  const ingredients = parseIngredients(row.ingredients);
+  const texts = libraryTexts(row, locale);
+  return {
+    id: row.id,
+    name: texts.name,
+    tags: texts.tags,
+    mealSlots: row.meal_slots ?? [],
+    servings: row.servings,
+    prepMinutes: row.prep_minutes,
+    visibleToClients: false,
+    imageUrl: null,
+    perServing: recipePerServing(ingredients, row.servings),
+    per100g: recipePer100g(ingredients),
+    copiedRecipeId: copiedId,
+  };
+}
+
+/** Id vlastných kópií trénera: id originálu → id kópie (najstaršia). */
+async function loadCopies(supabase: SupabaseClient, trainerId: string): Promise<Map<string, string>> {
+  const { data } = await supabase
+    .from("recipes")
+    .select("id, copied_from")
+    .eq("trainer_id", trainerId)
+    .not("copied_from", "is", null)
+    .order("created_at", { ascending: false });
+  const out = new Map<string, string>();
+  for (const r of (data ?? []) as { id: string; copied_from: string }[]) out.set(r.copied_from, r.id);
+  return out;
+}
+
+/** Recepty knižnice FitPilot (RLS: len Pro/Business tréner). Pred migráciou 0095 → notReady (aj prázdna knižnica po nepodarenom seede). */
+export async function loadLibraryRecipes(
+  supabase: SupabaseClient,
+  trainerId: string,
+  locale: Locale,
+): Promise<{ status: LibraryStatus; cards: LibraryCardData[] }> {
+  const { data, error } = await supabase.from("recipes").select(LIBRARY_COLUMNS).is("trainer_id", null).order("name");
+  if (error) {
+    if (isMissingRecipesTable(error) || isMissingRecipeLibraryColumns(error)) return { status: "notReady", cards: [] };
+    console.error("recipes.loadLibraryRecipes:", error.message);
+    return { status: "error", cards: [] };
+  }
+  const rows = (data ?? []) as unknown as LibraryRecipeRow[];
+  if (rows.length === 0) return { status: "notReady", cards: [] };
+  const copies = await loadCopies(supabase, trainerId);
+  return { status: "ok", cards: rows.map((r) => toLibraryCard(r, locale, copies.get(r.id) ?? null)) };
+}
+
+/** Jeden recept knižnice pre náhľad + názvy surovín v jazyku používateľa (české názvy z foods.name_cs). */
+export async function loadLibraryRecipe(
+  supabase: SupabaseClient,
+  trainerId: string,
+  recipeId: string,
+  locale: Locale,
+): Promise<
+  | { status: "ok"; row: LibraryRecipeRow; ingredients: RecipeIngredient[]; copiedRecipeId: string | null }
+  | { status: "notReady" | "error" | "missing" }
+> {
+  const { data, error } = await supabase.from("recipes").select(LIBRARY_COLUMNS).eq("id", recipeId).is("trainer_id", null).maybeSingle();
+  if (error) {
+    if (isMissingRecipesTable(error) || isMissingRecipeLibraryColumns(error)) return { status: "notReady" };
+    if (error.code === "22P02") return { status: "missing" };
+    console.error("recipes.loadLibraryRecipe:", error.message);
+    return { status: "error" };
+  }
+  if (!data) return { status: "missing" };
+  const row = data as unknown as LibraryRecipeRow;
+  let ingredients = parseIngredients(row.ingredients);
+  if (locale === "cs" && ingredients.length > 0) {
+    const names = await loadFoods(supabase, ingredients.map((i) => i.food_id));
+    ingredients = ingredients.map((i) => {
+      const f = names.get(i.food_id);
+      return f ? { ...i, food_name: foodNameForLocale(f, locale) } : i;
+    });
+  }
+  const copies = await loadCopies(supabase, trainerId);
+  return { status: "ok", row, ingredients, copiedRecipeId: copies.get(row.id) ?? null };
 }

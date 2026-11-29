@@ -192,6 +192,8 @@ export const AI_GLOBAL_DAILY_CAP = () => envInt("AI_GLOBAL_DAILY_CALL_CAP", 3000
 export const AI_CHAT_DAILY_LIMIT_PER_TRAINER = () => envInt("AI_CHAT_DAILY_LIMIT_PER_TRAINER", 500);
 export const AI_PROGRESS_SUMMARY_DAILY_LIMIT_PER_TRAINER = () => envInt("AI_PROGRESS_SUMMARY_DAILY_LIMIT_PER_TRAINER", 40);
 export const AI_MEAL_GEN_DAILY_LIMIT_PER_TRAINER = () => envInt("AI_MEAL_GEN_DAILY_LIMIT_PER_TRAINER", 20);
+/** Import receptu z textu / odkazu (migrácia 0095): jedno volanie = 1–4 volania modelu s hľadaním potravín. */
+export const AI_RECIPE_IMPORT_DAILY_LIMIT_PER_TRAINER = () => envInt("AI_RECIPE_IMPORT_DAILY_LIMIT_PER_TRAINER", 15);
 
 export interface AiReservation {
   allowed: boolean;
@@ -210,9 +212,26 @@ function trainerCap(kind: AiUsageKind, subjectLimit: number): number {
       return AI_PROGRESS_SUMMARY_DAILY_LIMIT_PER_TRAINER();
     case "meal_gen":
       return AI_MEAL_GEN_DAILY_LIMIT_PER_TRAINER();
+    case "recipe_import":
+      return AI_RECIPE_IMPORT_DAILY_LIMIT_PER_TRAINER();
     default:
       return subjectLimit; // roster_summary, plan_gen: limit je už na trénera
   }
+}
+
+/** Prechodná kontrola limitu z ai_usage pre druh volania (fallback bez service role / pred 0036). */
+async function isKindLimitedToday(supabase: SupabaseClient, trainerId: string, kind: AiUsageKind, limit: number): Promise<boolean> {
+  const { count, error } = await supabase
+    .from("ai_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("trainer_id", trainerId)
+    .eq("kind", kind)
+    .gte("created_at", startOfTodayInTz());
+  if (error) {
+    console.error(`isKindLimitedToday(${kind}):`, error.message);
+    return false;
+  }
+  return (count ?? 0) >= limit;
 }
 
 async function legacyLimited(
@@ -230,6 +249,8 @@ async function legacyLimited(
       return isPlanGenRateLimited(supabase, p.trainerId);
     case "meal_gen":
       return isMealGenRateLimited(supabase, p.trainerId);
+    case "recipe_import":
+      return isKindLimitedToday(supabase, p.trainerId, "recipe_import", AI_RECIPE_IMPORT_DAILY_LIMIT_PER_TRAINER());
     default:
       return false;
   }

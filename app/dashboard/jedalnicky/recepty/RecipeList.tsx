@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { AppLink as Link } from "@/app/components/AppLink";
 import { MacroChips } from "../jedalnicek/[planId]/MacroChips";
 import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
-import type { RecipeCardData } from "@/lib/recipesData";
+import type { LibraryCardData, RecipeCardData } from "@/lib/recipesData";
+import { ImportRecipeButton } from "./ImportRecipeDialog";
 import r from "./recepty.module.css";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -18,9 +19,13 @@ const PhotoIcon = () => (
   </svg>
 );
 
-/** Zoznam receptov: hľadanie podľa názvu (bez diakritiky), filter podľa jedla dňa, karta s fotkou, kcal a B/S/T na porciu. */
-export function RecipeList({ recipes }: { recipes: RecipeCardData[] }) {
+/**
+ * Zoznam receptov: hľadanie podľa názvu (bez diakritiky), filter podľa jedla dňa, karta s fotkou, kcal a B/S/T na porciu.
+ * `variant="library"` = knižnica FitPilot (karty vedú na náhľad, „Už máš v receptoch“ pri skopírovaných).
+ */
+export function RecipeList({ recipes, variant = "own" }: { recipes: (RecipeCardData | LibraryCardData)[]; variant?: "own" | "library" }) {
   const t = useTranslations("recipes.list");
+  const tLib = useTranslations("recipes.library");
   const tl = useTranslations("labels");
   const [query, setQuery] = useState("");
   const [slot, setSlot] = useState<MealSlot | null>(null);
@@ -35,6 +40,17 @@ export function RecipeList({ recipes }: { recipes: RecipeCardData[] }) {
       <div className={r.notice} data-testid="recipes-empty">
         <strong style={{ display: "block", color: "var(--paper)", marginBottom: 4 }}>{t("emptyTitle")}</strong>
         {t("emptyText")}
+        {variant === "own" && (
+          <div className={r.emptyActions}>
+            <Link href="/dashboard/jedalnicky/recepty/kniznica" className="btn btn-primary btn-sm">
+              {t("emptyLibrary")}
+            </Link>
+            <ImportRecipeButton />
+            <Link href="/dashboard/jedalnicky/recepty/new" className="btn btn-ghost btn-sm">
+              {t("emptyNew")}
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -47,8 +63,8 @@ export function RecipeList({ recipes }: { recipes: RecipeCardData[] }) {
           className={r.search}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchLabel")}
+          placeholder={variant === "library" ? tLib("searchPlaceholder") : t("searchPlaceholder")}
+          aria-label={variant === "library" ? tLib("searchLabel") : t("searchLabel")}
         />
         <div className={r.chips} role="group" aria-label={t("filterAria")}>
           <button type="button" className={`${r.chip} ${slot === null ? r.chipActive : ""}`} onClick={() => setSlot(null)} aria-pressed={slot === null}>
@@ -69,7 +85,11 @@ export function RecipeList({ recipes }: { recipes: RecipeCardData[] }) {
         <ul className={r.grid}>
           {shown.map((rc) => (
             <li key={rc.id}>
-              <Link href={`/dashboard/jedalnicky/recepty/${rc.id}`} className={r.card}>
+              <Link
+                href={variant === "library" ? `/dashboard/jedalnicky/recepty/kniznica/${rc.id}` : `/dashboard/jedalnicky/recepty/${rc.id}`}
+                className={r.card}
+                data-testid={variant === "library" ? "library-card" : undefined}
+              >
                 {rc.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- podpísaná URL z Supabase Storage (expiruje), next/image ju nepotrebuje
                   <img src={rc.imageUrl} alt="" className={r.thumb} loading="lazy" />
@@ -85,7 +105,8 @@ export function RecipeList({ recipes }: { recipes: RecipeCardData[] }) {
                     {rc.prepMinutes ? ` · ${t("minutes", { n: rc.prepMinutes })}` : ""}
                   </span>
                   <MacroChips proteinG={rc.perServing.proteinG} carbsG={rc.perServing.carbsG} fatG={rc.perServing.fatG} />
-                  {rc.visibleToClients && <span className={r.shared}>{t("shared")}</span>}
+                  {variant === "own" && rc.visibleToClients && <span className={r.shared}>{t("shared")}</span>}
+                  {variant === "library" && "copiedRecipeId" in rc && rc.copiedRecipeId && <span className={r.copied}>{tLib("alreadyHave")}</span>}
                 </span>
               </Link>
             </li>

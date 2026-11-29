@@ -5,9 +5,13 @@ import { loadTrainerRecipes } from "@/lib/recipesData";
 import { AppLink as Link } from "@/app/components/AppLink";
 import styles from "@/app/dashboard/dashboard.module.css";
 import r from "./recepty.module.css";
-import { RecipesSubnav } from "./RecipesSubnav";
+import { RecipesSegment, RecipesSubnav } from "./RecipesSubnav";
+import { ImportRecipeButton } from "./ImportRecipeDialog";
 import { RecipesGate } from "./RecipesLocked";
 import { RecipeList } from "./RecipeList";
+
+// import receptu (server action volaná z tejto stránky) čaká na stiahnutie stránky a AI s hľadaním potravín
+export const maxDuration = 120;
 
 /** Knižnica receptov trénera (tarifa Pro a Business). Pred migráciou 0094 ukáže hlášku, nespadne. */
 export default async function RecipesPage() {
@@ -28,6 +32,7 @@ export default async function RecipesPage() {
       </div>
       <RecipesSubnav active="recipes" />
       <RecipesGate>
+        <RecipesSegment active="mine" />
         {status === "notReady" ? (
           <p className={r.notice} role="status">
             {t("notReady")}
@@ -38,11 +43,12 @@ export default async function RecipesPage() {
           </p>
         ) : (
           <>
-            <p style={{ margin: "0 0 16px" }}>
+            <div className={r.headActions}>
               <Link href="/dashboard/jedalnicky/recepty/new" className="btn btn-primary btn-sm" data-tour="recipe-new">
                 {t("list.newRecipe")}
               </Link>
-            </p>
+              <ImportRecipeButton />
+            </div>
             <RecipeList recipes={cards} />
           </>
         )}

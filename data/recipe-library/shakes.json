@@ -1,0 +1,31 @@
+[
+  {"id":"proteinovy-smoothie-banan-tvaroh","slots":["desiata","olovrant","ine"],"servings":1,"min":5,"tags":["vp","smoothie","quick","veg"],
+   "sk":{"name":"Proteínový smoothie s banánom a tvarohom","desc":"Hustý smoothie, ktoré sa dá vypiť po tréningu alebo ako desiata.","steps":["Všetky suroviny dones do mixéra.","Mixuj 30–40 sekúnd do hladka.","Podávaj hneď, prípadne s ľadom."]},
+   "cs":{"name":"Proteinové smoothie s banánem a tvarohem","desc":"Husté smoothie, které se hodí po tréninku nebo jako svačina.","steps":["Všechny suroviny dej do mixéru.","Mixuj 30–40 sekund dohladka.","Podávej hned, případně s ledem."]},
+   "ing":[["ciqual:19050",250],["fitpilot:tvaroh-odtucneny",150],["ciqual:13005","1ks"],["ciqual:15202",10],["ciqual:18100",5]]},
+
+  {"id":"smoothie-jahody-kefir","slots":["desiata","olovrant","ranajky"],"servings":1,"min":5,"tags":["smoothie","quick","veg"],
+   "sk":{"name":"Smoothie z jahôd, kefíru a ovsených vločiek","desc":"Osviežujúci nápoj, ktorý je zároveň malým jedlom.","steps":["Jahody, kefír, vločky a med daj do mixéra.","Mixuj do hladka.","Podávaj dobre vychladené."]},
+   "cs":{"name":"Smoothie z jahod, kefíru a ovesných vloček","desc":"Osvěžující nápoj, který je zároveň malým jídlem.","steps":["Jahody, kefír, vločky a med dej do mixéru.","Mixuj dohladka.","Podávej dobře vychlazené."]},
+   "ing":[["ciqual:19865",250],["ciqual:13014",120],["ciqual:9311",25],["ciqual:31008",5]]},
+
+  {"id":"zeleny-smoothie-spenat-jogurt","slots":["desiata","olovrant","ranajky"],"servings":1,"min":5,"tags":["smoothie","quick","veg"],
+   "sk":{"name":"Zelený smoothie so špenátom a jogurtom","desc":"Jemne sladký zelený smoothie, v ktorom špenát nepoznať.","steps":["Špenát, banán, jablko a jogurt daj do mixéra.","Podľa potreby dolej trochu vody.","Mixuj do hladka a podávaj hneď."]},
+   "cs":{"name":"Zelené smoothie se špenátem a jogurtem","desc":"Jemně sladké zelené smoothie, ve kterém špenát nepoznáš.","steps":["Špenát, banán, jablko a jogurt dej do mixéru.","Podle potřeby přilij trochu vody.","Mixuj dohladka a podávej hned."]},
+   "ing":[["ciqual:20059",50],["ciqual:13005","1ks"],["ciqual:13122","1ks"],["ciqual:19594",150],["ciqual:15047",8]]},
+
+  {"id":"tvarohovy-dezert-kakao-maliny","slots":["olovrant","vecera","ine"],"servings":1,"min":5,"tags":["vp","veg","sweet","quick"],
+   "sk":{"name":"Tvarohový dezert s kakaom a malinami","desc":"Dezert, ktorý chutí ako pochúťka, no má veľa bielkovín.","steps":["Tvaroh vyšľahaj s kakaom a medom do hladka.","Horkú čokoládu nastrúhaj alebo nasekaj nadrobno.","Poukladaj do pohára s malinami a posyp čokoládou."]},
+   "cs":{"name":"Tvarohový dezert s kakaem a malinami","desc":"Dezert, který chutná jako pochoutka, ale má hodně bílkovin.","steps":["Tvaroh vyšlehej s kakaem a medem dohladka.","Hořkou čokoládu nastrouhej nebo nasekej nadrobno.","Naskládej do sklenice s malinami a posyp čokoládou."]},
+   "ing":[["fitpilot:tvaroh-odtucneny",180],["ciqual:18100",8],["ciqual:31008",8],["ciqual:13015",80],["ciqual:31074",12]]},
+
+  {"id":"pecene-jablko-tvaroh-skorica","slots":["olovrant","vecera","ine"],"servings":1,"min":25,"tags":["veg","sweet"],
+   "sk":{"name":"Pečené jablko s tvarohom a orechmi","desc":"Teplý jesenný dezert s jemnou škoricovou vôňou.","steps":["Z jablka vyrež jadrovník a vlož ho do zapekacej misky.","Tvaroh zmiešaj s medom a škoricou a naplň ním jablko.","Peč 20 minút pri 180 °C a posyp orechmi."]},
+   "cs":{"name":"Pečené jablko s tvarohem a ořechy","desc":"Teplý podzimní dezert s jemnou skořicovou vůní.","steps":["Z jablka vykroj jádřinec a vlož ho do zapékací misky.","Tvaroh smíchej s medem a skořicí a naplň jím jablko.","Peč 20 minut při 180 °C a posyp ořechy."]},
+   "ing":[["ciqual:13122","1ks"],["fitpilot:tvaroh-jemny",100],["ciqual:31008",8],["ciqual:15005",10]]},
+
+  {"id":"cokoladovy-chia-puding","slots":["olovrant","ine","ranajky"],"servings":1,"min":5,"tags":["prep","veg","sweet"],
+   "sk":{"name":"Čokoládový chia puding","desc":"Krémový puding bez varenia s kakaovou chuťou.","steps":["Chia semienka, kakao a javorový sirup rozmiešaj v mlieku.","Po 10 minútach znova premiešaj, nech sa nevytvoria hrudky.","Nechaj cez noc v chladničke; navrch pridaj banán na kolieska."]},
+   "cs":{"name":"Čokoládový chia pudink","desc":"Krémový pudink bez vaření s kakaovou chutí.","steps":["Chia semínka, kakao a javorový sirup rozmíchej v mléce.","Po 10 minutách znovu promíchej, aby nevznikly hrudky.","Nech přes noc v lednici; navrch přidej banán na kolečka."]},
+   "ing":[["ciqual:15047",30],["ciqual:19041",200],["ciqual:18100",8],["ciqual:31034",8],["ciqual:13005","1ks"]]}
+]
