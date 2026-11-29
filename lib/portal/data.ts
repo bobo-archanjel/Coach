@@ -13,6 +13,8 @@ import { resolveActivePlanId } from "@/lib/portal/activePlan";
 import { MACRO_COLS, isMissingMacroTable, loadMacroTarget, pickMacroTarget, type MacroRow, type OwnMacroRow } from "@/lib/macroTarget";
 import { bratislavaToUtcIso, dateKeyInTz, timeInTz } from "@/lib/calendar/month";
 import { MEAL_SLOT_ORDER, scaleFoodMacros, sumMacros, type MealSlot } from "@/lib/meals";
+import { parseIngredients, splitSteps, type RecipeRow } from "@/lib/recipes";
+import { signRecipeImages } from "@/lib/recipesServer";
 import {
   computeFoodStreak,
   computeTrainingStreak,
@@ -47,6 +49,7 @@ import type {
   PortalPlanChoice,
   PortalMealDay,
   PortalMealEntry,
+  PortalRecipe,
   PortalMealGroup,
   PortalNutritionData,
   PortalMealPlanOption,
@@ -966,6 +969,8 @@ type MealEntryRow = {
   protein_100g?: number;
   carbs_100g?: number;
   fat_100g?: number;
+  recipe_id?: string | null;
+  recipe_servings?: number | null;
 };
 
 type MealDayRow = { id: string; name: string; meals: unknown; day_number?: number };
@@ -1139,6 +1144,19 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
             proteinG: macros.proteinG,
             carbsG: macros.carbsG,
             fatG: macros.fatG,
+            ...(typeof entry.recipe_id === "string" && entry.recipe_id
+              ? {
+                  recipeId: entry.recipe_id,
+                  recipeServings: typeof entry.recipe_servings === "number" ? entry.recipe_servings : null,
+                  slot,
+                  macros100g: {
+                    kcal: Number(entry.kcal_100g) || 0,
+                    protein: Number(entry.protein_100g) || 0,
+                    carbs: Number(entry.carbs_100g) || 0,
+                    fat: Number(entry.fat_100g) || 0,
+                  },
+                }
+              : {}),
           }));
           return { slotLabel: L.tl(`mealSlot.${slot}`), entries: mealEntries };
         }).filter((g) => g.entries.length > 0);
@@ -1164,10 +1182,61 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
       editableDays,
       templates: toMealTemplates(tplRows),
       draftOwner: user.id,
+      recipes: await loadPlanRecipes(supabase, mealDays, plan?.trainer_id ?? null),
     };
     return { state: "ok", data };
   } catch (err) {
     return { state: "error", message: err instanceof Error ? err.message : await tErr("portal.unknownLoad") };
+  }
+}
+
+/**
+ * Recepty z aktívneho jedálnička (karta receptu v Strave, 0094): čítanie pod RLS klienta (recept v jeho zverejnenom
+ * jedálničku alebo zdieľaný trénerom), fotky podpísané na serveri. Chyba (tabuľka ešte nie je, výpadok) = žiadne recepty —
+ * položky jedálnička ostávajú normálne (makrá sú snapshot v nich).
+ */
+async function loadPlanRecipes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  days: PortalMealDay[],
+  trainerId: string | null,
+): Promise<Record<string, PortalRecipe>> {
+  const ids = [...new Set(days.flatMap((d) => d.groups.flatMap((g) => g.entries.flatMap((e) => (e.recipeId ? [e.recipeId] : [])))))];
+  if (ids.length === 0 || !trainerId) return {};
+  try {
+    const { data, error } = await supabase
+      .from("recipes")
+      .select("id, name, description, instructions, servings, prep_minutes, image_path, ingredients")
+      .in("id", ids)
+      .eq("trainer_id", trainerId);
+    if (error || !data) {
+      if (error) console.error("getPortalNutrition recipes:", error.message);
+      return {};
+    }
+    const rows = data as unknown as Pick<RecipeRow, "id" | "name" | "description" | "instructions" | "servings" | "prep_minutes" | "image_path" | "ingredients">[];
+    const urls = await signRecipeImages(rows.map((r) => r.image_path));
+    const out: Record<string, PortalRecipe> = {};
+    for (const r of rows) {
+      out[r.id] = {
+        id: r.id,
+        name: r.name,
+        servings: r.servings,
+        prepMinutes: r.prep_minutes,
+        description: r.description,
+        steps: splitSteps(r.instructions),
+        ingredients: parseIngredients(r.ingredients).map((i) => ({
+          name: i.food_name,
+          grams: i.grams,
+          portionUnit: i.portion_unit ?? null,
+          portionQty: i.portion_qty ?? null,
+          portionBase: i.portion_base ?? null,
+        })),
+        imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
+      };
+    }
+    return out;
+  } catch (err) {
+    console.error("getPortalNutrition recipes:", err instanceof Error ? err.message : err);
+    return {};
   }
 }
 

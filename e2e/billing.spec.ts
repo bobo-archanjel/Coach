@@ -78,6 +78,9 @@ test.describe("tarify a ceny", () => {
     expect(PLANS.business.features.branding).toBe(true);
     expect(PLANS.pro.features.branding).toBe(false);
     // výzvy a rebríček majú všetky tarify (Starter s limitmi)
+    expect(PLANS.starter.features.recipes).toBe(false);
+    expect(PLANS.pro.features.recipes).toBe(true);
+    expect(PLANS.business.features.recipes).toBe(true);
     expect(PLANS.starter.features.challenges).toBe(true);
     expect(PLANS.starter.features.leaderboard).toBe(true);
     expect(PLANS.starter.limits.maxActiveChallenges).toBe(1);

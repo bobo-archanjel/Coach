@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
-import type { PlanSource, PortalFoodOption, PortalMealPlanOption, PortalMealTemplate, PortalNutritionData } from "@/lib/portal/types";
+import type { PlanSource, PortalFoodOption, PortalMealEntry, PortalMealPlanOption, PortalMealTemplate, PortalNutritionData } from "@/lib/portal/types";
 import { usePortionLabel } from "@/app/components/food/usePortionLabel";
 import { ActionDownloadIcon, ActionEditIcon, ActionPreviewIcon, ActionTemplateIcon, ActionTrashIcon, ActionUseIcon } from "@/app/components/ActionIcons";
 import { BuilderDialog } from "@/app/components/BuilderDialog";
@@ -22,6 +22,8 @@ import {
 } from "./actions";
 import styles from "../portal.module.css";
 import { MacroGoalDialog } from "./MacroGoalDialog";
+import { RecipeCardDialog } from "./RecipeCardDialog";
+import rc from "./recipeCard.module.css";
 import { clearMealDraft, loadMealDraft, type MealBuilderDraft } from "./mealDraft";
 
 /* /portal/strava — makro cieľ, aktívny jedálniček (od trénera alebo vlastný, prepínač
@@ -114,6 +116,10 @@ export function NutritionSection({
   // „Náhľad“ šablóny — okno s jej dňami a jedlami (bez úprav)
   const [previewTpl, setPreviewTpl] = useState<PortalMealTemplate | null>(null);
   const tl = useTranslations("labels");
+  // položka z receptu (0094), ktorej karta je práve otvorená
+  const tr = useTranslations("recipes.builder");
+  const tc = useTranslations("recipes.card");
+  const [openRecipe, setOpenRecipe] = useState<PortalMealEntry | null>(null);
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -273,6 +279,9 @@ export function NutritionSection({
         )}
       </div>
 
+      {openRecipe?.recipeId && (
+        <RecipeCardDialog entry={openRecipe} recipe={data.recipes?.[openRecipe.recipeId] ?? null} onClose={() => setOpenRecipe(null)} />
+      )}
       {macroOpen && <MacroGoalDialog setup={data.macroSetup} currentSource={macroGoal?.source ?? null} onClose={() => setMacroOpen(false)} />}
 
       <section aria-label={t("mealPlan")} className={styles.trWrap} data-tour="nutrition-plan">
@@ -520,18 +529,36 @@ export function NutritionSection({
                         <div key={group.slotLabel}>
                           <p className={styles.mealSlot}>{group.slotLabel}</p>
                           <ol className={styles.mealList}>
-                            {group.entries.map((entry, i) => (
-                              <li key={i} className={styles.mealRow}>
-                                <span>
-                                  <span className={styles.mealName}>{entry.name}</span>
-                                  <span className={styles.mealMeta}>
-                                    {portionLabel({ grams: entry.grams, unit: entry.portionUnit, qty: entry.portionQty, base: entry.portionBase })} ·{" "}
-                                    {entry.proteinG}g B · {entry.carbsG}g S · {entry.fatG}g T
+                            {group.entries.map((entry, i) => {
+                              const body = (
+                                <>
+                                  <span>
+                                    <span className={styles.mealName}>
+                                      {entry.recipeId && <span className={rc.marker}>{tr("recipeMarker")}</span>}
+                                      {entry.name}
+                                    </span>
+                                    <span className={styles.mealMeta}>
+                                      {entry.recipeId && entry.recipeServings
+                                        ? `${tr("servingsLabel", { count: entry.recipeServings })} (${entry.grams} g)`
+                                        : portionLabel({ grams: entry.grams, unit: entry.portionUnit, qty: entry.portionQty, base: entry.portionBase })}{" "}
+                                      · {entry.proteinG}g B · {entry.carbsG}g S · {entry.fatG}g T
+                                    </span>
                                   </span>
-                                </span>
-                                <span className={styles.mealKcal}>{entry.kcal} kcal</span>
-                              </li>
-                            ))}
+                                  <span className={styles.mealKcal}>{entry.kcal} kcal</span>
+                                </>
+                              );
+                              return (
+                                <li key={i} className={styles.mealRow}>
+                                  {entry.recipeId ? (
+                                    <button type="button" className={rc.rowBtn} onClick={() => setOpenRecipe(entry)} aria-haspopup="dialog" aria-label={`${tc("open")}: ${entry.name}`}>
+                                      {body}
+                                    </button>
+                                  ) : (
+                                    body
+                                  )}
+                                </li>
+                              );
+                            })}
                           </ol>
                         </div>
                       ))

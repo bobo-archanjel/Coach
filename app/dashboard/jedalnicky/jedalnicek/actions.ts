@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
 import { dbErr } from "@/lib/dbError";
 import { isPortionUnit, portionGrams, type BaseUnit, type PortionFood, type PortionUnit } from "@/lib/portions";
+import { isValidPlanServings, parseIngredients, recipePlanFields } from "@/lib/recipes";
+import { isMissingRecipesTable } from "@/lib/recipesServer";
 
 export interface ActionState {
   error: string | null;
@@ -20,7 +22,8 @@ const ok: ActionState = { error: null };
 
 export interface MealEntry {
   entry_id: string;
-  food_id: string;
+  /** null = položka z receptu (recipe_id) — názov a makrá nesie snapshot v položke */
+  food_id: string | null;
   food_name: string;
   meal_slot: MealSlot;
   grams: number;
@@ -33,6 +36,9 @@ export interface MealEntry {
   protein_100g: number;
   carbs_100g: number;
   fat_100g: number;
+  /** recept (0094), z ktorého položka vznikla; makrá na 100 g sú spočítané z jeho surovín, `grams` = porcia × počet porcií */
+  recipe_id?: string;
+  recipe_servings?: number;
 }
 
 export async function createMealPlanAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
@@ -186,18 +192,22 @@ export interface MealDayDraft {
   name: string;
   meals: {
     entry_id: string;
-    food_id: string;
+    /** pri receptovej položke null a vyplnené recipe_id + recipe_servings (makrá server prepočíta z DB) */
+    food_id: string | null;
     meal_slot: MealSlot;
     grams: number;
     /** voliteľné — bez nich ide len gramáž (staré klienty / pred migráciou 0066) */
     portion_unit?: PortionUnit;
     portion_qty?: number;
+    recipe_id?: string;
+    recipe_servings?: number;
   }[];
 }
 
 const MAX_DAYS = 31;
 const MAX_ENTRIES_PER_DAY = 100;
 const ENTRY_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 type FoodRow = {
   id: string;
@@ -228,6 +238,39 @@ const portionFood = (f: FoodRow): PortionFood => ({
   packageGrams: f.package_g == null ? null : Number(f.package_g),
 });
 
+type RecipeForPlan = { id: string; name: string; servings: number; ingredients: unknown };
+
+/** Položka jedálnička z receptu: gramáž a makra na 100 g z DB (recipePlanFields); recept zmazaný → nezmenená položka ostane. */
+async function recipeEntry(
+  m: MealDayDraft["meals"][number],
+  prev: MealEntry | undefined,
+  recipe: RecipeForPlan | undefined,
+): Promise<{ entry: MealEntry } | { error: string }> {
+  const tr = await getTranslations("recipes.errors");
+  const servings = m.recipe_servings as number;
+  if (recipe) {
+    const f = recipePlanFields(parseIngredients(recipe.ingredients), recipe.servings, servings);
+    if (!f) return { error: tr("recipeTooHeavy", { name: recipe.name }) };
+    return {
+      entry: {
+        entry_id: ENTRY_ID_RE.test(m.entry_id) ? m.entry_id : randomUUID(),
+        food_id: null,
+        food_name: recipe.name,
+        meal_slot: m.meal_slot,
+        grams: f.grams,
+        kcal_100g: f.kcal_100g,
+        protein_100g: f.protein_100g,
+        carbs_100g: f.carbs_100g,
+        fat_100g: f.fat_100g,
+        recipe_id: recipe.id,
+        recipe_servings: servings,
+      },
+    };
+  }
+  if (prev && prev.recipe_id === m.recipe_id && prev.recipe_servings === servings) return { entry: { ...prev, meal_slot: m.meal_slot } };
+  return { error: tr("recipeMissing", { name: prev?.food_name ?? "" }) };
+}
+
 /**
  * Uloží celý jedálniček naraz — builder drží úpravy lokálne a posiela ich až po
  * kliknutí na „Uložiť zmeny" (predtým sa každý klik hneď zapísal a zverejnený
@@ -250,6 +293,14 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
     }
     for (const m of day.meals) {
       if (!MEAL_SLOT_ORDER.includes(m.meal_slot)) return { error: await tErr("meals.invalidSlot") };
+      if (m.recipe_id !== undefined) {
+        // receptová položka: gramáž aj makrá sa prepočítajú zo servera, tu sa overí len tvar
+        const tr = await getTranslations("recipes.errors");
+        if (typeof m.recipe_id !== "string" || !UUID_RE.test(m.recipe_id)) return { error: tr("notFound") };
+        if (!isValidPlanServings(m.recipe_servings)) return { error: tr("recipeServings") };
+        continue;
+      }
+      if (typeof m.food_id !== "string" || !m.food_id) return { error: await tErr("meals.foodMissing") };
       if (!Number.isFinite(m.grams) || m.grams <= 0 || m.grams > 5000) {
         return { error: await tErr("meals.invalidGrams", { name }) };
       }
@@ -262,7 +313,8 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
   } = await supabase.auth.getUser();
   if (!user) return { error: await tErr("notSignedIn") };
 
-  const foodIds = [...new Set(days.flatMap((d) => d.meals.map((m) => m.food_id)))];
+  const foodIds = [...new Set(days.flatMap((d) => d.meals.flatMap((m) => (m.recipe_id === undefined && m.food_id ? [m.food_id] : []))))];
+  const recipeIds = [...new Set(days.flatMap((d) => d.meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : []))))];
   const [{ data: plan }, { data: existing }, { data: foods, error: foodsError }] = await Promise.all([
     supabase.from("meal_plans").select("client_id").eq("id", planId).eq("trainer_id", user.id).maybeSingle(),
     supabase.from("meal_days").select("id, meals").eq("plan_id", planId),
@@ -277,18 +329,44 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
     (existing ?? []).flatMap((d) => ((Array.isArray(d.meals) ? d.meals : []) as MealEntry[]).map((e) => [e.entry_id, e])),
   );
 
+  // Receptové položky (0094): recept patrí trénerovi (filter + RLS), makrá sa prepočítajú z jeho surovín v DB, nie
+  // z prehliadača. Nová alebo zmenená položka vyžaduje funkciu tarify; nezmenenú (rovnaký recept a porcie) tarifa
+  // po poklese nerozbije — ostáva so snapshotom.
+  const recipeById = new Map<string, RecipeForPlan>();
+  if (recipeIds.length > 0) {
+    const { data: recs, error: recErr } = await supabase.from("recipes").select("id, name, servings, ingredients").in("id", recipeIds).eq("trainer_id", user.id);
+    if (recErr && !isMissingRecipesTable(recErr)) return { error: await dbErr(recErr, "actions") };
+    for (const rec of (recs ?? []) as RecipeForPlan[]) recipeById.set(rec.id, rec);
+    const changed = days.some((d) =>
+      d.meals.some((m) => {
+        const prev = savedEntries.get(m.entry_id);
+        return m.recipe_id && !(prev && prev.recipe_id === m.recipe_id && prev.recipe_servings === m.recipe_servings);
+      }),
+    );
+    if (changed) {
+      const gate = await trainerBlock({ feature: "recipes" });
+      if (gate) return { error: gate };
+    }
+  }
+
   const rows: { id: string | null; day_number: number; name: string; meals: MealEntry[] }[] = [];
   for (const [i, day] of days.entries()) {
     const meals: MealEntry[] = [];
     for (const m of day.meals) {
-      const food = foodById.get(m.food_id);
       const prev = savedEntries.get(m.entry_id);
+      if (m.recipe_id) {
+        const rm = await recipeEntry(m, prev, recipeById.get(m.recipe_id));
+        if ("error" in rm) return { error: rm.error };
+        meals.push(rm.entry);
+        continue;
+      }
+      const food = m.food_id ? foodById.get(m.food_id) : undefined;
       const snapshot = food
         ? { food_name: food.name, kcal_100g: food.kcal_100g, protein_100g: food.protein_100g, carbs_100g: food.carbs_100g, fat_100g: food.fat_100g }
         : prev && prev.food_id === m.food_id
           ? { food_name: prev.food_name, kcal_100g: prev.kcal_100g, protein_100g: prev.protein_100g, carbs_100g: prev.carbs_100g, fat_100g: prev.fat_100g }
           : null;
-      if (!snapshot) return { error: await tErr("meals.foodMissing") };
+      if (!snapshot || !m.food_id) return { error: await tErr("meals.foodMissing") };
       // Gramáž z množstva × jednotky prepočítame z hodnôt potraviny v DB, nie z prehliadača.
       // Jednotka, ktorú potravina nemá (alebo chýbajú stĺpce pred 0066), portion zahodí a ostane
       // klientova gramáž — uloženie jedálnička sa nesmie kvôli porciám pokaziť.
