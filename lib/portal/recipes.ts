@@ -4,6 +4,7 @@ import { getUserLocale } from "@/lib/i18n/server";
 import { libraryTexts, type LibraryRecipeRow } from "@/lib/recipeLibrary";
 import { parseIngredients, recipePerServing } from "@/lib/recipes";
 import { isMissingRecipesTable, signRecipeImages } from "@/lib/recipesServer";
+import { parseImageCredit } from "@/lib/recipeImages";
 import { isMissingColumn } from "@/lib/dbError";
 import type { PortalLibraryRecipe } from "@/lib/portal/types";
 
@@ -15,8 +16,12 @@ const BASE_COLUMNS = "id, name, description, instructions, servings, prep_minute
 // české texty (0095) — pred migráciou stĺpce neexistujú, vtedy sa načíta bez nich
 const CS_COLUMNS = `${BASE_COLUMNS}, name_cs, description_cs, instructions_cs, tags_cs`;
 
+// zdroj fotky (0096)
+const CREDIT_COLUMNS = `${CS_COLUMNS}, image_credit`;
+
 type Row = Omit<LibraryRecipeRow, "external_id" | "name_cs" | "description_cs" | "instructions_cs" | "tags_cs"> & {
   image_path: string | null;
+  image_credit?: unknown;
   name_cs?: string | null;
   description_cs?: string | null;
   instructions_cs?: string | null;
@@ -30,9 +35,9 @@ export async function getPortalRecipes(): Promise<PortalRecipesResult> {
     const supabase = await createClient();
     const locale = await getUserLocale();
 
-    // pred migráciou 0095 české stĺpce chýbajú — select sa zopakuje bez nich
+    // pred migráciou 0095 české stĺpce a pred 0096 zdroj fotky chýbajú — select sa zopakuje bez nich
     let res: { data: unknown; error: { code?: string; message: string } | null } = { data: null, error: null };
-    for (const cols of [CS_COLUMNS, BASE_COLUMNS]) {
+    for (const cols of [CREDIT_COLUMNS, CS_COLUMNS, BASE_COLUMNS]) {
       res = await supabase.from("recipes").select(cols).not("trainer_id", "is", null).order("name");
       if (!res.error || !isMissingColumn(res.error)) break;
     }
@@ -61,6 +66,7 @@ export async function getPortalRecipes(): Promise<PortalRecipesResult> {
           portionBase: i.portion_base ?? null,
         })),
         imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
+        imageCredit: r.image_path && urls.has(r.image_path) ? parseImageCredit(r.image_credit) : null,
         tags: texts.tags,
         mealSlots: r.meal_slots ?? [],
         perServing: recipePerServing(ingredients, r.servings),

@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AppLink as Link } from "@/app/components/AppLink";
+import { RecipeImageCredit } from "@/app/components/RecipeImageCredit";
+import type { ImageCredit } from "@/lib/recipeImages";
 import { usePortionLabel } from "@/app/components/food/usePortionLabel";
 import { MacroChips } from "../../../jedalnicek/[planId]/MacroChips";
 import { MEAL_SLOT_ORDER } from "@/lib/meals";
@@ -21,6 +23,9 @@ export interface LibraryRecipeViewData {
   prepMinutes: number | null;
   mealSlots: string[];
   ingredients: RecipeIngredient[];
+  /** fotka knižnice (statický súbor) a jej zdroj — migrácia 0096 */
+  imageUrl?: string | null;
+  imageCredit?: ImageCredit | null;
 }
 
 /** Náhľad receptu z knižnice FitPilot (suroviny, postup, makrá na porciu) a „Pridať k mojim“ → editor kópie. */
@@ -51,6 +56,13 @@ export function LibraryRecipeView({ recipe, copiedRecipeId }: { recipe: LibraryR
   return (
     <div className={r.libDetail} data-testid="library-recipe">
       <span className={r.libBadge}>{t("badge")}</span>
+      {recipe.imageUrl && (
+        <div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- statický súbor z public/recipes/library */}
+          <img src={recipe.imageUrl} alt="" className={r.libPhoto} data-testid="library-recipe-photo" />
+          <RecipeImageCredit credit={recipe.imageCredit} />
+        </div>
+      )}
       {recipe.description && <p className={r.libDesc}>{recipe.description}</p>}
       <p className={r.cardMeta}>
         {t("servingsLine", { count: recipe.servings })}

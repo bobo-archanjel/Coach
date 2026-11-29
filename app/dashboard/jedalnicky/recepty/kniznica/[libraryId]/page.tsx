@@ -51,6 +51,8 @@ export default async function LibraryRecipePage({ params }: { params: Promise<{ 
               prepMinutes: ok.row.prep_minutes,
               mealSlots: ok.row.meal_slots ?? [],
               ingredients: ok.ingredients,
+              imageUrl: ok.imageUrl,
+              imageCredit: ok.imageCredit,
             }}
             copiedRecipeId={ok.copiedRecipeId}
           />

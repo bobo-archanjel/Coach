@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FoodPickerSheet } from "@/app/components/food/FoodPickerSheet";
 import { usePortionLabel } from "@/app/components/food/usePortionLabel";
 import { ActionEditIcon, ActionTrashIcon } from "@/app/components/ActionIcons";
+import { RecipeImageCredit } from "@/app/components/RecipeImageCredit";
+import type { ImageCredit } from "@/lib/recipeImages";
 import { MacroChips } from "../jedalnicek/[planId]/MacroChips";
 import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
 import { MAX_PORTION_GRAMS, type PortionUnit } from "@/lib/portions";
@@ -40,6 +42,8 @@ export interface RecipeEditorInitial {
   visibleToClients: boolean;
   ingredients: RecipeIngredient[];
   imageUrl: string | null;
+  /** zdroj fotky z knižnice FitPilot (0096); po výmene / odstránení fotky sa nezobrazuje */
+  imageCredit?: ImageCredit | null;
   /** odkaz na pôvodnú stránku (importovaný recept, migrácia 0095) */
   sourceUrl: string | null;
 }
@@ -432,6 +436,7 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
                 {t("photoRemove")}
               </button>
             )}
+            {!imagePreview && !removeImage && <RecipeImageCredit credit={initial.imageCredit} />}
             <p className={r.hint}>{t("photoHint")}</p>
           </div>
         </div>

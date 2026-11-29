@@ -4,6 +4,7 @@
 
 import type { Locale } from "@/lib/i18n/locales";
 import { splitSteps, joinSteps } from "@/lib/recipes";
+import { staticImageUrl } from "@/lib/recipeImages";
 
 /** Riadok globálneho receptu (stĺpce potrebné na zobrazenie a kopírovanie). */
 export interface LibraryRecipeRow {
@@ -21,10 +22,16 @@ export interface LibraryRecipeRow {
   tags_cs: string[] | null;
   meal_slots: string[] | null;
   ingredients: unknown;
+  /** fotka knižnice (`static:recipes/library/<slug>.webp`, migrácia 0096) a jej zdroj; pred 0096 NULL / stĺpec chýba */
+  image_path?: string | null;
+  image_credit?: unknown;
 }
 
 export const LIBRARY_COLUMNS =
   "id, external_id, name, name_cs, description, description_cs, instructions, instructions_cs, servings, prep_minutes, tags, tags_cs, meal_slots, ingredients";
+
+/** Postupnosť selectov od najúplnejšieho: so zdrojom fotky (0096), potom len s cestou fotky (0094), potom bez fotky. */
+export const LIBRARY_SELECT_LADDER = [`${LIBRARY_COLUMNS}, image_path, image_credit`, `${LIBRARY_COLUMNS}, image_path`, LIBRARY_COLUMNS];
 
 const text = (v: string | null | undefined): string | null => (v && v.trim() ? v : null);
 
@@ -57,7 +64,12 @@ export function libraryTexts(row: LibraryRecipeRow, locale: Locale): LibraryText
  */
 export function libraryCopyFields(row: LibraryRecipeRow, locale: Locale) {
   const t = libraryTexts(row, locale);
+  // fotka knižnice sa kopíruje tak, ako je (statická cesta + zdroj); neplatná cesta sa nepreberie
+  const image = staticImageUrl(row.image_path)
+    ? { image_path: row.image_path, ...(row.image_credit !== undefined ? { image_credit: row.image_credit } : {}) }
+    : {};
   return {
+    ...image,
     name: t.name,
     description: t.description,
     instructions: t.steps.length > 0 ? joinSteps(t.steps) : null,

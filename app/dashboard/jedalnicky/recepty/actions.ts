@@ -14,7 +14,8 @@ import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { dbErr } from "@/lib/dbError";
 import { getUserLocale } from "@/lib/i18n/server";
 import { isMissingRecipeLibraryColumns } from "@/lib/recipesData";
-import { LIBRARY_COLUMNS, libraryCopyFields, type LibraryRecipeRow } from "@/lib/recipeLibrary";
+import { LIBRARY_SELECT_LADDER, libraryCopyFields, type LibraryRecipeRow } from "@/lib/recipeLibrary";
+import { isStaticImagePath } from "@/lib/recipeImages";
 import { normalizeSourceUrl } from "@/lib/recipeImportCore";
 import { joinSteps, parseIngredients, validateRecipeInput, RECIPE_MAX_INGREDIENTS } from "@/lib/recipes";
 import { buildIngredients, isMissingRecipesTable, processRecipeImage, removeRecipeImage, storeRecipeImage, RECIPE_MAX_UPLOAD_BYTES } from "@/lib/recipesServer";
@@ -126,7 +127,12 @@ export async function saveRecipeAction(_prev: RecipeActionState, formData: FormD
   }
 
   const v = parsed.value;
+  // image_path nikdy nepríde z prehliadača: buď nový vlastný súbor (storeRecipeImage), alebo hodnota už uložená v DB
+  // (vrátane `static:` fotky skopírovanej z knižnice). Trénerovi sa tak `static:` cesta nedá nastaviť.
   const imagePath = newPath ?? (removeImage ? null : previousPath);
+  // nová / odstránená fotka nahrádza statickú → zdroj fotky (image_credit, 0096) sa zruší; stĺpec sa posiela len vtedy
+  // (pred migráciou 0096 statická fotka neexistuje, takže update bez neho nikdy nezlyhá)
+  const dropCredit = isStaticImagePath(previousPath) && imagePath !== previousPath;
   const row = {
     name: v.name,
     description: v.description,
@@ -134,6 +140,7 @@ export async function saveRecipeAction(_prev: RecipeActionState, formData: FormD
     servings: v.servings,
     prep_minutes: v.prepMinutes,
     image_path: imagePath,
+    ...(dropCredit ? { image_credit: null } : {}),
     tags: v.tags,
     meal_slots: v.mealSlots,
     ingredients: built.ingredients,
@@ -228,7 +235,13 @@ export async function copyLibraryRecipeAction(libraryRecipeId: string): Promise<
   if (!allowWithinWindow(`recipe-copy:${user.id}`, 30, 10 * 60_000)) return { error: t("tooManyRequests") };
 
   // originál (RLS: globálne riadky číta len tréner s funkciou Recepty)
-  const { data: lib, error: libErr } = await supabase.from("recipes").select(LIBRARY_COLUMNS).eq("id", libraryRecipeId).is("trainer_id", null).maybeSingle();
+  // (pred migráciou 0096 sa fotka a jej zdroj načítajú postupne — chýbajúci stĺpec nesmie kopírovanie zrušiť)
+  let libRes = await supabase.from("recipes").select(LIBRARY_SELECT_LADDER[0]).eq("id", libraryRecipeId).is("trainer_id", null).maybeSingle();
+  for (const cols of LIBRARY_SELECT_LADDER.slice(1)) {
+    if (!(libRes.error && isMissingRecipeLibraryColumns(libRes.error))) break;
+    libRes = await supabase.from("recipes").select(cols).eq("id", libraryRecipeId).is("trainer_id", null).maybeSingle();
+  }
+  const { data: lib, error: libErr } = libRes;
   if (libErr) return { error: isMissingRecipesTable(libErr) || isMissingRecipeLibraryColumns(libErr) ? t("notReady") : await dbErr(libErr, "actions") };
   if (!lib) return { error: t("notFound") };
   const row = lib as unknown as LibraryRecipeRow;

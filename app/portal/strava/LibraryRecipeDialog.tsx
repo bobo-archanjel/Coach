@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { BuilderDialog } from "@/app/components/BuilderDialog";
+import { RecipeImageCredit } from "@/app/components/RecipeImageCredit";
 import { AppLink as Link } from "@/app/components/AppLink";
 import { usePortionLabel } from "@/app/components/food/usePortionLabel";
 import { addFoodLogAction } from "@/app/portal/actions";
@@ -67,8 +68,11 @@ export function LibraryRecipeDialog({ recipe, onClose }: { recipe: PortalLibrary
     <BuilderDialog title={recipe.name} closeLabel={t("close")} onClose={onClose} wide>
       <div className={s.card} data-testid="library-recipe-card">
         {recipe.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- podpísaná URL z Supabase Storage (expiruje)
-          <img src={recipe.imageUrl} alt={t("photoAlt")} className={s.photo} />
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- podpísaná URL z Supabase Storage (expiruje) alebo statický súbor */}
+            <img src={recipe.imageUrl} alt={t("photoAlt")} className={s.photo} />
+            <RecipeImageCredit credit={recipe.imageCredit} />
+          </div>
         )}
         <div className={s.meta}>
           {recipe.prepMinutes ? <span className={s.pill}>{t("prep", { n: recipe.prepMinutes })}</span> : null}

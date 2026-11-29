@@ -1,24 +1,30 @@
-// FitPilot — generátor SEED knižnice receptov pre migráciu 0095 (supabase/migrations/0095_recipe_library.sql).
+// FitPilot — generátor SQL knižnice receptov: SEED pre migráciu 0095 (supabase/migrations/0095_recipe_library.sql)
+// a fotky pre migráciu 0096 (supabase/migrations/0096_recipe_library_images.sql).
 // Číta data/recipe-library/*.json, overí ich (potraviny musia existovať v scripts/staples-ciqual.json, makrá musia
-// byť rozumné) a prepíše blok medzi značkami SEED v migrácii. NESIAHA do DB ani do siete — výsledné .sql spúšťa
-// majiteľ ručne v Supabase SQL Editore.
+// byť rozumné, fotka musí mať súbor v public/ a údaje o autorovi) a prepíše bloky medzi značkami v migráciách.
+// NESIAHA do DB ani do siete — výsledné .sql spúšťa majiteľ ručne v Supabase SQL Editore.
 //
 // Použitie:
-//   node scripts/build-recipe-library.mjs           # prepíše SEED v migrácii
-//   node scripts/build-recipe-library.mjs --check   # nič nezapíše; zlyhá, ak migrácia nie je aktuálna
+//   node scripts/build-recipe-library.mjs           # prepíše SEED (0095) a IMAGES (0096) v migráciách
+//   node scripts/build-recipe-library.mjs --check   # nič nezapíše; zlyhá, ak niektorá migrácia nie je aktuálna
 //
 // SQL: jeden príkaz — CTE s hlavičkami receptov (hdr) a riadkami surovín (lines); suroviny sa priraďujú k
 // foods podľa external_id (globálne riadky, trainer_id IS NULL) a snapshot názvu a makier na 100 g sa vloží do
 // JSONB rovnako ako v aplikácii (entry_id, food_id, food_name, grams, portion_*, kcal_100g, …). Recept, ktorému
 // v DB chýba čo i len jedna potravina, sa nevloží (join … where n = found) a zhrnie sa v NOTICE na konci.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { REPO_ROOT, loadRecipeLibrary, loadStaples, perServing, resolveIngredients } from "./recipe-library-core.mjs";
 
 const MIGRATION = path.join(REPO_ROOT, "supabase", "migrations", "0095_recipe_library.sql");
+const MIGRATION_IMAGES = path.join(REPO_ROOT, "supabase", "migrations", "0096_recipe_library_images.sql");
 const BEGIN = "-- >>> SEED (generované, neupravuj ručne) >>>";
 const END = "-- <<< SEED <<<";
+const BEGIN_IMAGES = "-- >>> IMAGES (generované, neupravuj ručne) >>>";
+const END_IMAGES = "-- <<< IMAGES <<<";
+const MAX_IMAGE_BYTES = 200 * 1024;
+const UNSPLASH_RE = /^https:\/\/unsplash\.com\/[A-Za-z0-9@._~\-/]+\?utm_source=fitpilot&utm_medium=referral$/;
 const SLOTS = ["ranajky", "desiata", "obed", "olovrant", "vecera", "ine"];
 
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
@@ -151,23 +157,67 @@ begin
 end $$;`;
 }
 
-function main() {
-  const check = process.argv.includes("--check");
-  const src = readFileSync(MIGRATION, "utf8").split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
-  const a = src.indexOf(BEGIN);
-  const b = src.indexOf(END);
-  if (a === -1 || b === -1 || b < a) throw new Error("V migrácii chýbajú značky SEED.");
-  const next = `${src.slice(0, a + BEGIN.length)}\n${buildSeedSql()}\n${src.slice(b)}`;
+/**
+ * Overí údaje o fotke receptu (`image` v zdrojovom JSON): súbor public/recipes/library/<id>.webp existuje a je
+ * rozumne veľký, autor a odkazy smerujú na unsplash.com (s utm parametrami). Vráti riadok { id, file, credit }.
+ */
+export function validateImage(r) {
+  const im = r.image;
+  const file = `recipes/library/${r.id}.webp`;
+  if (!im || typeof im !== "object") throw new Error(`${r.id}: neplatný objekt image`);
+  if (im.file !== file) throw new Error(`${r.id}: image.file musí byť ${file}`);
+  const abs = path.join(REPO_ROOT, "public", ...file.split("/"));
+  if (!existsSync(abs)) throw new Error(`${r.id}: chýba súbor public/${file}`);
+  if (statSync(abs).size > MAX_IMAGE_BYTES) throw new Error(`${r.id}: fotka je väčšia ako ${MAX_IMAGE_BYTES / 1024} kB`);
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(im.unsplash_id ?? ""))) throw new Error(`${r.id}: neplatné unsplash_id`);
+  if (typeof im.author_name !== "string" || !im.author_name.trim() || im.author_name.length > 120) throw new Error(`${r.id}: chýba author_name`);
+  if (!UNSPLASH_RE.test(String(im.author_url ?? ""))) throw new Error(`${r.id}: author_url musí byť unsplash.com s utm_source=fitpilot`);
+  if (!UNSPLASH_RE.test(String(im.photo_url ?? "")) || !String(im.photo_url).includes(`/photos/${im.unsplash_id}`)) throw new Error(`${r.id}: photo_url musí byť unsplash.com/photos/<id> s utm_source=fitpilot`);
+  return {
+    id: r.id,
+    file,
+    credit: { author_name: im.author_name.trim(), author_url: im.author_url, photo_url: im.photo_url, unsplash_id: im.unsplash_id },
+  };
+}
+
+/** Generovaná časť migrácie 0096: pre každý recept s fotkou jeden `update` globálneho riadku (trainer_id is null). */
+export function buildImagesSql() {
+  const { recipes } = loadRecipeLibrary();
+  const withImage = recipes.filter((r) => r.image).map(validateImage);
+  const stmts = withImage.map(
+    (x) =>
+      `update public.recipes set image_path = ${q(`static:${x.file}`)}, image_credit = ${q(JSON.stringify(x.credit))}::jsonb where external_id = ${q(`fitpilot:${x.id}`)} and trainer_id is null;`,
+  );
+  return `-- fotky ${withImage.length} z ${recipes.length} receptov (zvyšné ostávajú bez fotky); súbory: public/recipes/library/<id>.webp
+${stmts.join("\n")}`;
+}
+
+function sync(file, begin, end, body, label, check) {
+  const raw = readFileSync(file, "utf8");
+  const crlf = raw.includes(String.fromCharCode(13, 10)); // zachová pôvodné zakončenia riadkov súboru
+  const src = raw.split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
+  const a = src.indexOf(begin);
+  const b = src.indexOf(end);
+  if (a === -1 || b === -1 || b < a) throw new Error(`V migrácii ${label} chýbajú značky.`);
+  const next = `${src.slice(0, a + begin.length)}\n${body}\n${src.slice(b)}`;
   if (check) {
     if (next !== src) {
-      console.error("Migrácia 0095 nie je aktuálna — spusti: node scripts/build-recipe-library.mjs");
-      process.exit(1);
+      console.error(`Migrácia ${label} nie je aktuálna — spusti: node scripts/build-recipe-library.mjs`);
+      return false;
     }
-    console.log("Migrácia 0095 je aktuálna.");
-    return;
+    console.log(`Migrácia ${label} je aktuálna.`);
+    return true;
   }
-  writeFileSync(MIGRATION, next);
-  console.log(`Zapísané: ${path.relative(REPO_ROOT, MIGRATION)}`);
+  writeFileSync(file, crlf ? next.split(String.fromCharCode(10)).join(String.fromCharCode(13, 10)) : next);
+  console.log(`Zapísané: ${path.relative(REPO_ROOT, file)}`);
+  return true;
+}
+
+function main() {
+  const check = process.argv.includes("--check");
+  const ok1 = sync(MIGRATION, BEGIN, END, buildSeedSql(), "0095", check);
+  const ok2 = sync(MIGRATION_IMAGES, BEGIN_IMAGES, END_IMAGES, buildImagesSql(), "0096", check);
+  if (!ok1 || !ok2) process.exit(1);
 }
 
 import { fileURLToPath } from "node:url";

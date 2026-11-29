@@ -7,6 +7,7 @@ import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { isPortionUnit, MAX_PORTION_GRAMS, portionGrams, type BaseUnit, type PortionFood, type PortionUnit } from "@/lib/portions";
 import type { Locale } from "@/lib/i18n/locales";
 import { foodNameForLocale } from "@/lib/foodStaples";
+import { isStaticImagePath, staticImageUrl } from "@/lib/recipeImages";
 import { isOwnRecipeImagePath, RECIPE_ENTRY_ID_RE, recipeImagePath, type RecipeIngredient } from "@/lib/recipes";
 
 // Serverové pomocné funkcie receptov (migrácia 0094): fotky v súkromnom buckete `recipes` (zápis a podpisovanie
@@ -64,18 +65,27 @@ export async function storeRecipeImage(admin: SupabaseClient, trainerId: string,
 
 /** Zmaže fotku — len ak cesta patrí tomuto trénerovi a má očakávaný tvar (best effort). */
 export async function removeRecipeImage(admin: SupabaseClient, trainerId: string, path: string | null | undefined): Promise<void> {
-  if (!path || !isOwnRecipeImagePath(trainerId, path)) return;
+  // `static:` = súbor v repozitári (fotka knižnice FitPilot) — v Storage nie je, nikdy sa nemaže
+  if (!path || isStaticImagePath(path) || !isOwnRecipeImagePath(trainerId, path)) return;
   const { error } = await admin.storage.from(RECIPES_BUCKET).remove([path]);
   if (error) console.error("recipes.removeRecipeImage:", error.message);
 }
 
 /**
- * Podpísané URL fotiek (path → url). Volať LEN s cestami z riadkov, ktoré používateľ prečítal pod svojou RLS —
+ * URL fotiek (path → url): súkromné fotky podpísané, `static:` fotky ako verejná cesta. Volať LEN s cestami z riadkov, ktoré používateľ prečítal pod svojou RLS —
  * podpisuje service role. Bez service role alebo pri chybe sa fotky jednoducho nezobrazia.
  */
 export async function signRecipeImages(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const unique = [...new Set(paths.filter((p): p is string => typeof p === "string" && p.length > 0))];
+  const all = [...new Set(paths.filter((p): p is string => typeof p === "string" && p.length > 0))];
+  // statické fotky (`static:recipes/library/<slug>.webp`) sú verejné súbory — bez podpisovania; neplatný tvar sa ignoruje
+  const unique: string[] = [];
+  for (const p of all) {
+    if (isStaticImagePath(p)) {
+      const url = staticImageUrl(p);
+      if (url) out.set(p, url);
+    } else unique.push(p);
+  }
   if (unique.length === 0) return out;
   const admin = tryCreateAdminClient();
   if (!admin) return out;

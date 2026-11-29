@@ -7,9 +7,20 @@ export interface LibraryRecipeText {
   steps: string[];
 }
 
+/** Fotka receptu (Unsplash): súbor je relatívne k public/ (recipes/library/<id>.webp). */
+export interface LibraryRecipeImage {
+  file: string;
+  unsplash_id: string;
+  author_name: string;
+  author_url: string;
+  photo_url: string;
+}
+
 export interface LibraryRecipe {
   id: string;
   file: string;
+  /** fotka (migrácia 0096); recepty bez vhodnej fotky ju nemajú */
+  image?: LibraryRecipeImage;
   slots: string[];
   servings: number;
   min: number;

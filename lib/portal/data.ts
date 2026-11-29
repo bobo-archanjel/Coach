@@ -15,6 +15,7 @@ import { bratislavaToUtcIso, dateKeyInTz, timeInTz } from "@/lib/calendar/month"
 import { MEAL_SLOT_ORDER, scaleFoodMacros, sumMacros, type MealSlot } from "@/lib/meals";
 import { parseIngredients, splitSteps, type RecipeRow } from "@/lib/recipes";
 import { signRecipeImages } from "@/lib/recipesServer";
+import { parseImageCredit } from "@/lib/recipeImages";
 import {
   computeFoodStreak,
   computeTrainingStreak,
@@ -1203,16 +1204,17 @@ async function loadPlanRecipes(
   const ids = [...new Set(days.flatMap((d) => d.groups.flatMap((g) => g.entries.flatMap((e) => (e.recipeId ? [e.recipeId] : [])))))];
   if (ids.length === 0 || !trainerId) return {};
   try {
-    const { data, error } = await supabase
-      .from("recipes")
-      .select("id, name, description, instructions, servings, prep_minutes, image_path, ingredients")
-      .in("id", ids)
-      .eq("trainer_id", trainerId);
+    // image_credit (0096) — pred migráciou stĺpec neexistuje, vtedy sa načíta bez neho
+    const base: string = "id, name, description, instructions, servings, prep_minutes, image_path, ingredients";
+    const withCredit: string = `${base}, image_credit`;
+    let res = await supabase.from("recipes").select(withCredit).in("id", ids).eq("trainer_id", trainerId);
+    if (res.error && isMissingColumn(res.error)) res = await supabase.from("recipes").select(base).in("id", ids).eq("trainer_id", trainerId);
+    const { data, error } = res;
     if (error || !data) {
       if (error) console.error("getPortalNutrition recipes:", error.message);
       return {};
     }
-    const rows = data as unknown as Pick<RecipeRow, "id" | "name" | "description" | "instructions" | "servings" | "prep_minutes" | "image_path" | "ingredients">[];
+    const rows = data as unknown as Pick<RecipeRow, "id" | "name" | "description" | "instructions" | "servings" | "prep_minutes" | "image_path" | "ingredients" | "image_credit">[];
     const urls = await signRecipeImages(rows.map((r) => r.image_path));
     const out: Record<string, PortalRecipe> = {};
     for (const r of rows) {
@@ -1231,6 +1233,7 @@ async function loadPlanRecipes(
           portionBase: i.portion_base ?? null,
         })),
         imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
+        imageCredit: r.image_path && urls.has(r.image_path) ? parseImageCredit(r.image_credit) : null,
       };
     }
     return out;

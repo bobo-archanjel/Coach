@@ -1,0 +1,15 @@
+/* Zdroj fotky receptu (Unsplash) — drobný popisok pod fotkou, tokeny dashboardu aj portálu. */
+.credit {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--paper-faint);
+}
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.credit a:hover {
+  color: var(--paper-dim);
+}
