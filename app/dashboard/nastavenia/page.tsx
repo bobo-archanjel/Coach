@@ -32,6 +32,7 @@ import { siteUrl } from "@/lib/site";
 import { trainerSubdomainBase } from "@/lib/publicPage/subdomain";
 import { readSocials } from "@/lib/publicPage/socials";
 import { LockedNotice } from "../LockedFeature";
+import { hasFullPageLook } from "@/lib/publicPage/visibility";
 import { LeadsPanel, type LeadRow } from "../zaujemcovia/LeadsPanel";
 import { isLeadStatus } from "@/lib/publicPage/leads";
 import brandingStyles from "./branding.module.css";
@@ -50,17 +51,20 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
     tl,
   ] = await Promise.all([getUser(), getTranslations("settings"), getTranslations("language")]);
 
-  // Dopyty sú nezávislé okrem toho, že značka a verejná stránka čakajú na tarifu (Business) — predtým 6 stupňov
+  // Dopyty sú nezávislé okrem toho, že značka a verejná stránka čakajú na tarifu — predtým 6 stupňov
   // round-tripov za sebou, teraz tarifa → všetko ostatné súbežne.
   const billingP = user ? getMyTrainerBilling(user.id) : Promise.resolve(null);
 
-  // uložená značka trénera + verejná stránka (Business; RLS: len vlastný riadok). Pred migráciou 0075 / 0083 tabuľky
-  // chýbajú → prázdne (0081 pridala tmavé logo a ikony; ak ešte nebehla, načíta sa starý tvar bez nich).
+  // uložená značka trénera (Business) + verejná stránka (každá aktívna tarifa; RLS: len vlastný riadok). Pred migráciou
+  // 0075 / 0083 tabuľky chýbajú → prázdne (0081 pridala tmavé logo a ikony; ak ešte nebehla, načíta sa starý tvar bez nich).
   const brandingBlockP = billingP.then(async (billing) => {
     const brandingUnlocked = billing?.state.features.branding === true;
+    // verejná stránka: aktívna tarifa a nie read-only; vzhľad (šablóny, farby) a značka sú len Business
+    const pageUnlocked = !!billing && !billing.state.readOnly;
+    const fullLook = pageUnlocked && hasFullPageLook(billing.state.accessTier);
     let brandingRow: Record<string, string | null> | null = null;
     let publicInitial: PublicPageInitial | null = null;
-    if (!user || !brandingUnlocked) return { brandingUnlocked, brandingRow, publicInitial };
+    if (!user || !pageUnlocked) return { brandingUnlocked, fullLook, brandingRow, publicInitial };
     const base = "brand_name, accent_color, welcome_text, logo_path, photo_path, invite_slug";
     const [res, [prof, svc, gal, tst]] = await Promise.all([
       (async () => {
@@ -128,7 +132,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       // stránka, služby alebo referencie sa nenačítali (výpadok) → uloženie by ich prepísalo prázdnymi, preto sa zakáže
       loadFailed: !!prof.error || !!svc.error || !!tst.error,
     };
-    return { brandingUnlocked, brandingRow, publicInitial };
+    return { brandingUnlocked, fullLook, brandingRow, publicInitial };
   });
 
   // záujemcovia z verejnej stránky (RLS: len vlastní) — súbežne s ostatnými; pred 0083 tabuľka chýba → error, nie pád
@@ -180,7 +184,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       ])
     : Promise.resolve([null, null] as const);
 
-  const [tb, tp, tc, { brandingUnlocked, brandingRow, publicInitial }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt], leads, billing] =
+  const [tb, tp, tc, { brandingUnlocked, fullLook, brandingRow, publicInitial }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt], leads, billing] =
     await Promise.all([
       getTranslations("branding"),
       getTranslations("publicPage.settings"),
@@ -300,17 +304,16 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
           <div className={`${styles.card} ${brandingStyles.wide}`} data-testid="public-page-card">
             <div className={brandingStyles.head}>
               <h3>{tp("title")}</h3>
-              <span className={brandingStyles.badge}>{tp("badge")}</span>
             </div>
             {publicInitial ? (
               <>
                 <p className={brandingStyles.sub}>{tp("subtitle")}</p>
-                <PublicPageForm initial={publicInitial} host={siteHost} siteOrigin={siteUrl()} subdomainBase={trainerSubdomainBase()} businessReady={brandingUnlocked} />
+                <PublicPageForm initial={publicInitial} host={siteHost} siteOrigin={siteUrl()} subdomainBase={trainerSubdomainBase()} fullLook={fullLook} />
               </>
             ) : (
               <>
                 <LockedNotice testId="public-page-locked" feature="publicPage" title={tp("locked.title")} text={tp("locked.text")} linkLabel={tp("locked.upgrade")} />
-                <TemplatePicker initial="klasik" ready={false} hasPage={false} disabledReason="locked" colorsReady={false} />
+                <TemplatePicker initial="klasik" ready={false} hasPage={false} disabledReason="locked" fullLook={false} colorsReady={false} />
               </>
             )}
           </div>
@@ -322,7 +325,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       id: "zaujemcovia",
       label: t("tabs.leads"),
       content: grid(
-        user ? <LeadsPanel rows={leads.rows} error={leads.error} business={billing?.state.features.branding === true} filter={leadsFilter} /> : null,
+        user ? <LeadsPanel rows={leads.rows} error={leads.error} unlocked={!!billing && !billing.state.readOnly} filter={leadsFilter} /> : null,
       ),
     },
     {

@@ -2,7 +2,9 @@
 
 // Nastavenia → „Verejná stránka“ → karta „Vzhľad stránky“: šablóna a pri šablóne s paletou (Klasik) aj farby
 // stránky — 8 paliet a voliteľná vlastná farba tlačidiel. Mení sa len prezentácia (obsah ostáva), takže prepnutie
-// o nič nepripraví. Rádiové skupiny (šípky/Tab fungujú natívne), „Náhľad“ otvorí vlastné dáta vo vybranom vzhľade
+// o nič nepripraví. Celý výber je len pre Business (fullLook); Starter a Pro majú vždy Klasik s predvolenou paletou:
+// ostatné šablóny, palety a vlastná farba sú viditeľné, ale zamknuté (zámok, štítok Business, odkaz na predplatné),
+// klik výber nezmení. Uložený výber po prechode na nižšiu tarifu ostáva v DB (obnoví sa s Business), tu len informácia. Rádiové skupiny (šípky/Tab fungujú natívne), „Náhľad“ otvorí vlastné dáta vo vybranom vzhľade
 // bez uloženia (?sablona=&paleta=&akcent=). Jedno tlačidlo uloží šablónu aj farby. Pravidlá (Business, existujúca
 // stránka, hodnoty) znova overuje server (saveTemplateAction); farby sa posielajú len keď je ich blok zapnutý.
 
@@ -11,12 +13,24 @@ import { useTranslations } from "next-intl";
 import { AppLink as Link } from "@/app/components/AppLink";
 import { hexToRgb, normalizeHex, rgbToHex } from "@/lib/branding/colors";
 import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, pageAccentTone, paletteSwatchBackground, parseRgba, type PaletteId } from "@/lib/publicPage/palettes";
-import { TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
+import { DEFAULT_TEMPLATE, TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@/lib/publicPage/templates";
 import { saveTemplateAction, type TemplateState } from "./publicPageActions";
 import b from "./branding.module.css";
 import tp from "./templatePicker.module.css";
 
 const initialState: TemplateState = { error: null, saved: false };
+
+const UPGRADE_HREF = "/dashboard/predplatne";
+
+/** Malý zámok pri zamknutých voľbách (ikona je dekoratívna, význam nesie text štítka). */
+function LockGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="4" y="11" width="16" height="9" rx="2.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
 
 /** Farebná škvrna za sklom (radiálny prechod) — rovnaký princíp ako pozadie webu. */
 function Blob({ id, cx, cy, r, color, opacity }: { id: string; cx: number; cy: number; r: number; color: string; opacity: number }) {
@@ -48,84 +62,87 @@ function Pane(p: { x: number; y: number; w: number; h: number; r: number; fill: 
 function Thumb({ id, palette, accent }: { id: TemplateId; palette: PaletteId; accent: string | null }) {
   const common = { viewBox: "0 0 120 84", width: "100%", height: "100%", "aria-hidden": true, focusable: false } as const;
   if (id === "sport") {
+    // Bold: čierne pozadie, obrovské meno cez celú šírku s akcentovou bodkou, mono riadok, ostrá fotka a pás služieb
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#07070d" />
-        <Blob id="tsa" cx={20} cy={8} r={46} color="#702ae1" opacity={0.75} />
-        <Blob id="tsb" cx={112} cy={30} r={34} color="#22d3ee" opacity={0.4} />
-        <Blob id="tsc" cx={104} cy={80} r={30} color="#c8f031" opacity={0.3} />
-        <Blob id="tsd" cx={10} cy={74} r={32} color="#c026d3" opacity={0.4} />
-        <Pane x={6} y={4} w={108} h={10} r={5} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.3} />
-        <rect x={12} y={8} width={20} height={2.4} rx={1.2} fill="#fff" />
-        <rect x={88} y={6.4} width={22} height={5.2} rx={2.6} fill="#c8f031" />
-        <rect x={50} y={8.4} width={7} height={1.6} rx={0.8} fill="#a9a9c2" />
-        <rect x={60} y={8.4} width={7} height={1.6} rx={0.8} fill="#a9a9c2" />
-        <rect x={6} y={18} width="108" height="32" rx="8" fill="#2c2a46" />
-        <Pane x={10} y={26} w={64} h={20} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.35} />
-        <rect x={15} y={30} width={10} height={1.8} rx={0.9} fill="#c8f031" />
-        <rect x={15} y={34} width={46} height={6} rx={1.5} fill="#fff" />
-        <rect x={15} y={42} width={16} height={2.6} rx={1.3} fill="#c8f031" />
-        <Pane x={6} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <Pane x={43} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <Pane x={80} y={56} w={34} h={22} r={7} fill="#18162a" op={0.7} edge="#fff" edgeOp={0.28} />
-        <rect x={14} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={51} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={88} y={56.4} width={18} height={1.2} rx={0.6} fill="#c8f031" />
-        <rect x={11} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
-        <rect x={48} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
-        <rect x={85} y={62} width={14} height={4.6} rx={1} fill="none" stroke="#c8f031" strokeWidth="0.7" />
+        <rect width="120" height="84" fill="#0a0a0a" />
+        <rect x={8} y={6} width={26} height={2.4} rx={0} fill="#f2f1ed" />
+        <rect x={80} y={6} width={8} height={1.4} fill="#94938d" />
+        <rect x={92} y={6} width={8} height={1.4} fill="#94938d" />
+        <rect x={104} y={4.4} width={8} height={4.6} fill="#c8f031" />
+        <rect x={0} y={12} width={120} height={0.5} fill="#f2f1ed" fillOpacity="0.2" />
+        <rect x={8} y={17} width={40} height={1.6} fill="#94938d" />
+        <rect x={8} y={22} width={88} height={13} fill="#f2f1ed" />
+        <rect x={8} y={37} width={70} height={13} fill="#f2f1ed" />
+        <circle cx={82} cy={47.2} r={2.6} fill="#c8f031" />
+        <rect x={86} y={22} width={26} height={30} fill="#3b3f47" />
+        <rect x={8} y={55} width={104} height={0.5} fill="#f2f1ed" fillOpacity="0.3" />
+        <rect x={8} y={60} width={6} height={2} fill="#c8f031" />
+        <rect x={20} y={60} width={46} height={3} fill="#f2f1ed" />
+        <rect x={96} y={60} width={16} height={3} fill="#f2f1ed" fillOpacity="0.6" />
+        <rect x={8} y={68} width={104} height={0.5} fill="#f2f1ed" fillOpacity="0.3" />
+        <rect x={8} y={73} width={6} height={2} fill="#c8f031" />
+        <rect x={20} y={73} width={38} height={3} fill="#f2f1ed" />
+        <rect x={96} y={73} width={16} height={3} fill="#f2f1ed" fillOpacity="0.6" />
       </svg>
     );
   }
   if (id === "minimal") {
+    // Editorial: krémový papier, obrovské tenké verzálky s kapsulovou fotkou, tenké linky, obsah čísla
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#f4f0e8" />
-        <Blob id="tma" cx={18} cy={6} r={44} color="#e8d6b6" opacity={0.95} />
-        <Blob id="tmb" cx={110} cy={36} r={32} color="#c2d0b8" opacity={0.7} />
-        <Blob id="tmc" cx={14} cy={80} r={34} color="#eed0c0" opacity={0.7} />
-        <Pane x={8} y={4} w={104} h={10} r={5} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.9} />
-        <rect x={14} y={7.6} width={20} height={2.6} rx={1} fill="#15140f" />
-        <rect x={64} y={8} width={8} height={1.6} rx={0.8} fill="#686356" />
-        <rect x={76} y={8} width={8} height={1.6} rx={0.8} fill="#686356" />
-        <rect x={92} y={6} width={16} height={5.4} rx={2.7} fill="#1f4a3a" />
-        <Pane x={8} y={20} w={22} h={5} r={2.5} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.9} />
-        <rect x={8} y={29} width={58} height={6.4} rx={1} fill="#15140f" />
-        <rect x={8} y={38} width={40} height={6.4} rx={1} fill="#15140f" />
-        <rect x={8} y={48} width={32} height={2.2} rx={1.1} fill="#686356" />
-        <rect x={8} y={54} width={20} height={5.4} rx={2.7} fill="#1f4a3a" />
-        <Pane x={80} y={18} w={32} h={42} r={7} fill="#fffcf5" op={0.65} edge="#fff" edgeOp={0.95} />
-        <rect x={83} y={21} width={26} height={36} rx={4.5} fill="#d4c9b6" />
-        <Pane x={8} y={65} w={104} h={15} r={6} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.95} />
-        <rect x={14} y={68} width={34} height={2.4} rx={1.2} fill="#15140f" />
-        <rect x={92} y={68} width={14} height={2.4} rx={1.2} fill="#15140f" />
-        <rect x={14} y={73.4} width={92} height={0.5} fill="#3c3219" fillOpacity="0.3" />
+        <rect width="120" height="84" fill="#f3efe7" />
+        <rect x={8} y={5} width={26} height={2.4} rx={1} fill="#14130f" />
+        <rect x={72} y={5.4} width={8} height={1.4} rx={0.7} fill="#6a6458" />
+        <rect x={84} y={5.4} width={8} height={1.4} rx={0.7} fill="#6a6458" />
+        <rect x={96} y={5.4} width={16} height={1.4} rx={0.7} fill="#14130f" />
+        <rect x={0} y={11} width={120} height={0.5} fill="#14130f" />
+        <rect x={8} y={17} width={52} height={9} rx={1} fill="#14130f" />
+        <rect x={64} y={18} width={24} height={7} rx={3.5} fill="#8a8f98" />
+        <rect x={42} y={29} width={70} height={9} rx={1} fill="#14130f" />
+        <rect x={8} y={43} width={104} height={0.5} fill="#14130f" />
+        <rect x={8} y={48} width={30} height={2} rx={1} fill="#6a6458" />
+        <rect x={50} y={48} width={36} height={2.6} rx={1} fill="#14130f" fillOpacity="0.8" />
+        <rect x={8} y={56} width={104} height={0.5} fill="#14130f" fillOpacity="0.3" />
+        <rect x={8} y={60} width={44} height={3.4} rx={1} fill="#14130f" />
+        <rect x={56} y={64} width={44} height={0.7} fill="#14130f" fillOpacity="0.4" />
+        <rect x={102} y={60} width={10} height={3.4} rx={1} fill="#14130f" />
+        <rect x={8} y={70} width={104} height={0.5} fill="#14130f" fillOpacity="0.3" />
+        <rect x={8} y={74} width={36} height={3.4} rx={1} fill="#14130f" />
+        <rect x={56} y={78} width={44} height={0.7} fill="#14130f" fillOpacity="0.4" />
+        <rect x={102} y={74} width={10} height={3.4} rx={1} fill="#14130f" />
       </svg>
     );
   }
   if (id === "wellness") {
+    // Fresh: biele pozadie, plávajúca pill lišta, „Ahoj, som (fotka) meno“, bento karty a sivé karty služieb
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#fdf3ec" />
-        <Blob id="twa" cx={14} cy={6} r={42} color="#ffbe96" opacity={0.9} />
-        <Blob id="twb" cx={112} cy={22} r={32} color="#ffa5c8" opacity={0.65} />
-        <Blob id="twc" cx={20} cy={62} r={30} color="#c4afff" opacity={0.7} />
-        <Blob id="twd" cx={108} cy={74} r={32} color="#aadab6" opacity={0.8} />
-        <Pane x={8} y={4} w={104} h={10} r={5} fill="#fffaf6" op={0.7} edge="#fff" edgeOp={0.95} />
-        <rect x={14} y={7.8} width={22} height={2.6} rx={1.3} fill="#3a2a31" />
-        <rect x={86} y={6} width={22} height={5.4} rx={2.7} fill="#3f7a5c" />
-        <rect x={8} y={21} width={50} height={6.4} rx={3.2} fill="#3a2a31" />
-        <rect x={8} y={30} width={36} height={6.4} rx={3.2} fill="#3a2a31" />
-        <rect x={8} y={40} width={42} height={2.4} rx={1.2} fill="#735e68" />
-        <rect x={8} y={47} width={22} height={6.4} rx={3.2} fill="#3f7a5c" />
-        <path d="M70 53V30a15 15 0 0 1 30 0v23a3 3 0 0 1-3 3H73a3 3 0 0 1-3-3Z" fill="#e4b9a4" />
-        <path d="M70 53V30a15 15 0 0 1 30 0v23a3 3 0 0 1-3 3H73a3 3 0 0 1-3-3Z" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="1.6" />
-        <Pane x={8} y={60} w={32} h={18} r={8} fill="#fffaf6" op={0.7} edge="#fff" edgeOp={0.95} />
-        <Pane x={44} y={60} w={32} h={18} r={8} fill="#e0f0e4" op={0.75} edge="#fff" edgeOp={0.95} />
-        <Pane x={80} y={60} w={32} h={18} r={8} fill="#e8dcff" op={0.75} edge="#fff" edgeOp={0.95} />
-        <rect x={12} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
-        <rect x={48} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
-        <rect x={84} y={64} width={13} height={4} rx={2} fill="#3f7a5c" />
+        <rect width="120" height="84" fill="#ffffff" />
+        <rect x={10} y={4} width={100} height={10} rx={5} fill="#ffffff" stroke="#111114" strokeOpacity="0.12" strokeWidth="0.6" />
+        <rect x={16} y={8} width={20} height={2.4} rx={1.2} fill="#111114" />
+        <rect x={52} y={8.4} width={7} height={1.6} rx={0.8} fill="#62626b" />
+        <rect x={62} y={8.4} width={7} height={1.6} rx={0.8} fill="#62626b" />
+        <rect x={88} y={6} width={20} height={6} rx={3} fill="#3f7a5c" />
+        <rect x={10} y={20} width={30} height={7} rx={3.5} fill="#8a8a92" />
+        <circle cx={46} cy={23.5} r={4.4} fill="#c9ccd2" />
+        <circle cx={46} cy={22.4} r={1.6} fill="#6b6f78" />
+        <rect x={10} y={30} width={56} height={7} rx={3.5} fill="#111114" />
+        <rect x={10} y={40} width={44} height={2} rx={1} fill="#8a8a92" />
+        <rect x={10} y={45} width={20} height={6} rx={3} fill="#3f7a5c" />
+        <rect x={33} y={45} width={14} height={6} rx={3} fill="#f5f5f7" />
+        <rect x={10} y={56} width={48} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={15} y={61} width={34} height={2} rx={1} fill="#111114" fillOpacity="0.7" />
+        <rect x={15} y={66} width={26} height={1.4} rx={0.7} fill="#111114" fillOpacity="0.3" />
+        <rect x={15} y={70} width={30} height={1.4} rx={0.7} fill="#111114" fillOpacity="0.3" />
+        <rect x={62} y={56} width={22} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={67} y={61} width={12} height={5} rx={2.5} fill="#ffffff" />
+        <rect x={67} y={69} width={10} height={1.6} rx={0.8} fill="#111114" fillOpacity="0.3" />
+        <rect x={88} y={20} width={22} height={32} rx={5} fill="#d9dce2" />
+        <circle cx={99} cy={33} r={5} fill="#8d929b" />
+        <path d="M91 52c0-8 4-12 8-12s8 4 8 12Z" fill="#8d929b" />
+        <rect x={88} y={56} width={22} height={22} rx={5} fill="#f5f5f7" />
+        <rect x={92} y={60} width={14} height={3} rx={1.5} fill="#3f7a5c" />
       </svg>
     );
   }
@@ -215,14 +232,19 @@ export function TemplatePicker({
   ready,
   hasPage,
   disabledReason,
+  fullLook,
   palette = DEFAULT_PALETTE,
   pageAccent = null,
   colorsReady = false,
 }: {
+  /** uložená šablóna (môže byť nedostupná po prechode na nižšiu tarifu) */
   initial: TemplateId;
   ready: boolean;
   hasPage: boolean;
+  /** "locked" = tréner nemá aktívnu tarifu (celá stránka je zamknutá) */
   disabledReason: PickerDisabled;
+  /** tarifa Business: všetky šablóny, palety a vlastná farba tlačidiel (inak len Klasik s predvolenou paletou) */
+  fullLook: boolean;
   /** uložená paleta a vlastná farba tlačidiel (null = farba palety) */
   palette?: PaletteId;
   pageAccent?: string | null;
@@ -231,22 +253,31 @@ export function TemplatePicker({
 }) {
   const t = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(saveTemplateAction, initialState);
-  const active: TemplateId = state.saved && state.template ? state.template : initial;
-  const activePalette: PaletteId = state.saved && state.palette ? state.palette : palette;
-  const activeAccent: string | null = state.saved && state.pageAccent !== undefined ? state.pageAccent : pageAccent;
-  const [picked, setPicked] = useState<TemplateId>(initial);
-  const [pickedPalette, setPickedPalette] = useState<PaletteId>(palette);
-  const [accent, setAccent] = useState<string | null>(pageAccent);
+  // bez Business sa vždy použije Klasik s predvolenou paletou a bez vlastnej farby (uložené hodnoty sa nemenia)
+  const savedTemplate: TemplateId = fullLook ? initial : DEFAULT_TEMPLATE;
+  const savedPalette: PaletteId = fullLook ? palette : DEFAULT_PALETTE;
+  const savedAccent: string | null = fullLook ? pageAccent : null;
+  const active: TemplateId = state.saved && state.template ? state.template : savedTemplate;
+  const activePalette: PaletteId = state.saved && state.palette ? state.palette : savedPalette;
+  const activeAccent: string | null = state.saved && state.pageAccent !== undefined ? state.pageAccent : savedAccent;
+  // uložený výber, ktorý tarifa teraz nepustí (po prechode z Business) — len informácia, nič sa neprepíše
+  const hasHiddenChoice = !fullLook && disabledReason === null && (initial !== DEFAULT_TEMPLATE || palette !== DEFAULT_PALETTE || pageAccent !== null);
+  const [picked, setPicked] = useState<TemplateId>(savedTemplate);
+  const [pickedPalette, setPickedPalette] = useState<PaletteId>(savedPalette);
+  const [accent, setAccent] = useState<string | null>(savedAccent);
   // naposledy vybraná vlastná farba (po vypnutí a zapnutí sa vráti) a rozpísaný hex v textovom poli
-  const [lastAccent, setLastAccent] = useState<string | null>(pageAccent);
-  const [hexDraft, setHexDraft] = useState((pageAccent ?? "").toUpperCase());
+  const [lastAccent, setLastAccent] = useState<string | null>(savedAccent);
+  const [hexDraft, setHexDraft] = useState((savedAccent ?? "").toUpperCase());
 
-  // dôvod vypnutia: tarifa → ešte neuložená stránka → databáza bez migrácie
+  // dôvod vypnutia: aktívna tarifa → ešte neuložená stránka → databáza bez migrácie (voľby len pre Business sa zamykajú osobitne)
   const reason = disabledReason === "locked" ? t("disabled.locked") : !hasPage ? t("disabled.needPage") : !ready ? t("disabled.notReady") : null;
   const disabled = reason !== null;
+  /** zámok jednej voľby: bez Business sa dá vybrať len Klasik a predvolená paleta */
+  const templateLocked = (id: TemplateId) => !fullLook && id !== DEFAULT_TEMPLATE;
+  const paletteLocked = (id: PaletteId) => !fullLook && id !== DEFAULT_PALETTE;
   // farby stránky má zatiaľ len šablóna s paletou (Klasik); bez migrácie 0091 sú vypnuté a nič sa neposiela
   const colorsShown = TEMPLATES[picked].colors === "palette";
-  const colorsOn = colorsShown && colorsReady && !disabled;
+  const colorsOn = colorsShown && colorsReady && !disabled && fullLook;
   const dirty = picked !== active || (colorsOn && (pickedPalette !== activePalette || accent !== activeAccent));
 
   function changeAccent(next: string | null) {
@@ -258,7 +289,7 @@ export function TemplatePicker({
   /** Náhľad bez uloženia: šablóna + pri palete aj neuložené farby (akcent=paleta = bez vlastnej farby). */
   function previewHref(id: TemplateId): string {
     const q = new URLSearchParams({ sablona: id });
-    if (TEMPLATES[id].colors === "palette" && colorsReady) {
+    if (TEMPLATES[id].colors === "palette" && colorsReady && fullLook) {
       q.set("paleta", pickedPalette);
       if (accent) q.set("akcent", accent.slice(1));
       else if (activeAccent) q.set("akcent", "paleta");
@@ -277,25 +308,49 @@ export function TemplatePicker({
           {reason}
         </p>
       )}
+      {!reason && !fullLook && (
+        <p className={tp.tierNote} data-testid="template-picker-tier-note">
+          <LockGlyph /> {t("tier.note")}{" "}
+          <Link href={UPGRADE_HREF} className={tp.unlock} data-testid="template-picker-unlock">
+            {t("tier.unlock")}
+          </Link>
+        </p>
+      )}
+      {hasHiddenChoice && (
+        <p className={tp.note} role="note" data-testid="template-picker-downgrade">
+          {t("tier.downgraded", { name: t(`names.${initial}`) })}
+        </p>
+      )}
       <form action={formAction}>
         <fieldset className={tp.group} disabled={disabled || pending}>
           <legend className={tp.legend}>{t("legend")}</legend>
           {TEMPLATE_IDS.map((id) => {
             const isActive = id === active;
+            const locked = templateLocked(id);
             return (
-              <div key={id} className={`${tp.option} ${picked === id ? tp.optionOn : ""}`} data-template-option={id}>
+              <div key={id} className={`${tp.option} ${picked === id ? tp.optionOn : ""} ${locked ? tp.optionLocked : ""}`} data-template-option={id} data-locked={locked ? "true" : undefined}>
                 <label className={tp.label}>
-                  <input type="radio" name="template" value={id} checked={picked === id} onChange={() => setPicked(id)} className={tp.radio} />
+                  <input type="radio" name="template" value={id} checked={picked === id} disabled={locked} onChange={() => !locked && setPicked(id)} className={tp.radio} />
                   <span className={tp.thumb}>
                     <Thumb id={id} palette={pickedPalette} accent={accent} />
                   </span>
                   <span className={tp.name}>
                     {t(`names.${id}`)}
                     {isActive && <span className={tp.badge}>{t("active")}</span>}
+                    {locked && (
+                      <span className={tp.lockTag} data-testid={`template-lock-${id}`}>
+                        <LockGlyph /> {t("tier.badge")}
+                      </span>
+                    )}
                   </span>
                   <span className={tp.desc}>{t(`descriptions.${id}`)}</span>
                 </label>
-                {hasPage && (
+                {locked && (
+                  <Link href={UPGRADE_HREF} className={tp.preview} data-testid={`template-unlock-${id}`}>
+                    {t("tier.unlock")}
+                  </Link>
+                )}
+                {hasPage && !locked && (
                   <Link href={previewHref(id)} className={tp.preview} data-testid={`template-preview-${id}`}>
                     {t("preview")}
                   </Link>
@@ -319,22 +374,32 @@ export function TemplatePicker({
                   {t("colorsNotReady")}
                 </p>
               )}
+              {!fullLook && !disabled && (
+                <p className={tp.tierNote} data-testid="page-colors-tier-note">
+                  <LockGlyph /> {t("tier.colors")}{" "}
+                  <Link href={UPGRADE_HREF} className={tp.unlock} data-testid="page-colors-unlock">
+                    {t("tier.unlock")}
+                  </Link>
+                </p>
+              )}
               <fieldset className={tp.palettes} disabled={!colorsOn || pending}>
                 <legend className={tp.legend}>{t("paletteLegend")}</legend>
                 {PALETTE_IDS.map((id) => {
                   const p = PALETTES[id];
                   const on = pickedPalette === id;
+                  const locked = paletteLocked(id);
                   // bodka = farba tlačidiel v tejto palete (pri vybranej aj s vlastnou farbou)
                   const dot = pageAccentTone(p, on ? accent : null).fill;
                   return (
-                    <label key={id} className={`${tp.pal} ${on ? tp.palOn : ""}`} data-palette-option={id}>
-                      <input type="radio" name="palette" value={id} checked={on} onChange={() => setPickedPalette(id)} className={tp.radio} />
+                    <label key={id} className={`${tp.pal} ${on ? tp.palOn : ""} ${locked ? tp.palLocked : ""}`} data-palette-option={id} data-locked={locked ? "true" : undefined}>
+                      <input type="radio" name="palette" value={id} checked={on} disabled={locked} onChange={() => !locked && setPickedPalette(id)} className={tp.radio} />
                       <span className={tp.palSwatch} style={{ background: paletteSwatchBackground(p, on ? accent : null) }} data-tone={p.tone} aria-hidden="true">
                         <span className={tp.palDot} style={{ background: dot }} />
                       </span>
                       <span className={tp.palName}>
                         {t(`palettes.${id}`)}
                         {colorsReady && id === activePalette && active === "klasik" && <span className={tp.badge}>{t("active")}</span>}
+                        {locked && <LockGlyph />}
                       </span>
                     </label>
                   );

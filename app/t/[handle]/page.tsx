@@ -8,11 +8,11 @@ import { loadPublicPage } from "@/lib/publicPage/server";
 import { buildPageMetadata, buildPageJsonLd } from "@/lib/publicPage/seo";
 import { TrainerPublicPage } from "../TrainerPublicPage";
 
-/* /t/<handle> — verejná stránka trénera s Business. Žiadna session a žiadne dáta konkrétneho
+/* /t/<handle> — verejná stránka trénera s aktívnou tarifou (Starter, Pro, Business). Žiadna session a žiadne dáta konkrétneho
    návštevníka; dáta stránky sa čítajú cez server cache (unstable_cache, tag + 5 min), takže DB sa
    nezaťažuje pri každej návšteve. Po uložení v nastaveniach sa cache zahodí (revalidateTag); stratu
-   Business alebo odpublikovanie zachytí najneskôr po 5 minútach. Neexistujúca, nepublikovaná aj „vypnutá“
-   stránka (tréner bez Business) = rovnaké 404. Celá appka beží s jazykom z cookie (next-intl), preto
+   tarify alebo odpublikovanie zachytí najneskôr po 5 minútach. Neexistujúca, nepublikovaná aj „vypnutá“
+   stránka (tréner bez aktívnej tarify) = rovnaké 404. Celá appka beží s jazykom z cookie (next-intl), preto
    nejde o statický export, ale o ľahko renderovanú stránku. */
 
 type Params = { params: Promise<{ handle: string }> };

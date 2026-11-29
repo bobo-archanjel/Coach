@@ -11,7 +11,7 @@ import { DEFAULT_ACCENT } from "@/lib/branding/colors";
 
 /* GET /t/<handle>/og — náhľadový obrázok 1200×630 pre zdieľanie odkazu (OpenGraph/Twitter).
    Verejný, bez session: vykreslí len verejné polia publikovanej stránky (názov, nadpis, miesto, logo/fotka
-   z verejného bucketu, bez nich iniciály). Nepublikovaná / bez Business / neplatný handle = jednoduchý
+   z verejného bucketu, bez nich iniciály). Nepublikovaná / bez aktívnej tarify / neplatný handle = jednoduchý
    generický FitPilot obrázok (nie 404 — odkaz so zlým handle sa zdieľa aj tak a nemá ostať bez náhľadu).
    Farby: šablóna s paletou (Klasik) = paleta stránky (pozadie so škvrnami, text, farba tlačidiel), ostatné šablóny
    tmavý podklad s farbou značky trénera. */

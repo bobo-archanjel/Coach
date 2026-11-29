@@ -7,8 +7,8 @@ import brandingStyles from "@/app/dashboard/nastavenia/branding.module.css";
 import { LockedNotice } from "../LockedFeature";
 import l from "./leads.module.css";
 
-/* Zoznam záujemcov z verejnej stránky — záložka Nastavenia → Záujemcovia. Číta sa cez RLS (len vlastní). Bez Business
-   a bez uložených záujemcov ukáže zamknutú kartu; po strate Business ostanú existujúci záujemcovia viditeľní
+/* Zoznam záujemcov z verejnej stránky — záložka Nastavenia → Záujemcovia. Číta sa cez RLS (len vlastní). Bez aktívnej tarify
+   (read-only) a bez uložených záujemcov ukáže zamknutú kartu; po strate tarify ostanú existujúci záujemcovia viditeľní
    (dá sa ich vybaviť aj zmazať). Pred migráciou 0083 tabuľka chýba → „nepodarilo sa načítať“, nie pád.
    Riadok: meno, vybraná služba (inak cieľ) · dátum, stav. */
 
@@ -26,13 +26,13 @@ export interface LeadRow {
 /** Adresa záložky Záujemcovia (voliteľne s filtrom stavu). */
 export const LEADS_TAB_HREF = "/dashboard/nastavenia?sekcia=zaujemcovia";
 
-export async function LeadsPanel({ rows: all, error, business, filter }: { rows: LeadRow[]; error: boolean; business: boolean; filter: LeadStatus | "all" }) {
+export async function LeadsPanel({ rows: all, error, unlocked, filter }: { rows: LeadRow[]; error: boolean; unlocked: boolean; filter: LeadStatus | "all" }) {
   const [t, tl, locale] = await Promise.all([getTranslations("publicPage.leads"), getTranslations("publicPage.lead.goals"), getLocale()]);
   const rows = filter === "all" ? all : all.filter((r) => r.status === filter);
   const dateFmt = new Intl.DateTimeFormat(intlLocale(locale as Locale), { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bratislava" });
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s, all.filter((r) => r.status === s).length])) as Record<LeadStatus, number>;
 
-  if (!business && all.length === 0) {
+  if (!unlocked && all.length === 0) {
     return <LockedNotice testId="leads-locked" title={t("locked.title")} text={t("locked.text")} linkLabel={t("locked.upgrade")} />;
   }
 

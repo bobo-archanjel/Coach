@@ -6,8 +6,7 @@ import styles from "../site.module.css";
 import { ServicePick } from "./ServicePick";
 import { ArrowIcon, CheckIcon, Section, StarIcon } from "./shared";
 
-/* Služby a ceny. Jedno značkovanie, vzhľad podľa variantu: cards (základné cenníkové karty), numbered (šport,
-   číslované), list (minimal, elegantný cenník), soft (wellness, mäkké karty). Cena je text od trénera (nič sa nepočíta).
+/* Služby a ceny. Používa ho už len Klasik (variant pricing, cenník, ktorý predáva). Cena je text od trénera (nič sa nepočíta).
    „Mám záujem“ (ServicePick) vedie na formulár a vyberie v ňom službu; zvýraznená služba má data-featured.
    Variant „pricing“ (klasik) má vlastné značkovanie cenníka, ktorý predáva — viď Pricing nižšie. */
 export async function Services({ page, spec, band }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt" }) {

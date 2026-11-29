@@ -5,7 +5,7 @@ import styles from "../site.module.css";
 import { Section, SectionHead } from "./shared";
 
 /* „O mne“ + špecializácie (štítky / zoznam s fajkami podľa šablóny). Bez bio aj špecializácií sa nevykreslí.
-   Varianty: split (nadpis vľavo, text vpravo), editorial (minimal), centered (wellness). */
+   Používa ho už len Klasik (variant split: nadpis vľavo, text vpravo). */
 export async function About({ page, spec, band }: { page: PublicPageData; spec: SectionSpec; band: "base" | "alt" }) {
   if (!page.bio && page.specializations.length === 0) return null;
   const t = await getTranslations("publicPage");

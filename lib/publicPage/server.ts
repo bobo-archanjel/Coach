@@ -13,11 +13,13 @@ import { coercePalette } from "./palettes";
 import { readServices } from "./profile";
 import { readSocials } from "./socials";
 import { coerceTemplate } from "./templates";
+import { applyTierLook } from "./visibility";
 import type { PublicPageData } from "./types";
 
 // FitPilot — načítanie verejnej stránky trénera. Verejné čítanie ide VÝHRADNE cez SECURITY DEFINER RPC
-// get_public_trainer_page (0083), ktoré vracia len publikované stránky trénerov s Business; volá sa so
-// service role po overení tvaru handle (náhodné cesty sa do DB vôbec nedostanú).
+// get_public_trainer_page (0083, od 0093 pre každú aktívnu tarifu), ktoré vracia len publikované stránky trénerov
+// s aktívnou tarifou; volá sa so service role po overení tvaru handle (náhodné cesty sa do DB vôbec nedostanú).
+// Starter/Pro vykreslí SQL aj appka (applyTierLook) ako Klasik s predvolenou paletou, bez loga a s menom z profilu.
 
 const UUID_PATH = /^[0-9a-f-]{36}\/gallery-[0-9a-f-]{36}\.webp$/;
 
@@ -39,6 +41,8 @@ interface RpcPage {
   gallery?: unknown;
   testimonials?: unknown;
   template?: unknown;
+  /** 0093 — tarifa trénera (starter | pro | business); pred migráciou chýba (vtedy SQL vracia len Business) */
+  page_tier?: unknown;
   /** 0091 — pred migráciou chýba (→ predvolená paleta, bez vlastnej farby) */
   palette?: unknown;
   page_accent?: unknown;
@@ -61,7 +65,7 @@ export function toPublicPage(row: RpcPage): PublicPageData | null {
   const handle = str(row.handle);
   if (!isHandleShape(handle)) return null;
   const accent = typeof row.accent_color === "string" ? row.accent_color : null;
-  return {
+  const page: PublicPageData = {
     handle,
     displayName: cleanLine(row.display_name),
     headline: cleanLine(row.headline),
@@ -91,10 +95,13 @@ export function toPublicPage(row: RpcPage): PublicPageData | null {
     pageAccent: normalizeHex(row.page_accent),
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
   };
+  // tarifa z RPC (0093): ne-Business sa vždy vykreslí ako Klasik s predvolenou paletou, bez loga (obrana popri SQL);
+  // bez poľa (staré RPC) SQL vracalo len Business, takže sa nič nemení
+  return row.page_tier === undefined ? page : applyTierLook(page, typeof row.page_tier === "string" ? row.page_tier : null);
 }
 
 /**
- * Verejná stránka podľa handle. `null` = neexistuje / nepublikovaná / tréner bez Business / chyba
+ * Verejná stránka podľa handle. `null` = neexistuje / nepublikovaná / tréner bez aktívnej tarify / chyba
  * (fail-closed: chyba DB = 404, nikdy nepublikovaný obsah).
  */
 export const PUBLIC_PAGE_TAG = "public-page";
@@ -113,7 +120,7 @@ const fetchPublicPageRaw = unstable_cache(
   { revalidate: PUBLIC_PAGE_TTL_S, tags: [PUBLIC_PAGE_TAG] },
 );
 
-/** Zlý handle / nepublikovaná / bez Business / chyba → null (v cache sa „nenájdené“ drží najviac 5 min alebo do uloženia trénera). */
+/** Zlý handle / nepublikovaná / bez aktívnej tarify / chyba → null (v cache sa „nenájdené“ drží najviac 5 min alebo do uloženia trénera). */
 export const loadPublicPage = cache(async (handle: string): Promise<PublicPageData | null> => {
   if (!isHandleShape(handle)) return null;
   try {
@@ -152,8 +159,11 @@ async function loadOwnProfile(supabase: SupabaseClient, trainerId: string) {
   return res;
 }
 
-/** Vlastná stránka trénera (aj nepublikovaná) cez bežný klient a RLS — pre nastavenia a náhľad. */
-export async function loadOwnPage(supabase: SupabaseClient, trainerId: string): Promise<{ page: PublicPageData | null; published: boolean; row: OwnRow | null }> {
+/**
+ * Vlastná stránka trénera (aj nepublikovaná) cez bežný klient a RLS — pre nastavenia a náhľad. `tier` = tarifa trénera
+ * (z billing_effective_tier na serveri): náhľad ukáže to, čo uvidí verejnosť (Starter/Pro = Klasik, bez loga, meno z profilu).
+ */
+export async function loadOwnPage(supabase: SupabaseClient, trainerId: string, tier: string | null | undefined): Promise<{ page: PublicPageData | null; published: boolean; row: OwnRow | null }> {
   const [profile, services, gallery, testimonials, branding, trainerProfile] = await Promise.all([
     loadOwnProfile(supabase, trainerId),
     withColumnFallback(SERVICE_COLUMN_SETS, (cols) => supabase.from("trainer_services").select(cols).eq("trainer_id", trainerId).order("position")).then((r) => r.res),
@@ -170,9 +180,10 @@ export async function loadOwnPage(supabase: SupabaseClient, trainerId: string): 
   const p = profile.data as Record<string, unknown> | null;
   if (!p) return { page: null, published: false, row: null };
   const b = (branding.data ?? {}) as Record<string, unknown>;
-  const page = toPublicPage({
+  const fullName = str(obj(trainerProfile.data).full_name);
+  const built = toPublicPage({
     ...p,
-    display_name: str(b.brand_name) || str(obj(trainerProfile.data).full_name),
+    display_name: str(b.brand_name) || fullName,
     accent_color: b.accent_color,
     logo_path: b.logo_path,
     logo_dark_path: b.logo_dark_path,
@@ -181,6 +192,7 @@ export async function loadOwnPage(supabase: SupabaseClient, trainerId: string): 
     gallery: ((gallery.data ?? []) as { path: string }[]).map((g) => g.path),
     testimonials: testimonials.data ?? [],
   });
+  const page = built ? applyTierLook(built, tier, cleanLine(fullName)) : null;
   return { page, published: p.published === true, row: p as unknown as OwnRow };
 }
 

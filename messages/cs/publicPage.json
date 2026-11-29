@@ -83,11 +83,10 @@
   },
   "settings": {
     "title": "Veřejná stránka",
-    "badge": "Business",
     "subtitle": "Vlastní stránka s tvým jménem, službami a formulářem pro nové klienty. Hodí se na Instagram nebo vizitku.",
     "locked": {
-      "title": "Veřejná stránka je součástí tarifu Business",
-      "text": "Získej vlastní adresu, na které najdou noví klienti tvé služby, ceny i kontaktní formulář.",
+      "title": "Veřejná stránka potřebuje aktivní tarif",
+      "text": "Obnov předplatné a vlastní adresa s tvými službami a kontaktním formulářem se znovu zpřístupní.",
       "upgrade": "Zobrazit tarify"
     },
     "stateLive": "Zveřejněná",
@@ -195,8 +194,10 @@
       "templateUnavailable": "Šablony budou dostupné po aktualizaci databáze.",
       "paletteInvalid": "Tato paleta neexistuje.",
       "pageAccentInvalid": "Barva tlačítek musí být ve tvaru #RRGGBB.",
-      "colorsUnavailable": "Šablona je uložená. Barvy budou dostupné po aktualizaci databáze."
-    }
+      "colorsUnavailable": "Šablona je uložená. Barvy budou dostupné po aktualizaci databáze.",
+      "templateLocked": "Šablony, palety a vlastní barva tlačítek jsou součástí tarifu Business."
+    },
+    "needBrandingLocked": "Logo, barva značky, šablony a barvy stránky jsou součástí tarifu Business. Tvoje stránka má vzhled Klasik."
   },
   "dash": {
     "title": "Zájemci",
@@ -249,7 +250,7 @@
     "deleteNo": "Zrušit",
     "deleting": "Mažu…",
     "locked": {
-      "title": "Zájemci jsou součástí veřejné stránky v tarifu Business",
+      "title": "Zájemci jsou dostupní s aktivním tarifem",
       "text": "S veřejnou stránkou ti noví klienti píšou přímo přes formulář a ty je spravuješ na jednom místě.",
       "upgrade": "Zobrazit tarify"
     },
@@ -289,18 +290,18 @@
     "previewBannerPalette": "Náhled šablony „{name}“ v paletě „{palette}“ s tvými údaji — zatím není uložená.",
     "names": {
       "klasik": "Klasik",
-      "sport": "Sport",
-      "minimal": "Minimal",
-      "wellness": "Wellness"
+      "sport": "Bold",
+      "minimal": "Editorial",
+      "wellness": "Fresh"
     },
     "descriptions": {
       "klasik": "Moderní skleněný web v barvách podle tebe a s výrazným ceníkem.",
-      "sport": "Tmavý, odvážný gym web s velkou fotkou a výrazným písmem.",
-      "minimal": "Elegantní časopisecký web: serif, vzduch, ceník.",
-      "wellness": "Jemný, teplý web se zaoblenými tvary a obloukovou fotkou."
+      "sport": "Tmavé portfolio s obřím jménem, pásem specializací a číslovanými službami.",
+      "minimal": "Světlé časopisecké portfolio na krémovém papíře: obří tenké písmo, fotka v nadpisu, služby jako obsah čísla.",
+      "wellness": "Světlé, vzdušné portfolio: velké „Ahoj, jsem…“, bento karty s tebou a tvým zaměřením a jemné šedé karty služeb."
     },
     "disabled": {
-      "locked": "Šablony jsou součástí tarifu Business.",
+      "locked": "Výběr vzhledu je dostupný s aktivním tarifem.",
       "needPage": "Nejdřív ulož stránku (adresu a texty), pak si vybereš šablonu.",
       "notReady": "Šablony budou dostupné po aktualizaci databáze."
     },
@@ -324,7 +325,14 @@
     "customAccentPicker": "Vybrat barvu tlačítek",
     "customAccentHex": "Barva tlačítek ve tvaru #RRGGBB",
     "usePaletteAccent": "Použít barvu palety",
-    "previewColors": "Náhled s těmito barvami"
+    "previewColors": "Náhled s těmito barvami",
+    "tier": {
+      "badge": "Business",
+      "note": "Stránka se zobrazuje jako Klasik. Další šablony jsou součástí tarifu Business.",
+      "colors": "Palety a vlastní barva tlačítek jsou součástí tarifu Business. Používá se výchozí paleta.",
+      "unlock": "Odemknout v předplatném",
+      "downgraded": "Tvoje stránka se nyní zobrazuje jako Klasik. Tvůj uložený výběr (šablona „{name}“) se obnoví, až se vrátíš na Business."
+    }
   },
   "nav": {
     "label": "Hlavní navigace",
@@ -342,6 +350,42 @@
     "testimonials": "Co říkají klienti",
     "gallery": "Z tréninků",
     "contact": "Ozvi se mi"
+  },
+  "editorial": {
+    "write": "Napiš mi",
+    "services": "Služby",
+    "focus": "Zaměření",
+    "figure": "Obr. {n}",
+    "contactTitle": "Napiš mi pár řádků.",
+    "contactLead": "Stačí krátký formulář. Ozvu se ti a domluvíme další krok."
+  },
+  "fresh": {
+    "hello": "Ahoj, jsem",
+    "write": "Napiš mi",
+    "services": "Služby",
+    "where": "Kde trénuji",
+    "focus": "Zaměření",
+    "contactTitle": "Pojďme se poznat.",
+    "contactLead": "Řekni mi, čeho chceš dosáhnout.",
+    "facts": "Fakta",
+    "factServices": "{count, plural, one {služba} few {služby} many {služby} other {služeb}}",
+    "factSpecs": "{count, plural, one {specializace} few {specializace} many {specializace} other {specializací}}",
+    "modeOnline": "Online",
+    "modeInPerson": "Osobně",
+    "modePlus": "+ osobně",
+    "modeTraining": "trénink"
+  },
+  "bold": {
+    "write": "Napiš mi",
+    "services": "Služby",
+    "contactTitle": "Pojďme na to.",
+    "factServices": "{count, plural, one {služba} few {služby} many {služby} other {služeb}}",
+    "factSpecs": "{count, plural, one {specializace} few {specializace} many {specializace} other {specializací}}",
+    "modeOnline": "Online",
+    "modeInPerson": "Osobně",
+    "modePlus": "+ osobně",
+    "modeTraining": "trénink",
+    "facts": "Fakta"
   },
   "serviceCta": "Mám zájem",
   "serviceCtaLabel": "Mám zájem: {name}",

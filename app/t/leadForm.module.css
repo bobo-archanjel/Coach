@@ -248,7 +248,18 @@
   }
 }
 
-/* minimal: polia len s podčiarknutím, ako formulár v časopise */
+/* Editorial (minimal): polia podčiarknuté na papieri, drobné kapitálkové popisky, ink tlačidlo, čitateľný fokus (hrubšia čiara) */
+:global([data-template="minimal"]) .label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+:global([data-template="minimal"]) .opt {
+  font-weight: 500;
+  color: var(--ink-3);
+}
 :global([data-template="minimal"]) .input,
 :global([data-template="minimal"]) .select,
 :global([data-template="minimal"]) .textarea {
@@ -264,7 +275,95 @@
 :global([data-template="minimal"]) .input:focus,
 :global([data-template="minimal"]) .select:focus,
 :global([data-template="minimal"]) .textarea:focus {
+  border-color: var(--ink) !important;
+  box-shadow: 0 1px 0 0 var(--ink);
+}
+:global([data-template="minimal"]) .submit {
+  background: var(--ink);
   box-shadow: none;
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+:global([data-template="minimal"]) .submit:focus-visible {
+  outline-color: var(--a-ink);
+}
+:global([data-template="minimal"]) .success,
+:global([data-template="minimal"]) .error,
+:global([data-template="minimal"]) .picked {
+  border-radius: 0;
+}
+:global([data-template="minimal"]) .picked {
+  background: transparent;
+  border-color: var(--line-strong);
+}
+
+/* Bold (sport): ostré rohy, tmavé polia s výraznou hranou, mono popisky, plochá akcentová výplň tlačidla */
+:global([data-template="sport"]) .label {
+  font-family: var(--tpl-font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+:global([data-template="sport"]) .opt {
+  color: var(--ink-3);
+}
+:global([data-template="sport"]) .input,
+:global([data-template="sport"]) .select,
+:global([data-template="sport"]) .textarea {
+  box-shadow: none;
+  color-scheme: dark;
+}
+:global([data-template="sport"]) .input:focus,
+:global([data-template="sport"]) .select:focus,
+:global([data-template="sport"]) .textarea:focus {
+  box-shadow: 0 0 0 1px var(--a);
+}
+:global([data-template="sport"]) .submit {
+  background: var(--a);
+  box-shadow: none;
+  font-family: var(--tpl-font-display), sans-serif;
+}
+:global([data-template="sport"]) .success,
+:global([data-template="sport"]) .error,
+:global([data-template="sport"]) .picked {
+  border-radius: 0;
+}
+
+/* Fresh (wellness): zaoblené biele polia na sivej karte, jasný fokus (tmavý okraj + mäkký akcentový prstenec), plochá akcentová pilulka */
+:global([data-template="wellness"]) .label {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+:global([data-template="wellness"]) .input,
+:global([data-template="wellness"]) .select,
+:global([data-template="wellness"]) .textarea {
+  box-shadow: none;
+}
+:global([data-template="wellness"]) .select {
+  background-color: var(--field-bg);
+}
+:global([data-template="wellness"]) .input:focus,
+:global([data-template="wellness"]) .select:focus,
+:global([data-template="wellness"]) .textarea:focus {
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 4px var(--a-soft);
+}
+:global([data-template="wellness"]) .submit {
+  background: var(--a);
+  box-shadow: none;
+  font-weight: 700;
+}
+:global([data-template="wellness"]) .submit:focus-visible,
+:global([data-template="wellness"]) .privacy:focus-visible {
+  outline-color: var(--ink);
+}
+:global([data-template="wellness"]) .picked {
+  background: #fff;
+  border-color: var(--line);
 }
 
 @media (prefers-reduced-motion: reduce) {
