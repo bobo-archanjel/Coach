@@ -22,6 +22,15 @@ import { BoldNav } from "./sections/bold/BoldNav";
 import { BoldServices } from "./sections/bold/BoldServices";
 import { BoldTestimonials } from "./sections/bold/BoldTestimonials";
 import bold from "./sections/bold/bold.module.css";
+import { EditorialAbout } from "./sections/editorial/EditorialAbout";
+import { EditorialContact } from "./sections/editorial/EditorialContact";
+import { EditorialFooter } from "./sections/editorial/EditorialFooter";
+import { EditorialGallery } from "./sections/editorial/EditorialGallery";
+import { EditorialHero } from "./sections/editorial/EditorialHero";
+import { EditorialNav } from "./sections/editorial/EditorialNav";
+import { EditorialServices } from "./sections/editorial/EditorialServices";
+import { EditorialTestimonials } from "./sections/editorial/EditorialTestimonials";
+import editorial from "./sections/editorial/editorial.module.css";
 
 /* Vykreslenie verejnej stránky trénera (Business) ako samostatného webu v štýle „liquid glass“: plávajúca sklenená lišta
    s navigáciou, hrdina, sekcie nad spoločným farebným pozadím (.bg), kontakt a päta. Zdieľa ho /t/<handle> aj náhľad v dashboarde.
@@ -51,6 +60,24 @@ function renderBoldSection(spec: SectionSpec, page: PublicPageData, preview: boo
       return <BoldGallery key="gallery" page={page} n={n} />;
     case "contact":
       return <BoldContact key="contact" page={page} preview={preview} n={n} />;
+  }
+}
+
+/* Sekcie s variantom „editorial“ (šablóna Editorial = minimal): vlastné komponenty v sections/editorial/*. */
+function renderEditorialSection(spec: SectionSpec, page: PublicPageData, preview: boolean, all: SectionSpec[]) {
+  switch (spec.kind) {
+    case "hero":
+      return <EditorialHero key="hero" page={page} hasServices={all.some((s) => s.kind === "services")} hasAbout={all.some((s) => s.kind === "about")} />;
+    case "about":
+      return <EditorialAbout key="about" page={page} />;
+    case "services":
+      return <EditorialServices key="services" page={page} />;
+    case "testimonials":
+      return <EditorialTestimonials key="testimonials" page={page} />;
+    case "gallery":
+      return <EditorialGallery key="gallery" page={page} />;
+    case "contact":
+      return <EditorialContact key="contact" page={page} preview={preview} />;
   }
 }
 
@@ -104,6 +131,30 @@ export function TrainerPublicPage({ page, preview = false, previewBanner }: { pa
           <BoldNav page={page} sections={sections} />
           <main>{sections.map((spec, i) => renderBoldSection(spec, page, preview, sections, i))}</main>
           <BoldFooter page={page} preview={preview} />
+        </div>
+      </div>
+    );
+  }
+
+  if (recipe.chrome === "editorial") {
+    return (
+      <div className={editorial.frame}>
+        <div
+          className={`${editorial.root} ${TEMPLATE_FONT_CLASS[recipe.id]}`}
+          style={brandStyle(page.theme)}
+          data-theme={recipe.tone}
+          data-template={recipe.id}
+          data-embedded={preview ? "" : undefined}
+          data-testid="public-trainer-page"
+        >
+          {previewBanner && (
+            <p className={editorial.previewBanner} role="note">
+              {previewBanner}
+            </p>
+          )}
+          <EditorialNav page={page} sections={sections} />
+          <main>{sections.map((spec) => renderEditorialSection(spec, page, preview, sections))}</main>
+          <EditorialFooter page={page} preview={preview} />
         </div>
       </div>
     );

@@ -78,28 +78,29 @@ function Thumb({ id, palette, accent }: { id: TemplateId; palette: PaletteId; ac
     );
   }
   if (id === "minimal") {
+    // Editorial: krémový papier, obrovské tenké verzálky s kapsulovou fotkou, tenké linky, obsah čísla
     return (
       <svg {...common}>
-        <rect width="120" height="84" fill="#f4f0e8" />
-        <Blob id="tma" cx={18} cy={6} r={44} color="#e8d6b6" opacity={0.95} />
-        <Blob id="tmb" cx={110} cy={36} r={32} color="#c2d0b8" opacity={0.7} />
-        <Blob id="tmc" cx={14} cy={80} r={34} color="#eed0c0" opacity={0.7} />
-        <Pane x={8} y={4} w={104} h={10} r={5} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.9} />
-        <rect x={14} y={7.6} width={20} height={2.6} rx={1} fill="#15140f" />
-        <rect x={64} y={8} width={8} height={1.6} rx={0.8} fill="#686356" />
-        <rect x={76} y={8} width={8} height={1.6} rx={0.8} fill="#686356" />
-        <rect x={92} y={6} width={16} height={5.4} rx={2.7} fill="#1f4a3a" />
-        <Pane x={8} y={20} w={22} h={5} r={2.5} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.9} />
-        <rect x={8} y={29} width={58} height={6.4} rx={1} fill="#15140f" />
-        <rect x={8} y={38} width={40} height={6.4} rx={1} fill="#15140f" />
-        <rect x={8} y={48} width={32} height={2.2} rx={1.1} fill="#686356" />
-        <rect x={8} y={54} width={20} height={5.4} rx={2.7} fill="#1f4a3a" />
-        <Pane x={80} y={18} w={32} h={42} r={7} fill="#fffcf5" op={0.65} edge="#fff" edgeOp={0.95} />
-        <rect x={83} y={21} width={26} height={36} rx={4.5} fill="#d4c9b6" />
-        <Pane x={8} y={65} w={104} h={15} r={6} fill="#fffcf5" op={0.7} edge="#fff" edgeOp={0.95} />
-        <rect x={14} y={68} width={34} height={2.4} rx={1.2} fill="#15140f" />
-        <rect x={92} y={68} width={14} height={2.4} rx={1.2} fill="#15140f" />
-        <rect x={14} y={73.4} width={92} height={0.5} fill="#3c3219" fillOpacity="0.3" />
+        <rect width="120" height="84" fill="#f3efe7" />
+        <rect x={8} y={5} width={26} height={2.4} rx={1} fill="#14130f" />
+        <rect x={72} y={5.4} width={8} height={1.4} rx={0.7} fill="#6a6458" />
+        <rect x={84} y={5.4} width={8} height={1.4} rx={0.7} fill="#6a6458" />
+        <rect x={96} y={5.4} width={16} height={1.4} rx={0.7} fill="#14130f" />
+        <rect x={0} y={11} width={120} height={0.5} fill="#14130f" />
+        <rect x={8} y={17} width={52} height={9} rx={1} fill="#14130f" />
+        <rect x={64} y={18} width={24} height={7} rx={3.5} fill="#8a8f98" />
+        <rect x={42} y={29} width={70} height={9} rx={1} fill="#14130f" />
+        <rect x={8} y={43} width={104} height={0.5} fill="#14130f" />
+        <rect x={8} y={48} width={30} height={2} rx={1} fill="#6a6458" />
+        <rect x={50} y={48} width={36} height={2.6} rx={1} fill="#14130f" fillOpacity="0.8" />
+        <rect x={8} y={56} width={104} height={0.5} fill="#14130f" fillOpacity="0.3" />
+        <rect x={8} y={60} width={44} height={3.4} rx={1} fill="#14130f" />
+        <rect x={56} y={64} width={44} height={0.7} fill="#14130f" fillOpacity="0.4" />
+        <rect x={102} y={60} width={10} height={3.4} rx={1} fill="#14130f" />
+        <rect x={8} y={70} width={104} height={0.5} fill="#14130f" fillOpacity="0.3" />
+        <rect x={8} y={74} width={36} height={3.4} rx={1} fill="#14130f" />
+        <rect x={56} y={78} width={44} height={0.7} fill="#14130f" fillOpacity="0.4" />
+        <rect x={102} y={74} width={10} height={3.4} rx={1} fill="#14130f" />
       </svg>
     );
   }

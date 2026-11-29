@@ -7,7 +7,7 @@ import { ArrowIcon, DumbbellIcon, GlobeIcon, PinIcon, SocialIcon } from "./share
 
 /* Hrdina webu: meno (h1), nadpis, miesto / online, hlavné tlačidlo na #kontakt a druhý odkaz na služby (alebo „O mne“).
    Jedno značkovanie pre všetky šablóny — vzhľad podľa variantu rieši CSS: split (klasik, text vľavo + fotka vpravo),
-   cover (šport, fotka na celú šírku s tmavým prelivom), editorial (minimal, veľký serif + vysoká fotka),
+   cover (šport, fotka na celú šírku s tmavým prelivom),
    arch (wellness, oblúková fotka). Bez fotky sa hrdina zjednoduší na text na farebnom podklade.
    `socials` (recept šablóny, socials = "hero"): ikonky sietí hneď pod hlavným tlačidlom. Variant split s fotkou má pri
    fotke sklenené štítky LEN zo skutočných dát (špecializácia, online, miesto) — vtedy sa miesto/online pod nadpisom

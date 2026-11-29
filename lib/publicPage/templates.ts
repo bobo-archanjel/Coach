@@ -39,8 +39,9 @@ export interface TemplateRecipe {
   /** kde sú odkazy na siete (okrem päty): "hero" = ikonky pod hlavným tlačidlom hrdinu, "contact" = blok „Sleduj ma“ v kontakte */
   socials: "hero" | "contact";
   /** rám stránky: "glass" = plávajúca sklenená lišta + farebné škvrny (klasik, minimal, wellness), "bold" = vlastná lišta,
-   *  bez škvŕn, vlastná päta (app/t/sections/bold/*; sekcie s variantom "bold") */
-  chrome: "glass" | "bold";
+   *  bez škvŕn, vlastná päta (app/t/sections/bold/*; sekcie s variantom "bold"), "editorial" = papierový časopisecký rám
+   (app/t/sections/editorial/*; sekcie s variantom "editorial") */
+  chrome: "glass" | "bold" | "editorial";
   sections: SectionSpec[];
 }
 
@@ -78,19 +79,21 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "contact", variant: "bold" },
     ],
   },
-  // časopisecký, pokojný a prémiový: serif nadpisy, cenník ako zoznam, veľké citáty
+  // „Editorial“ (id ostáva minimal kvôli DB): svetlé časopisecké portfólio na krémovom papieri, obrovské tenké serifové
+  // verzálky s fotkou vloženou do nadpisu, služby ako „Obsah čísla“, veľké vytiahnuté citáty a kontakt ako list;
+  // akcent = farba značky trénera (veľmi striedmo). Vlastné sekcie: app/t/sections/editorial/*
   minimal: {
     id: "minimal",
     tone: "light",
     colors: "brand",
     socials: "contact",
-    chrome: "glass",
+    chrome: "editorial",
     sections: [
       { kind: "hero", variant: "editorial" },
       { kind: "about", variant: "editorial" },
-      { kind: "services", variant: "list" },
-      { kind: "testimonials", variant: "quotes" },
-      { kind: "gallery", variant: "grid" },
+      { kind: "services", variant: "editorial" },
+      { kind: "gallery", variant: "editorial" },
+      { kind: "testimonials", variant: "editorial" },
       { kind: "contact", variant: "editorial" },
     ],
   },

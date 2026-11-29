@@ -290,13 +290,13 @@
     "names": {
       "klasik": "Klasik",
       "sport": "Bold",
-      "minimal": "Minimal",
+      "minimal": "Editorial",
       "wellness": "Wellness"
     },
     "descriptions": {
       "klasik": "Moderný sklenený web vo farbách podľa teba a s výrazným cenníkom.",
       "sport": "Tmavé portfólio s obrovským menom, pásom špecializácií a číslovanými službami.",
-      "minimal": "Elegantný časopisecký web: serif, vzduch, cenník.",
+      "minimal": "Svetlé časopisecké portfólio na krémovom papieri: obrovské tenké písmo, fotka v nadpise, služby ako obsah čísla.",
       "wellness": "Jemný, teplý web so zaoblenými tvarmi a oblúkovou fotkou."
     },
     "disabled": {
@@ -342,6 +342,14 @@
     "testimonials": "Čo hovoria klienti",
     "gallery": "Z tréningov",
     "contact": "Ozvi sa mi"
+  },
+  "editorial": {
+    "write": "Napíš mi",
+    "services": "Služby",
+    "focus": "Zameranie",
+    "figure": "Obr. {n}",
+    "contactTitle": "Napíš mi pár riadkov.",
+    "contactLead": "Krátky formulár stačí. Ozvem sa ti a dohodneme ďalší krok."
   },
   "bold": {
     "write": "Napíš mi",
