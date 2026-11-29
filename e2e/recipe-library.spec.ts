@@ -37,7 +37,7 @@ test.beforeAll(async () => {
   resolveIngredients = core.resolveIngredients;
   perServing = core.perServing;
   buildSeedSql = builder.buildSeedSql;
-  migrationSql = readFileSync(path.join(REPO_ROOT, "supabase", "migrations", "0095_recipe_library.sql"), "utf8");
+  migrationSql = readFileSync(path.join(REPO_ROOT, "supabase", "migrations", "0095_recipe_library.sql"), "utf8").split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
 });
 
 const MEAT_FISH = new Set([

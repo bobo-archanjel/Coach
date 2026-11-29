@@ -153,7 +153,7 @@ end $$;`;
 
 function main() {
   const check = process.argv.includes("--check");
-  const src = readFileSync(MIGRATION, "utf8");
+  const src = readFileSync(MIGRATION, "utf8").split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
   const a = src.indexOf(BEGIN);
   const b = src.indexOf(END);
   if (a === -1 || b === -1 || b < a) throw new Error("V migrácii chýbajú značky SEED.");
