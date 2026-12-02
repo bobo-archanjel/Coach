@@ -233,15 +233,22 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // náhľad vybranej (ešte neuloženej) fotky
+  // náhľad vybranej (ešte neuloženej) fotky — data URL, nie blob: (CSP img-src v next.config.ts blob: nepovoľuje)
   useEffect(() => {
     if (!imageFile) {
       setImagePreview(null);
       return;
     }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreview(url);
-    return () => URL.revokeObjectURL(url);
+    // iný výber / odstránenie medzitým → neskoro dobehnuté čítanie sa zahodí
+    let cancelled = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!cancelled && typeof reader.result === "string") setImagePreview(reader.result);
+    };
+    reader.readAsDataURL(imageFile);
+    return () => {
+      cancelled = true;
+    };
   }, [imageFile]);
 
   useEffect(() => {
@@ -398,7 +405,7 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
         <h3>{t("photo")}</h3>
         <div className={r.photoRow}>
           {shownImage ? (
-            // eslint-disable-next-line @next/next/no-img-element -- náhľad blob/podpísanej URL
+            // eslint-disable-next-line @next/next/no-img-element -- náhľad data/podpísanej URL
             <img src={shownImage} alt={t("photoPreviewAlt")} className={r.photoPreview} />
           ) : (
             <span className={r.photoPreview} aria-hidden="true">
