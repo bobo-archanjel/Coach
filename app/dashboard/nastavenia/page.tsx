@@ -64,17 +64,15 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
     const fullLook = pageUnlocked && hasFullPageLook(billing.state.accessTier);
     let brandingRow: Record<string, string | null> | null = null;
     let publicInitial: PublicPageInitial | null = null;
-    if (!user || !pageUnlocked) return { brandingUnlocked, fullLook, brandingRow, publicInitial };
+    let inviteReady = true;
+    if (!user || !pageUnlocked) return { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady };
     const base = "brand_name, accent_color, welcome_text, logo_path, photo_path, invite_slug";
     const [res, [prof, svc, gal, tst]] = await Promise.all([
-      (async () => {
-        const full = await supabase
-          .from("trainer_branding")
-          .select(`${base}, logo_dark_path, icon_apple_path`)
-          .eq("trainer_id", user.id)
-          .maybeSingle();
-        return full.error ? await supabase.from("trainer_branding").select(base).eq("trainer_id", user.id).maybeSingle() : full;
-      })(),
+      // 0081 pridala tmavé logo a ikony, 0098 fotku pozvánky — chýbajúci stĺpec = kratší zoznam (ostatná značka sa nestratí)
+      withColumnFallback(
+        [`${base}, logo_dark_path, icon_apple_path, invite_photo_path`, `${base}, logo_dark_path, icon_apple_path`, base] as const,
+        (cols) => supabase.from("trainer_branding").select(cols).eq("trainer_id", user.id).maybeSingle(),
+      ).then(({ res, level }) => ({ ...res, inviteReady: level === 0 })),
       Promise.all([
         // `template` pridáva 0090, `palette` + `page_accent` 0091 — bez nich sa dopyt zopakuje bez stĺpcov (šablóny / farby vypnuté)
         withColumnFallback(PROFILE_COLUMN_SETS, (cols) => supabase.from("trainer_public_profiles").select(cols).eq("trainer_id", user.id).maybeSingle()).then(({ res, level }) => ({
@@ -91,7 +89,8 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
         supabase.from("trainer_testimonials").select("author, body").eq("trainer_id", user.id).order("position"),
       ]),
     ]);
-    brandingRow = (res.data as Record<string, string | null> | null) ?? null;
+    brandingRow = (res.data as unknown as Record<string, string | null> | null) ?? null;
+    inviteReady = res.inviteReady;
     const pr = (prof.error ? null : prof.data) as {
       handle: string;
       published: boolean;
@@ -132,7 +131,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       // stránka, služby alebo referencie sa nenačítali (výpadok) → uloženie by ich prepísalo prázdnymi, preto sa zakáže
       loadFailed: !!prof.error || !!svc.error || !!tst.error,
     };
-    return { brandingUnlocked, fullLook, brandingRow, publicInitial };
+    return { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady };
   });
 
   // záujemcovia z verejnej stránky (RLS: len vlastní) — súbežne s ostatnými; pred 0083 tabuľka chýba → error, nie pád
@@ -184,7 +183,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       ])
     : Promise.resolve([null, null] as const);
 
-  const [tb, tp, tc, { brandingUnlocked, fullLook, brandingRow, publicInitial }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt], leads, billing] =
+  const [tb, tp, tc, { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt], leads, billing] =
     await Promise.all([
       getTranslations("branding"),
       getTranslations("publicPage.settings"),
@@ -283,6 +282,8 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
                     logoUrl: brandingPublicUrl(brandingRow?.logo_path),
                     logoDarkUrl: brandingPublicUrl(brandingRow?.logo_dark_path),
                     iconUrl: brandingPublicUrl(brandingRow?.icon_apple_path),
+                    invitePhotoUrl: brandingPublicUrl(brandingRow?.invite_photo_path),
+                    invitePhotoReady: inviteReady,
                     invitePath: brandingRow?.invite_slug ? `/pozvanka/${brandingRow.invite_slug}` : null,
                   }}
                 />

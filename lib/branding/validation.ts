@@ -26,7 +26,7 @@ export const LOGO_MAX_UPLOAD_BYTES = 3_000_000;
 export const LOGOS_COMBINED_MAX_BYTES = 3_900_000;
 
 /** Limit vstupu podľa druhu obrázka: loga 3 MB, fotka a galéria 1 MB. */
-export function maxUploadBytesFor(kind: "logo" | "logodark" | "photo" | "gallery"): number {
+export function maxUploadBytesFor(kind: "logo" | "logodark" | "photo" | "invite" | "gallery"): number {
   return kind === "logo" || kind === "logodark" ? LOGO_MAX_UPLOAD_BYTES : MAX_UPLOAD_BYTES;
 }
 

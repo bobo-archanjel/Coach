@@ -1,0 +1,18 @@
+/* Úpravy len pre ukážku karty Dnes v úzkom obale (náhľad značky) — skutočná karta sa nemení. */
+.card {
+  margin: 0;
+  text-align: left;
+}
+/* názov nesmie rásť podľa šírky okna (clamp v portáli počíta s plnou šírkou telefónu) */
+.title {
+  font-size: 22px;
+  margin-bottom: 0;
+}
+.ring {
+  /* úzky obal: o niečo menší prstenec, nech sa text nezalamuje na slová */
+  width: 84px;
+}
+.ring svg {
+  width: 84px;
+  height: 84px;
+}

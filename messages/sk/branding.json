@@ -22,14 +22,20 @@
   "welcome": "Uvítací text pre nových klientov",
   "welcomePlaceholder": "Ahoj! Som Maja a pomôžem ti dosiahnuť tvoj cieľ. Vytvor si účet a ozvem sa ti.",
   "welcomeHint": "Zobrazí sa na pozvánke. Max. {max} znakov.",
+  "invitePhoto": {
+    "title": "Fotka na pozvánke",
+    "hint": "Ukáže sa na pozvánke pre nových klientov. Ukladá sa hneď, bez tlačidla Uložiť značku. Nezávisí od fotky na verejnej stránke.",
+    "add": "Vybrať fotku",
+    "change": "Zmeniť",
+    "remove": "Odstrániť",
+    "uploading": "Nahrávam…"
+  },
   "save": "Uložiť značku",
   "saving": "Ukladám…",
   "saved": "Značka je uložená.",
   "previewTitle": "Náhľad",
-  "previewApp": "Takto bude vyzerať hlavička appky",
+  "previewApp": "Takto bude vyzerať appka klienta",
   "previewGreeting": "Ahoj, Jana",
-  "previewButton": "Začať tréning",
-  "previewLink": "Zobraziť všetko",
   "previewAsClient": "Pozrieť ako klient",
   "appPreviewTitle": "Appka na ploche telefónu",
   "appPreviewHome": "Ikona na ploche",
@@ -53,17 +59,27 @@
   "preview": {
     "back": "Späť do nastavení",
     "banner": "Náhľad portálu klienta (ukážkové dáta, nič sa nemení)",
-    "todayTitle": "Dnešný tréning",
     "workoutName": "Horná polovica tela",
-    "workoutMeta": "6 cvikov · asi 55 min",
     "progressTitle": "Tvoj týždeň",
     "progressText": "3 zo 4 tréningov splnené",
     "nutritionTitle": "Jedálniček",
     "nutritionText": "1 850 kcal · bielkoviny 140 g",
-    "navToday": "Dnes",
-    "navTraining": "Tréning",
-    "navDiary": "Strava",
-    "navChat": "Chat"
+    "planName": "Silový základ",
+    "ex1": {
+      "name": "Tlak s činkou na lavičke",
+      "scheme": "4 × 8",
+      "load": "60 kg"
+    },
+    "ex2": {
+      "name": "Veslovanie s činkou",
+      "scheme": "4 × 10",
+      "load": "50 kg"
+    },
+    "ex3": {
+      "name": "Tlaky nad hlavu",
+      "scheme": "3 × 10",
+      "load": "30 kg"
+    }
   },
   "poweredBy": "Beží na FitPilot",
   "inviteLanding": {
@@ -109,7 +125,9 @@
     "decodeFailed": "Obrázok sa nepodarilo spracovať. Skús iný súbor.",
     "tooManyUploads": "Príliš veľa nahrávaní. Skús to o niekoľko minút.",
     "storageUnavailable": "Obrázok sa nepodarilo uložiť. Skús to znova.",
-    "saveFirst": "Najprv ulož značku."
+    "saveFirst": "Najprv ulož značku.",
+    "invitePhotoTooLarge": "Fotka je príliš veľká (max. 1 MB).",
+    "invitePhotoUnavailable": "Fotka na pozvánke bude dostupná po aktualizácii databázy. Skús to neskôr."
   },
   "comms": {
     "title": "Komunikácia s klientmi",

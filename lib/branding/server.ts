@@ -22,7 +22,7 @@ const LEGACY_COLUMNS = "brand_name, welcome_text, accent_color, logo_path, photo
 const BRANDING_COLUMNS = `${LEGACY_COLUMNS}, logo_dark_path, icon_192_path, icon_512_path, icon_maskable_path, icon_apple_path`;
 
 type BrandingFields = Pick<BrandingRow, "brand_name" | "welcome_text" | "accent_color" | "logo_path" | "photo_path"> &
-  Partial<Pick<BrandingRow, "logo_dark_path" | "icon_192_path" | "icon_512_path" | "icon_maskable_path" | "icon_apple_path">>;
+  Partial<Pick<BrandingRow, "invite_photo_path" | "logo_dark_path" | "icon_192_path" | "icon_512_path" | "icon_maskable_path" | "icon_apple_path">>;
 
 /** Zloží zobraziteľnú značku z riadka (vstupy z DB sa pre istotu čistia ešte raz). */
 export function toPublicBranding(row: BrandingFields, trainerId?: string): PublicBranding {
@@ -44,6 +44,7 @@ export function toPublicBranding(row: BrandingFields, trainerId?: string): Publi
     logoUrl: brandingPublicUrl(okPath(row.logo_path, "logo")),
     logoDarkUrl: brandingPublicUrl(okPath(row.logo_dark_path, "logodark")),
     photoUrl: brandingPublicUrl(okPath(row.photo_path, "photo")),
+    invitePhotoUrl: brandingPublicUrl(okPath(row.invite_photo_path, "invite")),
     icons,
     theme: deriveBrandTheme(row.accent_color),
   };
