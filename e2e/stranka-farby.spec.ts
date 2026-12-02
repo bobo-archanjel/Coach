@@ -268,7 +268,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     expect(after.data).toEqual({ palette: "midnight", page_accent: null });
 
     // iná šablóna: blok paliet sa skryje (poznámka), uloženie šablóny farby nezmení
-    await picker.getByRole("radio", { name: /Šport/ }).check();
+    await picker.getByRole("radio", { name: /Bold/ }).check();
     await expect(colors.getByRole("radio")).toHaveCount(0);
     await expect(page.getByTestId("page-colors-klasik-only")).toContainText("Klasik");
     await picker.getByTestId("template-save").click();

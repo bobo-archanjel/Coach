@@ -13,6 +13,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  */
 
 const planCard = (page: Page, id: string) => page.locator(`#plan-${id}`);
+/** Plány sú v skupinách Od trénera · Vlastné (feature/treningy-od-trenera-vlastne); predvolená je skupina aktívneho plánu. */
+const openGroup = (page: Page, name: RegExp) => page.getByRole("radio", { name }).click();
 
 test.describe("náhľad hotového plánu — náhľady", () => {
   test.skip(process.env.NODE_ENV === "production", "DEV náhľady len v next dev");
@@ -21,6 +23,7 @@ test.describe("náhľad hotového plánu — náhľady", () => {
     await page.goto("/portal/trening?preview=ok");
     await page.evaluate(() => localStorage.clear());
     await page.reload();
+    await openGroup(page, /Vlastné/);
     // rozpracovaný vlastný plán (1 z 2 odcvičený): Upraviť aj Náhľad (feature/treningy-karty)
     await expect(planCard(page, "plan-own").getByRole("button", { name: "Upraviť plán" })).toBeVisible();
     await expect(planCard(page, "plan-own").getByRole("button", { name: "Report" })).toBeVisible();
@@ -69,6 +72,7 @@ test.describe("náhľad hotového plánu — náhľady", () => {
 
   test("vyhodnotenie: súhrn, úspechy, zistenia, karty cvikov a ako sa cvičilo", async ({ page }) => {
     await page.goto("/portal/trening?preview=ok");
+    await openGroup(page, /Vlastné/);
     await planCard(page, "plan-own-done").getByRole("button", { name: "Report" }).click();
     const view = page.getByRole("region", { name: "Report tréningu" });
 
@@ -109,17 +113,23 @@ test.describe("náhľad hotového plánu — náhľady", () => {
     await page.goto("/portal/trening?preview=ok");
     await page.evaluate(() => localStorage.clear());
     await page.reload();
+    await openGroup(page, /Vlastné/);
     // hotový vlastný plán má tlačidlo nad „Uložiť ako šablónu“
     const card = planCard(page, "plan-own-done");
     const repeat = card.getByRole("button", { name: "Zopakovať s progresiou" });
     await expect(repeat).toBeVisible();
     const [r, s] = await Promise.all([repeat.boundingBox(), card.getByRole("button", { name: "Uložiť ako šablónu" }).boundingBox()]);
     expect(r!.y + r!.height).toBeLessThanOrEqual(s!.y);
-    // hotový plán od trénera ho nemá — nový plán klientovi zostaví tréner
-    await expect(planCard(page, "plan-done").getByRole("button", { name: "Zopakovať s progresiou" })).toHaveCount(0);
+    await expect(planCard(page, "plan-own").getByRole("button", { name: "Upraviť plán" })).toBeVisible();
     await expect(planCard(page, "plan-own").getByRole("button", { name: "Zopakovať s progresiou" })).toHaveCount(0);
-    await expect(planCard(page, "plan-trainer").getByRole("button", { name: "Zopakovať s progresiou" })).toHaveCount(0);
+    // hotový plán od trénera ho nemá — nový plán klientovi zostaví tréner
+    await openGroup(page, /Od trénera/);
+    for (const id of ["plan-done", "plan-trainer"]) {
+      await expect(planCard(page, id)).toBeVisible();
+      await expect(planCard(page, id).getByRole("button", { name: "Zopakovať s progresiou" })).toHaveCount(0);
+    }
 
+    await openGroup(page, /Vlastné/);
     await repeat.click();
     const dialog = page.getByRole("dialog", { name: "Zopakovať s progresiou" });
     await expect(dialog).toBeVisible();
@@ -132,6 +142,7 @@ test.describe("náhľad hotového plánu — náhľady", () => {
     await page.goto("/portal/trening?preview=ok");
     await page.evaluate(() => localStorage.clear());
     await page.reload();
+    await openGroup(page, /Vlastné/);
     await planCard(page, "plan-own-done").getByRole("button", { name: "Report" }).click();
     await page.getByRole("button", { name: "Zopakovať s progresiou" }).click();
 
@@ -237,7 +248,8 @@ test.describe("náhľad hotového plánu — reálna DB", () => {
 
     // prihlásenie bez formulára (CAPTCHA v Supabase) — e2e/helpers/sessionLogin.ts
     await sessionLogin(page, env.clientEmail!, baseURL!);
-    await page.goto("/portal/trening");
+    // ?plan= otvorí skupinu plánu (Vlastné)
+    await page.goto(`/portal/trening?plan=${done.planId}`);
 
     await planCard(page, done.planId).getByRole("button", { name: "Report" }).click();
     const view = page.getByRole("region", { name: "Report tréningu" });

@@ -89,9 +89,9 @@
       "text": "Obnov predplatné a vlastná adresa s tvojimi službami a kontaktným formulárom sa znova sprístupní.",
       "upgrade": "Pozrieť tarify"
     },
-    "stateLive": "Zverejnená",
-    "stateDraft": "Nezverejnená",
-    "view": "Zobraziť stránku",
+    "stateLive": "Aktívna",
+    "stateDraft": "Neaktívna",
+    "view": "Zobraziť stránku online",
     "preview": "Náhľad",
     "leadsLink": "Záujemcovia",
     "handle": "Adresa stránky",
@@ -103,8 +103,11 @@
     "handleFree": "Adresa je voľná.",
     "handleTaken": "Táto adresa je už obsadená.",
     "handleOwn": "Toto je tvoja súčasná adresa.",
-    "publish": "Zverejniť stránku",
-    "publishHint": "Kým stránku nezverejníš, vidíš ju len ty. Ostatným sa zobrazí chyba 404.",
+    "activate": "Aktivovať stránku",
+    "deactivate": "Deaktivovať stránku",
+    "activeHint": "Stránka je na webe a vidí ju každý, kto má jej adresu.",
+    "inactiveHint": "Stránka nie je na webe, vidíš ju len ty. Ostatným sa zobrazí chyba 404. Obsah ostáva uložený.",
+    "activateSaveFirst": "Najprv stránku ulož, potom ju môžeš aktivovať.",
     "headline": "Nadpis",
     "headlinePlaceholder": "Osobný tréner pre ženy po tehotenstve",
     "headlineHint": "Jedna veta pod menom. Max. {max} znakov.",
@@ -167,7 +170,7 @@
       "handleInvalid": "Adresa môže obsahovať len malé písmená bez diakritiky, číslice a pomlčku (nie na okraji).",
       "handleReserved": "Táto adresa je rezervovaná. Vyber inú.",
       "handleTaken": "Táto adresa je už obsadená.",
-      "handleRequired": "Na zverejnenie zadaj adresu stránky.",
+      "handleRequired": "Zadaj adresu stránky.",
       "headlineTooLong": "Nadpis je príliš dlhý.",
       "bioTooLong": "Text „O mne“ je príliš dlhý.",
       "locationTooLong": "Miesto je príliš dlhé.",
@@ -275,7 +278,7 @@
   "preview": {
     "back": "Späť do nastavení",
     "banner": "Náhľad tvojej verejnej stránky — tak ju uvidia návštevníci.",
-    "bannerDraft": "Stránka zatiaľ nie je zverejnená — vidíš ju len ty."
+    "bannerDraft": "Stránka je neaktívna — vidíš ju len ty."
   },
   "templates": {
     "title": "Vzhľad stránky",
