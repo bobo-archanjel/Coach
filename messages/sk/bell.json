@@ -26,6 +26,7 @@
     "late": "{count, plural, one {# klient mešká} few {# klienti meškajú} other {# klientov mešká}} s tréningom",
     "digest": "{count, plural, one {# klient klesol} few {# klienti klesli} other {# klientov kleslo}} zo „{from}“ do „{to}“ tento týždeň",
     "achievements": "{count, plural, one {# úspech klienta bez high five} few {# úspechy klientov bez high five} other {# úspechov klientov bez high five}}",
+    "ownEvent": "Vlastná udalosť",
     "newLeads": "{count, plural, one {# nový záujemca} few {# noví záujemcovia} other {# nových záujemcov}} z verejnej stránky"
   },
   "client": {

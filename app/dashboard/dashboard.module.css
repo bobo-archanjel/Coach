@@ -811,6 +811,9 @@ select.addClientInputSm {
   font-size: 13px;
   line-height: 1.45;
 }
+.addClientForm > .formHint + .addClientFields {
+  margin-top: 8px;
+}
 
 /* AI generátor pre viacerých klientov: priebeh „Generujem 2/5…“ a súhrn s odkazmi. */
 .aiBatch {
