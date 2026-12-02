@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-02** — **Recepty: náhľad fotky, rozloženie na desktope, tlačidlá v editore** (`feature/recepty-nahlad-obrazka`, bez migrácie).
+  - Vybraná fotka receptu sa zobrazí hneď (data URL, CSP bez zmeny).
+  - Desktop: najviac 3 recepty vedľa seba, všetky karty vysoké ako najvyššia (tréner aj klient).
+  - Editor: „Zmazať recept“ a potvrdenie majú nepriehľadné pozadie, na mobile sú nad spodnou lištou.
 - **2026-12-02** — **Značka: „Pozrieť ako klient“ odstránené** (priamo v `dev`, bez migrácie). Stačí náhľad v záložke; stránka `/dashboard/nastavenia/nahlad` zmazaná (aj texty a štýly).
 - **2026-12-02** — **Značka: predvolená farba aj v náhľade** (`feature/znacka-predvolena-farba`, bez migrácie).
   - „Predvolená farba FitPilot“ hneď prefarbí náhľad appky na predvolené farby (svetlá aj tmavá téma); predtým zdedil uloženú farbu trénera z dashboardu.
