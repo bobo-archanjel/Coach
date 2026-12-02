@@ -4,7 +4,7 @@ import s from "@/app/portal/portal.module.css";
 import styles from "./todayCardPreview.module.css";
 
 /**
- * Statická ukážka karty „Dnes“ klienta (náhľad značky v nastaveniach a „Pozrieť ako klient“).
+ * Statická ukážka karty „Dnes“ klienta (náhľad značky v nastaveniach).
  * Používa PRAVÉ triedy portálu (.hero, .heroBand, .exRow, .startBtn…) aj prstenec, takže pri zmene
  * skutočnej karty sa mení aj náhľad. Žiadne dáta, akcie ani fokusovateľné prvky (len spany).
  * Farby preberá z okolia (tokeny v6 + .branded na obaleni náhľadu).
