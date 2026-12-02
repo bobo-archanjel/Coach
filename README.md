@@ -75,6 +75,9 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-02** — **GDPR: súbory po zmazaných účtoch trénerov** (`feature/mazanie-suborov-uctu`, bez migrácie).
+  - Zmazanie účtu mazalo len riadky v databáze, logo, fotky a fotky receptov ostávali v úložisku. Denný cron `/api/cron/orphan-files` (03:45 UTC) zmaže priečinky v bucketoch `branding` a `recipes`, ktorých účet preukázateľne neexistuje (profil aj Auth); pri nejasnosti sa nemaže nič.
+  - Bezpečné overenie v produkcii: `/api/cron/orphan-files?dry=1` (s `CRON_SECRET`) len vráti počty. Nový bucket s priečinkami trénerov treba doplniť do `lib/storage/orphanFiles.ts`.
 - **2026-12-02** — **Recepty: náhľad fotky, rozloženie na desktope, tlačidlá v editore** (`feature/recepty-nahlad-obrazka`, bez migrácie).
   - Vybraná fotka receptu sa zobrazí hneď (data URL, CSP bez zmeny).
   - Desktop: najviac 3 recepty vedľa seba, všetky karty vysoké ako najvyššia (tréner aj klient).
