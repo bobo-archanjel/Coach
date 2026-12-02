@@ -1,12 +1,11 @@
 "use client";
 
-// Nastavenia → „Moja značka“ (branding, tarifa Business): formulár, živý náhľad hlavičky portálu
-// klienta, odkaz pozvánky a tlačidlo „Pozrieť ako klient“. Zobrazenie len pre UX — všetky
+// Nastavenia → „Moja značka“ (branding, tarifa Business): formulár, živý náhľad appky
+// klienta a odkaz pozvánky. Zobrazenie len pre UX — všetky
 // kontroly (tarifa, veľkosť, typ obrázka) robí znovu server action (brandingActions.ts).
 
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { AppLink as Link } from "@/app/components/AppLink";
 import { ACCENT_PRESETS, DEFAULT_ACCENT, deriveBrandTheme, normalizeHex } from "@/lib/branding/colors";
 import { pickIconBackground } from "@/lib/branding/palette";
 import { shortBrandName } from "@/lib/branding/manifest";
@@ -356,13 +355,6 @@ export function BrandingForm({ initial }: { initial: BrandingInitial }) {
           onAccent={theme?.light.on ?? "#ffffff"}
           labels={{ home: t("appPreviewHome"), splash: t("appPreviewSplash"), placeholder: t("appPreviewNote") }}
         />
-        <Link
-          href="/dashboard/nastavenia/nahlad"
-          className={`${pa.action} ${pa.small} ${pa.inline} ${styles.previewLinkBtn}`}
-          data-testid="branding-preview-link"
-        >
-          {t("previewAsClient")}
-        </Link>
       </div>
 
       <InviteLink path={initial.invitePath} />

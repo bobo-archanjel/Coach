@@ -36,7 +36,6 @@
   "previewTitle": "Náhľad",
   "previewApp": "Takto bude vyzerať appka klienta",
   "previewGreeting": "Ahoj, Jana",
-  "previewAsClient": "Pozrieť ako klient",
   "appPreviewTitle": "Appka na ploche telefónu",
   "appPreviewHome": "Ikona na ploche",
   "appPreviewSplash": "Úvodná obrazovka",
@@ -57,13 +56,7 @@
     "upgrade": "Pozrieť tarify"
   },
   "preview": {
-    "back": "Späť do nastavení",
-    "banner": "Náhľad portálu klienta (ukážkové dáta, nič sa nemení)",
     "workoutName": "Horná polovica tela",
-    "progressTitle": "Tvoj týždeň",
-    "progressText": "3 zo 4 tréningov splnené",
-    "nutritionTitle": "Jedálniček",
-    "nutritionText": "1 850 kcal · bielkoviny 140 g",
     "planName": "Silový základ",
     "ex1": {
       "name": "Tlak s činkou na lavičke",

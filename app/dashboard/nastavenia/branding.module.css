@@ -268,9 +268,6 @@
   color: var(--paper-faint);
   padding: 0 14px 12px;
 }
-.previewLinkBtn {
-  align-self: flex-start;
-}
 .inviteBox {
   display: flex;
   gap: 8px;
@@ -283,19 +280,12 @@
   font-size: 13px;
 }
 
-/* ---------- náhľad portálu klienta (/dashboard/nastavenia/nahlad) ---------- */
+/* ---------- náhľad verejnej stránky (/dashboard/nastavenia/stranka-nahlad) ---------- */
 .pvPage {
   display: flex;
   flex-direction: column;
   gap: 16px;
   align-items: center;
-}
-.pvBanner {
-  max-width: 420px;
-  width: 100%;
-  font-size: 13px;
-  color: var(--paper-dim);
-  text-align: center;
 }
 /* náhľad verejnej stránky: web trénera na celú šírku obsahu v jednoduchom rámčeku (rozloženie sa riadi šírkou
    rámčeka, nie okna, lišta sa tu nelepí hore) */
@@ -310,92 +300,6 @@
   align-self: flex-start;
   font-size: 13.5px;
   font-weight: 650;
-  color: var(--accent-text);
-}
-.pvFrame {
-  width: 100%;
-  max-width: 420px;
-  border: 1px solid var(--hairline);
-  border-radius: 28px;
-  background: var(--ink-3);
-  box-shadow: var(--shadow-2);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  /* hlavička a obsah sú len ukážka — nič sa tu nedá kliknúť */
-  pointer-events: none;
-  user-select: none;
-}
-.pvMain {
-  padding: 16px 14px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.pvCard {
-  background: var(--card-bg);
-  border: 1px solid var(--surface-border);
-  box-shadow: var(--card-shadow);
-  border-radius: 20px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pvCardLabel {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-.pvCardTitle {
-  font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--paper);
-  margin: 0;
-}
-.pvCardText {
-  font-size: 13px;
-  color: var(--paper-dim);
-  margin: 0;
-}
-.pvBar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bar-off);
-  overflow: hidden;
-}
-.pvBarFill {
-  display: block;
-  height: 100%;
-  width: 75%;
-  border-radius: 999px;
-  background: var(--accent-grad);
-}
-.pvNav {
-  display: flex;
-  justify-content: space-around;
-  padding: 10px 8px 12px;
-  border-top: 1px solid var(--hairline);
-  background: var(--sheet-bg-strong);
-}
-.pvNavItem {
-  min-width: 0;
-  font-size: 10.5px;
-  font-weight: 650;
-  color: var(--paper-faint);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.pvNavIcon {
-  width: 22px;
-  height: 22px;
-}
-.pvNavOn {
   color: var(--accent-text);
 }
 
@@ -420,14 +324,6 @@
   font-size: 12.5px;
   font-weight: 650;
   color: var(--paper-dim);
-}
-
-/* náhľad „Pozrieť ako klient“: sekcia s ikonou a splashom pod náhľadom portálu */
-.pvApp {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 420px;
 }
 
 /* vizuálne malé ovládače (vzorky farieb, výber farby) dostanú väčšiu dotykovú plochu

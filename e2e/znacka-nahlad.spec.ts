@@ -179,6 +179,7 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
       await expect(card.getByText("Tlak s činkou na lavičke")).toBeVisible();
       await expect(card.getByText("4 × 8")).toBeVisible();
       await expect(card.getByText("Začať tréning")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Pozrieť ako klient" })).toHaveCount(0);
       expect(await focusables('[data-testid="branding-preview"]')).toBe(0);
       expect(await hasOverflow(), `pretečenie pri ${w}px`).toBe(false);
       const box = await card.boundingBox();
@@ -222,30 +223,6 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
         await expect.poll(tokens, { message: `predvolené farby (${theme})` }).toEqual(expected[theme]);
         await expect(page.locator('input[name="accent"]')).toHaveValue("");
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/predvolena-${theme}-${test.info().project.name}.png`, fullPage: true });
-      }
-    } finally {
-      await cleanup();
-    }
-  });
-
-  test("Pozrieť ako klient: karta Dnes a aktuálna spodná lišta, nič fokusovateľné, bez pretečenia", async ({ page }) => {
-    try {
-      const ins = await admin!.from("trainer_branding").insert({ trainer_id: trainerId, brand_name: "Maja QA", invite_slug: "ab12cd34ef56ab12cd34", accent_color: "#2f6fed" });
-      expect(ins.error).toBeNull();
-      for (const w of [320, 390, 1440]) {
-        await page.setViewportSize({ width: w, height: 900 });
-        await page.goto("/dashboard/nastavenia/nahlad");
-        const root = page.getByTestId("branding-client-preview");
-        await expect(root.getByTestId("branding-today-card")).toBeVisible();
-        await expect(root.getByText("Ďalší tréning")).toBeVisible();
-        await expect(root.getByText("Tlaky nad hlavu")).toBeVisible();
-        await expect(root.locator("nav")).toContainText("AI Kouč");
-        await expect(root.locator("nav > span")).toHaveCount(6);
-        expect(await root.locator("nav").evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
-        // jediné odkazy sú „Späť“ mimo rámca telefónu
-        expect(await root.locator("[class*=pvFrame]").evaluate((el) => el.querySelectorAll("a[href], button, input, [tabindex]").length)).toBe(0);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `pretečenie pri ${w}px`).toBe(false);
-        if (SHOTS) await page.screenshot({ path: `${SHOTS}/nahlad-${w}-${test.info().project.name}.png`, fullPage: true });
       }
     } finally {
       await cleanup();

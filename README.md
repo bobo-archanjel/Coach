@@ -75,6 +75,7 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-02** — **Značka: „Pozrieť ako klient“ odstránené** (priamo v `dev`, bez migrácie). Stačí náhľad v záložke; stránka `/dashboard/nastavenia/nahlad` zmazaná (aj texty a štýly).
 - **2026-12-02** — **Značka: predvolená farba aj v náhľade** (`feature/znacka-predvolena-farba`, bez migrácie).
   - „Predvolená farba FitPilot“ hneď prefarbí náhľad appky na predvolené farby (svetlá aj tmavá téma); predtým zdedil uloženú farbu trénera z dashboardu.
 - **2026-12-02** — **Moja značka: fotka pozvánky, náhľad loga a karta Dnes** (`feature/znacka-pozvanka-nahlad`, **migrácia `0098_invite_photo.sql`**).
