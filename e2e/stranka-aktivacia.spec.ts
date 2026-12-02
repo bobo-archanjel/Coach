@@ -58,7 +58,21 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     await expect(page.getByTestId("public-page-view")).toHaveText("Zobraziť stránku online");
     expect((await published()).published).toBe(true);
     await expect.poll(async () => (await request.get(url)).status(), { timeout: 20_000 }).toBe(200);
-    if (SHOTS) await page.getByTestId("public-page-activation").screenshot({ path: `${SHOTS}/aktivna-${info.project.name}.png` });
+    // galéria je nad tlačidlami
+    const [gal, saveBtn] = await Promise.all([page.getByTestId("public-gallery").boundingBox(), page.getByTestId("public-page-save").boundingBox()]);
+    expect(gal!.y + gal!.height).toBeLessThanOrEqual(saveBtn!.y);
+    // Uložiť a Deaktivovať sú vedľa seba aj na úzkom mobile a nič nepretečie
+    const viewport = page.viewportSize()!;
+    for (const width of [viewport.width, 320]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      const [save, off] = await Promise.all([page.getByTestId("public-page-save").boundingBox(), page.getByTestId("public-page-deactivate").boundingBox()]);
+      expect(Math.abs(save!.y + save!.height / 2 - (off!.y + off!.height / 2)), `riadok @${width}`).toBeLessThan(2);
+      expect(off!.x, `poradie @${width}`).toBeGreaterThan(save!.x + save!.width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `pretečenie @${width}`).toBeLessThanOrEqual(width);
+    }
+    if (SHOTS) await page.locator("form:has([data-testid=public-page-save])").screenshot({ path: `${SHOTS}/uzka-${info.project.name}.png` });
+    await page.setViewportSize(viewport);
+    if (SHOTS) await page.locator("form:has([data-testid=public-page-save])").screenshot({ path: `${SHOTS}/aktivna-${info.project.name}.png` });
 
     // uloženie stránky zverejnenie nemení
     await page.locator("#pp-headline").fill("Nový nadpis");
@@ -71,7 +85,7 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     expect((await published()).published).toBe(false);
     await expect.poll(async () => (await request.get(url)).status(), { timeout: 20_000 }).toBe(404);
     await expect(page.getByTestId("public-page-view")).toHaveCount(0);
-    if (SHOTS) await page.getByTestId("public-page-activation").screenshot({ path: `${SHOTS}/neaktivna-${info.project.name}.png` });
+    if (SHOTS) await page.locator("form:has([data-testid=public-page-save])").screenshot({ path: `${SHOTS}/neaktivna-${info.project.name}.png` });
     await page.locator("#pp-headline").fill("Iný nadpis");
     await page.getByTestId("public-page-save").click();
     await expect.poll(published, { timeout: 20_000 }).toEqual({ published: false, headline: "Iný nadpis" });

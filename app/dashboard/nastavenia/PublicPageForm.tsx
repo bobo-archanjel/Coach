@@ -81,8 +81,11 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const [checking, startCheck] = useTransition();
 
   const savedHandle = state.saved ? state.handle : initial.saved ? initial.handle : null;
-  // zverejnenie sa mení len tlačidlom dole (PageActivation), uloženie ho nemení
-  const live = initial.published && !!savedHandle && (state.saved || initial.saved);
+  const hasPage = state.saved || initial.saved;
+  // zverejnenie sa mení len tlačidlom vedľa „Uložiť stránku“ (hneď, samostatná akcia), uloženie ho nemení
+  const live = initial.published && !!savedHandle && hasPage;
+  const [toggleError, setToggleError] = useState<string | null>(null);
+  const [toggling, startToggle] = useTransition();
   // uložená šablóna bez sekcie referencií (Klasik) — referencie sa zobrazia len v ostatných šablónach
   const hidesTestimonials = !recipeFor(initial.template).sections.some((sec) => sec.kind === "testimonials");
 
@@ -97,6 +100,13 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
     services,
     testimonials,
   });
+
+  function toggleLive() {
+    startToggle(async () => {
+      const res = await setPagePublishedAction(!live);
+      setToggleError(res.error);
+    });
+  }
 
   function runCheck() {
     startCheck(async () => setCheck(await checkHandleAction(handle)));
@@ -376,6 +386,8 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
           </div>
         </div>
 
+        <GalleryManager gallery={initial.gallery} />
+
         <p className={b.hint}>{fullLook ? t("needBranding") : t("needBrandingLocked")}</p>
 
         {initial.loadFailed && (
@@ -385,58 +397,35 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
         )}
 
         <div className={b.actions}>
-          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || initial.loadFailed} data-testid="public-page-save">
-            {pending ? t("saving") : t("save")}
-          </button>
+          <div className={p.saveRow}>
+            <button type="submit" className="btn btn-primary" disabled={pending || initial.loadFailed} data-testid="public-page-save">
+              {pending ? t("saving") : t("save")}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-ghost ${live ? "btn-danger" : ""}`}
+              disabled={toggling || !hasPage}
+              onClick={toggleLive}
+              data-testid={live ? "public-page-deactivate" : "public-page-activate"}
+            >
+              {toggling ? t("saving") : live ? t("deactivate") : t("activate")}
+            </button>
+          </div>
           {state.saved && !state.error && (
             <span className={b.ok} role="status">
               {t("saved")}
             </span>
           )}
-          {state.error && (
+          {(state.error || toggleError) && (
             <span className={b.err} role="alert">
-              {state.error}
+              {state.error ?? toggleError}
             </span>
           )}
         </div>
+        <p className={b.hint} data-testid="public-page-activation">
+          {live ? t("activeHint") : hasPage ? t("inactiveHint") : t("activateSaveFirst")}
+        </p>
       </form>
-
-      <GalleryManager gallery={initial.gallery} />
-
-      <PageActivation live={live} hasPage={state.saved || initial.saved} />
-    </div>
-  );
-}
-
-/** Aktivácia / deaktivácia stránky na webe — samostatne a hneď, nezávisle od „Uložiť stránku“. */
-function PageActivation({ live, hasPage }: { live: boolean; hasPage: boolean }) {
-  const t = useTranslations("publicPage.settings");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, startTransition] = useTransition();
-  return (
-    <div className={p.activation} data-testid="public-page-activation">
-      <p className={b.hint}>{live ? t("activeHint") : hasPage ? t("inactiveHint") : t("activateSaveFirst")}</p>
-      <div className={b.actions}>
-        <button
-          type="button"
-          className={live ? "btn btn-ghost btn-danger" : "btn btn-primary"}
-          disabled={busy || !hasPage}
-          onClick={() =>
-            startTransition(async () => {
-              const res = await setPagePublishedAction(!live);
-              setError(res.error);
-            })
-          }
-          data-testid={live ? "public-page-deactivate" : "public-page-activate"}
-        >
-          {busy ? t("saving") : live ? t("deactivate") : t("activate")}
-        </button>
-        {error && (
-          <span className={b.err} role="alert">
-            {error}
-          </span>
-        )}
-      </div>
     </div>
   );
 }
