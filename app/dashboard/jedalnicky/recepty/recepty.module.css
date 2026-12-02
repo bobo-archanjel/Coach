@@ -108,11 +108,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1000px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 .card {
   display: flex;
   gap: 12px;
@@ -152,6 +147,19 @@
   align-content: center;
   gap: 4px;
   min-width: 0;
+}
+/* desktop: najviac 3 recepty vedľa seba, všetky karty vysoké ako najvyššia (obsah zarovnaný hore s fotkou) */
+@media (min-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .grid .card {
+    height: 100%;
+  }
+  .grid .cardBody {
+    align-content: start;
+  }
 }
 .cardName {
   font-size: 15.5px;
@@ -421,17 +429,40 @@
   flex-wrap: wrap;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
 }
+/* mobil: nad plávajúcou spodnou lištou dashboardu (.navList), inak by tlačidlá prekrývala */
+@media (max-width: 880px) {
+  .footer {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 8px;
+  }
+}
 .footerMsg {
   flex: 1 1 100%;
   margin: 0;
   font-size: 13px;
   font-weight: 650;
 }
+/* pätička je prilepená nad obsahom formulára bez vlastného pozadia — priesvitné tlačidlá a text by sa
+   s obsahom pod nimi prelínali, preto majú nepriehľadný podklad */
+.footer.footer :global(.btn-ghost) {
+  background: var(--ink-2);
+}
+.footer.footer :global(.btn-ghost.btn-danger) {
+  background: color-mix(in srgb, var(--danger) 10%, var(--ink-2));
+}
+.footer.footer :global(.btn-ghost.btn-danger:hover) {
+  background: color-mix(in srgb, var(--danger) 18%, var(--ink-2));
+}
 .dangerRow {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--danger-line);
+  border-radius: 22px;
+  background: var(--ink-2);
+  font-size: 14px;
 }
 
 /* ---------- výber receptu v builderi ---------- */
