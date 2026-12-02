@@ -87,7 +87,7 @@ export function LeadActions({
       <section className={styles.card} aria-label={t("notes")}>
         <h3>{t("notes")}</h3>
         <div className={b.field}>
-          <textarea className={b.textarea} rows={5} value={text} maxLength={LEAD_LIMITS_TEXT.notesMax} onChange={(e) => setText(e.target.value)} aria-label={t("notes")} data-testid="lead-notes" />
+          <textarea className={`${b.textarea} ${l.notes}`} rows={2} value={text} maxLength={LEAD_LIMITS_TEXT.notesMax} onChange={(e) => setText(e.target.value)} aria-label={t("notes")} data-testid="lead-notes" />
           <span className={b.count}>
             {charLength(text)} / {LEAD_LIMITS_TEXT.notesMax}
           </span>

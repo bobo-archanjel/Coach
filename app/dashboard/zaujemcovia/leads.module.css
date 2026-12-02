@@ -182,6 +182,12 @@
   min-height: 44px;
   margin: 10px 0 12px;
 }
+/* poznámky: dva riadky, s dlhším textom pole rastie (kde to prehliadač vie, inak sa dá roztiahnuť rohom) */
+.notes.notes {
+  min-height: 68px;
+  max-height: 260px;
+  field-sizing: content;
+}
 .actionRow {
   display: flex;
   align-items: center;
