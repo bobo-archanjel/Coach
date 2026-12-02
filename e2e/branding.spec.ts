@@ -11,12 +11,16 @@ import {
 } from "../lib/branding/colors";
 import {
   BRAND_NAME_MAX,
+  LOGOS_COMBINED_MAX_BYTES,
+  LOGO_MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_BYTES,
   WELCOME_TEXT_MAX,
   charLength,
   cleanLine,
   cleanMultiline,
   validateBranding,
 } from "../lib/branding/validation";
+import { processBrandImage } from "../lib/branding/process";
 import { brandIconPath, brandObjectPath, isOwnBrandPath, isOwnIconPath, sniffImageType } from "../lib/branding/image";
 import { extractPalette, meanOpaqueColor, pickIconBackground } from "../lib/branding/palette";
 import { ICON_LOGO_RATIO, paletteFromLogo, renderAppIcons } from "../lib/branding/appIcons";
@@ -523,5 +527,66 @@ test.describe("značka trénera v jeho dashboarde", () => {
     expect(contrastRatio(t.light.on, t.light.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(t.dark.on, t.dark.accent)).toBeGreaterThanOrEqual(4.5);
     expect(brandStyle(null)).toBeUndefined();
+  });
+});
+
+test.describe("limity nahrávania: logo 3 MB, fotka a galéria 1 MB", () => {
+  // šum sa nekomprimuje → PNG má približne rozmer × 3 bajty; dá sa tak trafiť presná veľkosť súboru
+  async function noisePng(width: number, height: number): Promise<Uint8Array> {
+    const raw = Buffer.alloc(width * height * 3);
+    let x = 12345;
+    for (let i = 0; i < raw.length; i++) {
+      x = (x * 1103515245 + 12345) & 0x7fffffff;
+      raw[i] = x >> 16;
+    }
+    return new Uint8Array(await sharp(raw, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 0 }).toBuffer());
+  }
+
+  test("konštanty: logo 3 MB, fotka 1 MB, súčet dvoch log sa zmestí pod bodySizeLimit 4 MB aj limit Vercelu", () => {
+    expect(LOGO_MAX_UPLOAD_BYTES).toBe(3_000_000);
+    expect(MAX_UPLOAD_BYTES).toBe(1_000_000);
+    expect(LOGOS_COMBINED_MAX_BYTES).toBeGreaterThanOrEqual(LOGO_MAX_UPLOAD_BYTES);
+    expect(LOGOS_COMBINED_MAX_BYTES + 100_000).toBeLessThan(4 * 1024 * 1024);
+    expect(4 * 1024 * 1024).toBeLessThan(4_500_000);
+  });
+
+  test("logo ~2,5 MB sa prijme a výstup je malý WebP (<< 1 MB bucket)", async () => {
+    const img = await noisePng(900, 920); // ~2,5 MB
+    expect(img.byteLength).toBeGreaterThan(2_400_000);
+    expect(img.byteLength).toBeLessThan(LOGO_MAX_UPLOAD_BYTES);
+    for (const kind of ["logo", "logodark"] as const) {
+      const res = await processBrandImage(img, kind);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        // najhorší prípad (šum) pri 512 px — stále hlboko pod 1 MB limitom bucketu
+        expect(res.webp.byteLength).toBeLessThan(600_000);
+        const meta = await sharp(res.webp).metadata();
+        expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(512);
+      }
+    }
+  });
+
+  test("logo nad 3 MB sa odmietne ako tooLarge", async () => {
+    const img = await noisePng(1000, 1010); // ~3,03 MB
+    expect(img.byteLength).toBeGreaterThan(LOGO_MAX_UPLOAD_BYTES);
+    expect(await processBrandImage(img, "logo")).toEqual({ ok: false, error: "tooLarge" });
+    expect(await processBrandImage(img, "logodark")).toEqual({ ok: false, error: "tooLarge" });
+  });
+
+  test("fotka a galéria ~1,5 MB sa stále odmietnu (limit 1 MB), logo rovnakej veľkosti prejde", async () => {
+    const img = await noisePng(700, 730); // ~1,5 MB
+    expect(img.byteLength).toBeGreaterThan(MAX_UPLOAD_BYTES);
+    expect(await processBrandImage(img, "photo")).toEqual({ ok: false, error: "tooLarge" });
+    expect(await processBrandImage(img, "gallery")).toEqual({ ok: false, error: "tooLarge" });
+    expect((await processBrandImage(img, "logo")).ok).toBe(true);
+  });
+
+  test("logo 4096×4096 (16,7 Mpx) prejde — strop pixelov nie je prekážkou; 6000×6000 sa odmietne", async () => {
+    const big = new Uint8Array(await sharp({ create: { width: 4096, height: 4096, channels: 3, background: "#2f6fed" } }).png().toBuffer());
+    expect(big.byteLength).toBeLessThan(LOGO_MAX_UPLOAD_BYTES);
+    expect((await processBrandImage(big, "logo")).ok).toBe(true);
+    expect(await processBrandImage(big, "photo")).toMatchObject({ ok: false, error: "decodeFailed" });
+    const huge = new Uint8Array(await sharp({ create: { width: 6000, height: 6000, channels: 3, background: "#2f6fed" } }).png().toBuffer());
+    expect(await processBrandImage(huge, "logo")).toMatchObject({ ok: false, error: "decodeFailed" });
   });
 });

@@ -147,9 +147,6 @@
   font-weight: 700;
   color: var(--paper-faint);
 }
-.backBtn {
-  justify-self: start;
-}
 
 @media (min-width: 761px) {
   .grid {

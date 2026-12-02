@@ -100,6 +100,20 @@ test("termíny do 24 h: po správach, meno klienta, čas a názov, skrytie natrv
   expect(attentionTotal({ ...EMPTY, unread: 1, appointments: appts })).toBe(3);
 });
 
+test("vlastná udalosť bez klienta: vo zvončeku jej názov, bez názvu „Vlastná udalosť“ (nie „Klient“)", () => {
+  const items = buildAttentionItems({
+    ...EMPTY,
+    appointments: [
+      { id: "o1", clientName: null, title: "Porada", startsAt: "2026-11-12T13:00:00Z", key: apptDismissKey("o1") },
+      { id: "o2", clientName: null, title: "Termín", startsAt: "2026-11-12T15:30:00Z", key: apptDismissKey("o2") },
+    ],
+  });
+  expect(items[0].links.map((l) => l.label)).toEqual(["Porada", "Vlastná udalosť"]);
+  // názov je už v popise, v čase sa neopakuje
+  expect(items[0].links[0].meta).toMatch(/14:00$/);
+  expect(items[0].links[1].meta).toMatch(/16:30$/);
+});
+
 test("skloňovanie meškajúcich klientov (1 mešká / 2–4 meškajú / 5+ mešká)", () => {
   const title = (n: number) => buildAttentionItems({ ...EMPTY, late: late(n) })[0].title;
   expect(title(1)).toBe("1 klient mešká s tréningom");

@@ -18,7 +18,7 @@ import styles from "@/app/dashboard/dashboard.module.css";
 
 interface AppointmentDbRow {
   id: string;
-  client_id: string;
+  client_id: string | null;
   title: string;
   starts_at: string;
   ends_at: string | null;
@@ -68,10 +68,10 @@ export default async function KalendarPage({ searchParams }: { searchParams: Pro
       time,
       endTime,
       title: a.title,
-      clientName: a.clients?.full_name ?? "?",
+      clientName: a.client_id ? (a.clients?.full_name ?? "?") : null,
       note: a.note,
       editValues: {
-        client_id: a.client_id,
+        client_id: a.client_id ?? "",
         title: a.title,
         date: key,
         time,

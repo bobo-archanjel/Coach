@@ -115,7 +115,8 @@ export async function loadAttention(): Promise<AttentionData | null> {
   // chyba termínov nezhodí celý zvonček — len sa neukážu
   const appointments = (apptErr ? [] : (apptRows ?? [])).map((a) => ({
     id: a.id as string,
-    clientName: nameOf.get(a.client_id as string) ?? "Klient",
+    // null = vlastná udalosť trénera (0097)
+    clientName: a.client_id ? (nameOf.get(a.client_id as string) ?? "Klient") : null,
     title: (a.title as string) || "Termín", // i18n-ignore — predvolený názov v DB (stĺpec NOT NULL)
     startsAt: a.starts_at as string,
     key: apptDismissKey(a.id as string),

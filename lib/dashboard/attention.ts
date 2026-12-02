@@ -60,7 +60,8 @@ export interface AttentionUnreadClient {
 /** Termín trénera do APPOINTMENT_REMINDER_HOURS hodín. */
 export interface AttentionAppointment {
   id: string;
-  clientName: string;
+  /** null = vlastná udalosť trénera bez klienta */
+  clientName: string | null;
   title: string;
   startsAt: string;
   /** kľúč skrytia (apptDismissKey) */
@@ -214,16 +215,18 @@ export function buildAttentionItems(data: AttentionData, locale: Locale = "sk"):
   const appts = data.appointments ?? [];
   if (appts.length > 0) {
     const shown = appts.slice(0, MAX_LINKS);
-    const links: AttentionLink[] = shown.map((a) => ({
-      label: a.clientName,
+    const links: AttentionLink[] = shown.map((a) => {
       // názov len ak ho tréner zadal (bez neho je v DB predvolený „Termín“)
-      meta:
-        a.title && a.title !== DEFAULT_APPT_TITLE
-          ? `${formatApptWhen(a.startsAt, locale)} · ${a.title}`
-          : formatApptWhen(a.startsAt, locale),
-      href: "/dashboard/kalendar",
-      dismissKey: a.key,
-    }));
+      const title = a.title && a.title !== DEFAULT_APPT_TITLE ? a.title : null;
+      const when = formatApptWhen(a.startsAt, locale);
+      return {
+        // vlastná udalosť (bez klienta): namiesto mena klienta jej názov
+        label: a.clientName ?? title ?? t("trainer.ownEvent"),
+        meta: a.clientName && title ? `${when} · ${title}` : when,
+        href: "/dashboard/kalendar",
+        dismissKey: a.key,
+      };
+    });
     if (appts.length > shown.length) {
       links.push({ label: t("andMore", { count: appts.length - shown.length }), meta: "", href: "/dashboard/kalendar" });
     }

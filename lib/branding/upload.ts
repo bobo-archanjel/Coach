@@ -1,41 +1,13 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ICON_VARIANTS, IMAGE_MAX_SIDE, brandIconPath, brandObjectPath, isOwnBrandPath, isOwnIconPath, sniffImageType, type BrandImageKind, type IconVariant } from "./image";
+import { ICON_VARIANTS, brandIconPath, brandObjectPath, isOwnBrandPath, isOwnIconPath, type BrandImageKind, type IconVariant } from "./image";
 import { renderAppIcons } from "./appIcons";
-import { MAX_UPLOAD_BYTES } from "./validation";
+import { STORED_IMAGE_MAX_BYTES } from "./validation";
 import { BRANDING_BUCKET } from "./server";
 
-export type ProcessImageError = "tooLarge" | "badType" | "decodeFailed";
-
-/** Max. počet pixelov na vstupe (ochrana pred „pixel bombou“ — malý súbor, obrovský obrázok). */
-const MAX_INPUT_PIXELS = 16_000_000;
-
-/**
- * Overí a znovu zakóduje nahraný obrázok: veľkosť → magic bytes → dekódovanie sharpom
- * s limitom pixelov → otočenie podľa EXIF → zmenšenie → WebP BEZ metadát (sharp ich v
- * predvolenom stave nekopíruje). Re-enkódovanie neutralizuje polyglotov (platný obrázok
- * s pripojeným skriptom/archívom) — z pôvodných bajtov sa nezachová nič.
- */
-export async function processBrandImage(
-  bytes: Uint8Array,
-  kind: BrandImageKind,
-): Promise<{ ok: true; webp: Buffer } | { ok: false; error: ProcessImageError }> {
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_UPLOAD_BYTES) return { ok: false, error: "tooLarge" };
-  if (!sniffImageType(bytes)) return { ok: false, error: "badType" };
-  try {
-    const side = IMAGE_MAX_SIDE[kind];
-    const webp = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error", animated: false })
-      .rotate()
-      .resize({ width: side, height: side, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 86 })
-      .toBuffer();
-    return { ok: true, webp };
-  } catch {
-    return { ok: false, error: "decodeFailed" };
-  }
-}
+// spracovanie vstupu je v čistom module (testy bez server-only) — tu sa len znovu exportuje
+export { processBrandImage, type ProcessImageError } from "./process";
 
 /**
  * Nahrá už spracovaný obrázok do bucketu cez service role (jediná cesta zápisu, viď 0075)
@@ -128,5 +100,5 @@ export async function downloadBrandLogo(admin: SupabaseClient, trainerId: string
   const { data, error } = await admin.storage.from(BRANDING_BUCKET).download(logoPath);
   if (error || !data) return null;
   const buf = Buffer.from(await data.arrayBuffer());
-  return buf.byteLength > 0 && buf.byteLength <= MAX_UPLOAD_BYTES ? buf : null;
+  return buf.byteLength > 0 && buf.byteLength <= STORED_IMAGE_MAX_BYTES ? buf : null;
 }

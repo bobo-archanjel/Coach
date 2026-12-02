@@ -1,10 +1,8 @@
 {
   "title": "Kalendář",
   "tip": "Volné termíny s klienty — konzultace, tréninky nebo cokoli mimo běžný tréninkový plán.",
-  "noClients": "Nejdřív přidej klienta na stránce Klienti.",
   "form": {
-    "client": "Klient (povinné)",
-    "chooseClient": "Vyber klienta *",
+    "client": "Klient",
     "titlePlaceholder": "Název, např. Konzultace (volitelné)",
     "date": "Datum *",
     "from": "Od *",
@@ -16,8 +14,10 @@
     "add": "Přidat termín",
     "cancel": "Zrušit",
     "multiHint": "Každý vybraný klient dostane vlastní termín ve stejném čase.",
-    "chooseAtLeastOne": "Vyber alespoň jednoho klienta.",
-    "fillRequired": "Vyplň zvýrazněná povinná pole."
+    "fillRequired": "Vyplň zvýrazněná povinná pole.",
+    "noClient": "Bez klienta (jen pro mě)",
+    "addOwn": "Přidat pro sebe",
+    "ownHint": "Bez klienta — událost uvidíš jen ty."
   },
   "row": {
     "deleting": "Mažu…",
@@ -25,7 +25,8 @@
     "cancel": "Zrušit",
     "edit": "Upravit",
     "remove": "Smazat",
-    "confirm": "Smazat termín „{title}“?"
+    "confirm": "Smazat termín „{title}“?",
+    "ownEvent": "Jen pro mě"
   },
   "month": {
     "prev": "Předchozí měsíc",
@@ -35,8 +36,6 @@
     "dayAria": "{date}, {count, plural, one {# termín} few {# termíny} other {# termínů}}",
     "addAria": "Nový termín na {date}",
     "newAppointment": "Nový termín",
-    "back": "Zpět na termíny dne",
-    "empty": "Na tento den nemáš nic naplánováno.",
-    "noClients": "Nejdřív přidej klienta na stránce Klienti."
+    "empty": "Na tento den nemáš nic naplánováno."
   }
 }

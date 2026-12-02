@@ -112,7 +112,8 @@
     "noteTooLong": "Poznámka je príliš dlhá (max 1000 znakov).",
     "endAfterStart": "Koniec termínu musí byť po jeho začiatku.",
     "missingAppointment": "Chýba termín.",
-    "appointmentNotFound": "Termín sa nenašiel."
+    "appointmentNotFound": "Termín sa nenašiel.",
+    "ownEventNotReady": "Udalosť bez klienta bude dostupná po aktualizácii databázy."
   },
   "templates": {
     "planNoDays": "Plán nemá žiadne dni na uloženie do šablóny.",

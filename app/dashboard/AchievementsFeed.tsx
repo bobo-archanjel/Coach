@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { describeAchievement, loadAchievementsFeed } from "@/lib/gamification/trainerFeed";
 import { intlLocale } from "@/lib/i18n/locales";
-import { FeedList, FeedRow, HighFiveButton } from "./HighFiveButton";
+import { FeedCard, FeedList, FeedRow, HighFiveButton } from "./HighFiveButton";
 import g from "../components/gamification.module.css";
 import styles from "./dashboard.module.css";
 
@@ -22,31 +22,40 @@ export async function AchievementsFeed({ clientId, hideTitle = false }: { client
     getLocale(),
   ]);
   const rows = loaded.map((i) => ({ i, text: describeAchievement(i, t as never) })).filter((r) => r.text);
-  // na dashboarde bez úspechov sekciu nezobrazíme vôbec (nie je to prvotná akcia trénera)
-  if (rows.length === 0 && !clientId) return null;
+  // bez čakajúcich úspechov sa karta nezobrazí vôbec — ani na dashboarde, ani v detaile klienta
+  // (zobrazí sa až keď je nejaký aktuálny)
+  if (rows.length === 0) return null;
 
   const when = (iso: string) =>
     new Date(iso).toLocaleDateString(intlLocale(locale as "sk" | "cs"), { day: "numeric", month: "numeric", timeZone: "Europe/Bratislava" });
 
+  const ids = rows.map(({ i }) => i.id);
+  const rowEls = rows.map(({ i, text }) => (
+    <FeedRow key={i.id} id={i.id} className={g.feedRow}>
+      <span className={g.feedText}>
+        {!clientId && <span className={g.feedClient}>{i.clientName}</span>}
+        <span className={g.feedWhat}>{text}</span>
+        <span className={g.feedWhen}>{when(i.achievedAt)}</span>
+      </span>
+      <HighFiveButton achievementId={i.id} clientName={i.clientName} what={text} done={i.highFived} />
+    </FeedRow>
+  ));
+
+  // detail klienta: po vybavení posledného úspechu zmizne celá karta
+  if (clientId) {
+    return (
+      <FeedCard className={styles.card} ariaLabel={t("trainer.feedTitle")} testId="achievements-feed" title={hideTitle ? undefined : t("trainer.clientTitle")} ids={ids}>
+        <ul className={g.feed}>{rowEls}</ul>
+      </FeedCard>
+    );
+  }
+
   return (
-    <section className={`${styles.card} ${clientId ? "" : g.feedSection}`} aria-label={t("trainer.feedTitle")} data-testid="achievements-feed">
-      {!hideTitle && <h3>{clientId ? t("trainer.clientTitle") : t("trainer.feedTitle")}</h3>}
-      {rows.length === 0 ? (
-        <p className={g.empty}>{t("trainer.clientEmpty")}</p>
-      ) : (
-        <FeedList className={g.feed} total={rows.length} emptyText={t("trainer.clientEmpty")} emptyClassName={g.empty}>
-          {rows.map(({ i, text }) => (
-            <FeedRow key={i.id} id={i.id} className={g.feedRow}>
-              <span className={g.feedText}>
-                {!clientId && <span className={g.feedClient}>{i.clientName}</span>}
-                <span className={g.feedWhat}>{text}</span>
-                <span className={g.feedWhen}>{when(i.achievedAt)}</span>
-              </span>
-              <HighFiveButton achievementId={i.id} clientName={i.clientName} what={text} done={i.highFived} />
-            </FeedRow>
-          ))}
-        </FeedList>
-      )}
+    <section className={`${styles.card} ${g.feedSection}`} aria-label={t("trainer.feedTitle")} data-testid="achievements-feed">
+      {!hideTitle && <h3>{t("trainer.feedTitle")}</h3>}
+      <FeedList className={g.feed} ids={ids} emptyText={t("trainer.clientEmpty")} emptyClassName={g.empty}>
+        {rowEls}
+      </FeedList>
     </section>
   );
 }
