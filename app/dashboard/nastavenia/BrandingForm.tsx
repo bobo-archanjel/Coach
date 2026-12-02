@@ -326,7 +326,7 @@ export function BrandingForm({ initial }: { initial: BrandingInitial }) {
 
       <div className={styles.previewCol}>
         <span className={styles.previewLabel}>{t("previewTitle")}</span>
-        <div className={`${styles.phone} ${theme ? brand.branded : ""}`} style={brandStyle(theme)} data-testid="branding-preview" aria-label={t("previewApp")}>
+        <div className={`${styles.phone} ${theme ? brand.branded : brand.fitpilot}`} style={brandStyle(theme)} data-testid="branding-preview" aria-label={t("previewApp")}>
           <div className={styles.phoneTop}>
             <span className={styles.phoneBrand}>
               {shownLogo ? (
