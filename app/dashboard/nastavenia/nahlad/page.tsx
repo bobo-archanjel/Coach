@@ -4,6 +4,8 @@ import { AppLink as Link } from "@/app/components/AppLink";
 import { LogoMark } from "@/app/components/LogoMark";
 import { BrandLogo } from "@/app/components/BrandLogo";
 import { BrandAppPreview } from "@/app/components/BrandAppPreview";
+import { TodayCardPreview } from "@/app/components/TodayCardPreview";
+import { TodayIcon, TrainingIcon, FoodIcon, DiaryIcon, ChatIcon, AiIcon } from "@/app/portal/icons";
 import { getUser } from "@/lib/supabase/server";
 import { loadBrandingForTrainer } from "@/lib/branding/server";
 import { brandStyle } from "@/lib/branding/theme";
@@ -21,6 +23,16 @@ import pa from "@/app/components/planActions.module.css";
    PRIHLÁSENÉHO trénera (loadBrandingForTrainer — rovnaká funkcia ako portál klienta, takže sa ukáže
    presne to, čo klient reálne uvidí; bez Business sa nezobrazí nič → späť do nastavení).
    Obsah je statický, bez odkazov a akcií (pointer-events: none). */
+/** Položky dolnej lišty portálu klienta — rovnaké poradie a ikony ako PortalNav (AI Kouč je tam len pri trénerovi). */
+const NAV = [
+  { key: "today", Icon: TodayIcon },
+  { key: "training", Icon: TrainingIcon },
+  { key: "nutrition", Icon: FoodIcon },
+  { key: "diary", Icon: DiaryIcon },
+  { key: "chat", Icon: ChatIcon },
+  { key: "aiCoach", Icon: AiIcon },
+] as const;
+
 export default async function BrandingPreviewPage() {
   const {
     data: { user },
@@ -30,6 +42,7 @@ export default async function BrandingPreviewPage() {
   if (!branding) redirect("/dashboard/nastavenia");
 
   const t = await getTranslations("branding");
+  const tn = await getTranslations("nav");
   const name = branding.brandName || "FitPilot";
 
   return (
@@ -56,12 +69,7 @@ export default async function BrandingPreviewPage() {
 
         <div className={styles.pvMain}>
           <p className={styles.phoneHello}>{t("previewGreeting")}</p>
-          <div className={styles.pvCard}>
-            <span className={styles.pvCardLabel}>{t("preview.todayTitle")}</span>
-            <h4 className={styles.pvCardTitle}>{t("preview.workoutName")}</h4>
-            <p className={styles.pvCardText}>{t("preview.workoutMeta")}</p>
-            <span className={styles.phoneBtn}>{t("previewButton")}</span>
-          </div>
+          <TodayCardPreview />
           <div className={styles.pvCard}>
             <span className={styles.pvCardLabel}>{t("preview.progressTitle")}</span>
             <p className={styles.pvCardText}>{t("preview.progressText")}</p>
@@ -77,22 +85,12 @@ export default async function BrandingPreviewPage() {
         </div>
 
         <nav className={styles.pvNav} aria-hidden="true">
-          <span className={`${styles.pvNavItem} ${styles.pvNavOn}`}>
-            <span className={styles.pvNavDot} />
-            {t("preview.navToday")}
-          </span>
-          <span className={styles.pvNavItem}>
-            <span className={styles.pvNavDot} />
-            {t("preview.navTraining")}
-          </span>
-          <span className={styles.pvNavItem}>
-            <span className={styles.pvNavDot} />
-            {t("preview.navDiary")}
-          </span>
-          <span className={styles.pvNavItem}>
-            <span className={styles.pvNavDot} />
-            {t("preview.navChat")}
-          </span>
+          {NAV.map(({ key, Icon }, i) => (
+            <span key={key} className={`${styles.pvNavItem} ${i === 0 ? styles.pvNavOn : ""}`}>
+              <Icon className={styles.pvNavIcon} />
+              {tn(key)}
+            </span>
+          ))}
         </nav>
       </div>
 

@@ -19,6 +19,7 @@ import brand from "@/app/components/branding.module.css";
 import pa from "@/app/components/planActions.module.css";
 import { LogoMark } from "@/app/components/LogoMark";
 import { BrandAppPreview } from "@/app/components/BrandAppPreview";
+import { TodayCardPreview } from "@/app/components/TodayCardPreview";
 
 export interface BrandingInitial {
   brandName: string;
@@ -340,7 +341,7 @@ export function BrandingForm({ initial }: { initial: BrandingInitial }) {
           </div>
           <div className={styles.phoneBody}>
             <p className={styles.phoneHello}>{t("previewGreeting")}</p>
-            <span className={styles.phoneBtn}>{t("previewButton")}</span>
+            <TodayCardPreview />
           </div>
           <div className={styles.phoneFoot}>{t("poweredBy")}</div>
         </div>

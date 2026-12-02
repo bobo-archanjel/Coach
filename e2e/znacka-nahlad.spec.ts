@@ -121,7 +121,7 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
       expect(r1?.invite_photo_path).toMatch(new RegExp(`^${trainerId}/invite-[0-9a-f-]{36}\\.webp$`));
       expect(r1?.photo_path).toBe(stranka); // fotka stránky nedotknutá
       expect(await files()).toContain(r1!.invite_photo_path);
-      expect(await loaded(page, '[data-testid="invite-photo-img"]')).toBe(true);
+      await expect.poll(() => loaded(page, '[data-testid="invite-photo-img"]'), { timeout: 15_000 }).toBe(true);
 
       // pozvánka: ukáže fotku pozvánky, nie fotku stránky
       await page.goto(`/pozvanka/${r1!.invite_slug}`);
@@ -161,6 +161,65 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
     }
   });
 
+  test("náhľad: karta Dnes s ukážkovým tréningom, farba podľa neuloženého akcentu, nič fokusovateľné, bez pretečenia", async ({ page }) => {
+    const focusables = (sel: string) =>
+      page.locator(sel).evaluate((el) => el.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1']), [contenteditable]").length);
+    const hasOverflow = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    for (const w of [320, 390, 1440]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto(ZNACKA);
+      const card = page.getByTestId("branding-preview").getByTestId("branding-today-card");
+      await expect(card).toBeVisible();
+      await expect(card.getByText("Ďalší tréning")).toBeVisible();
+      await expect(card.getByRole("heading", { name: "Horná polovica tela" })).toBeVisible();
+      await expect(card.getByText("Silový základ")).toBeVisible();
+      await expect(card.getByText("3 cviky", { exact: true })).toBeVisible();
+      await expect(card.getByTestId("progress-ring")).toHaveAttribute("data-total", "3");
+      await expect(card.locator("li")).toHaveCount(3);
+      await expect(card.getByText("Tlak s činkou na lavičke")).toBeVisible();
+      await expect(card.getByText("4 × 8")).toBeVisible();
+      await expect(card.getByText("Začať tréning")).toBeVisible();
+      expect(await focusables('[data-testid="branding-preview"]')).toBe(0);
+      expect(await hasOverflow(), `pretečenie pri ${w}px`).toBe(false);
+      const box = await card.boundingBox();
+      const phone = await page.getByTestId("branding-preview").boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(phone!.x + phone!.width + 0.5);
+    }
+    // pás karty sleduje vybraný (neuložený) akcent
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(ZNACKA);
+    const band = page.getByTestId("branding-today-card").locator("> div").first();
+    const before = await band.evaluate((el) => getComputedStyle(el).backgroundImage);
+    await page.locator('input[type="color"]').fill("#2f6fed");
+    await expect.poll(() => band.evaluate((el) => getComputedStyle(el).backgroundImage)).not.toBe(before);
+    expect(await band.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("rgb(47, 111, 237)");
+    expect(await row()).toBeNull();
+  });
+
+  test("Pozrieť ako klient: karta Dnes a aktuálna spodná lišta, nič fokusovateľné, bez pretečenia", async ({ page }) => {
+    try {
+      const ins = await admin!.from("trainer_branding").insert({ trainer_id: trainerId, brand_name: "Maja QA", invite_slug: "ab12cd34ef56ab12cd34", accent_color: "#2f6fed" });
+      expect(ins.error).toBeNull();
+      for (const w of [320, 390, 1440]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.goto("/dashboard/nastavenia/nahlad");
+        const root = page.getByTestId("branding-client-preview");
+        await expect(root.getByTestId("branding-today-card")).toBeVisible();
+        await expect(root.getByText("Ďalší tréning")).toBeVisible();
+        await expect(root.getByText("Tlaky nad hlavu")).toBeVisible();
+        await expect(root.locator("nav")).toContainText("AI Kouč");
+        await expect(root.locator("nav > span")).toHaveCount(6);
+        expect(await root.locator("nav").evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+        // jediné odkazy sú „Späť“ mimo rámca telefónu
+        expect(await root.locator("[class*=pvFrame]").evaluate((el) => el.querySelectorAll("a[href], button, input, [tabindex]").length)).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `pretečenie pri ${w}px`).toBe(false);
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/nahlad-${w}-${test.info().project.name}.png`, fullPage: true });
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
   test("snímky: záložka Značka s vybraným neuloženým logom (390 a 1440, svetlá a tmavá)", async ({ page, baseURL }) => {
     test.skip(!SHOTS || test.info().project.name !== "desktop", "len na požiadanie (ZNACKA_SHOTS) a v desktop projekte");
     const png = await sharp({ create: { width: 300, height: 300, channels: 4, background: { r: 220, g: 60, b: 60, alpha: 1 } } }).png().toBuffer();
@@ -174,6 +233,8 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
           await expect.poll(() => loaded(page, 'img[src^="data:image/png"]')).toBe(true);
           await page.screenshot({ path: `${SHOTS}/znacka-${w}-${theme}.png`, fullPage: true });
           await page.getByTestId("branding-save").screenshot({ path: `${SHOTS}/save-${w}-${theme}.png` });
+          await page.locator('input[type="color"]').fill("#2f6fed");
+          await page.screenshot({ path: `${SHOTS}/znacka-${w}-${theme}-modra.png`, fullPage: true });
         }
       }
     } finally {
