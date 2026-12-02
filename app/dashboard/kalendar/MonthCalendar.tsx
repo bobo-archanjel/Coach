@@ -19,7 +19,8 @@ export interface DayAppointment {
   time: string;
   endTime: string | null;
   title: string;
-  clientName: string;
+  /** null = udalosť bez klienta (len pre trénera) */
+  clientName: string | null;
   note: string | null;
   editValues: AppointmentFormValues;
 }
@@ -147,7 +148,7 @@ export function MonthCalendar({
           onClose={close}
           wide
           headActions={
-            !adding && clients.length > 0 ? (
+            !adding ? (
               <button
                 type="button"
                 className={c.addBtn}
@@ -168,9 +169,6 @@ export function MonthCalendar({
                 initial={{ ...EMPTY, date: openKey }}
                 onDone={() => setAdding(false)}
               />
-              <button type="button" className={`btn btn-ghost btn-sm ${c.backBtn}`} onClick={() => setAdding(false)}>
-                {t("back")}
-              </button>
             </div>
           ) : openItems.length > 0 ? (
             <div className={styles.appointmentList} data-testid="day-appointments">
@@ -189,7 +187,7 @@ export function MonthCalendar({
               ))}
             </div>
           ) : (
-            <p className={c.empty}>{clients.length > 0 ? t("empty") : t("noClients")}</p>
+            <p className={c.empty}>{t("empty")}</p>
           )}
         </BuilderDialog>
       )}

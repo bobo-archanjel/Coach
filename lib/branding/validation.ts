@@ -6,8 +6,29 @@ import { normalizeHex } from "./colors";
 
 export const BRAND_NAME_MAX = 40;
 export const WELCOME_TEXT_MAX = 300;
-/** Max. veľkosť nahrávaného súboru (bajty) — zhodné s file_size_limit bucketu (0075). */
+/**
+ * Max. veľkosť VSTUPNEJ fotky / galérie (bajty) a zároveň max. veľkosť ULOŽENÉHO súboru v buckete
+ * (file_size_limit bucketu, 0075) — uložený je vždy znovu zakódovaný WebP, nie pôvodný vstup.
+ */
 export const MAX_UPLOAD_BYTES = 1_000_000;
+/** Max. veľkosť uloženého (už znovu zakódovaného) súboru — kontroly pri čítaní z bucketu. */
+export const STORED_IMAGE_MAX_BYTES = 1_000_000;
+/**
+ * Max. veľkosť VSTUPNÉHO loga (svetlé aj tmavé, aj „farby z loga“). Do bucketu ide len WebP max. 512 px
+ * (zvyčajne desiatky kB), takže limit bucketu (1 MB) tým nie je dotknutý.
+ */
+export const LOGO_MAX_UPLOAD_BYTES = 3_000_000;
+/**
+ * Max. súčet súborov v JEDNOM odoslaní formulára značky (logo + tmavé logo). Server action má
+ * bodySizeLimit 4 MB (4 194 304 B, next.config.ts) a Vercel odmieta telo nad 4,5 MB — súčet nechávame
+ * s rezervou na multipart réžiu a ostatné polia formulára.
+ */
+export const LOGOS_COMBINED_MAX_BYTES = 3_900_000;
+
+/** Limit vstupu podľa druhu obrázka: loga 3 MB, fotka a galéria 1 MB. */
+export function maxUploadBytesFor(kind: "logo" | "logodark" | "photo" | "gallery"): number {
+  return kind === "logo" || kind === "logodark" ? LOGO_MAX_UPLOAD_BYTES : MAX_UPLOAD_BYTES;
+}
 
 // riadiace znaky (okrem \n a \t, ktoré sa riešia zvlášť), zero-width a obojsmerné prepisy
 const CONTROL_RE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F​-‏‪-‮⁠-⁩﻿]/g;

@@ -15,15 +15,17 @@ const initialState: ActionState = { error: null };
 
 const EMPTY: AppointmentFormValues = { client_id: "", client_ids: [], title: "", date: "", time: "", end_time: "", note: "" };
 
+// Klient je voliteľný — bez neho ide o udalosť len pre trénera.
 // Povinné polia — kontrolujú sa už v prehliadači, aby sa chýbajúce dali hneď zvýrazniť
 // (serverová validácia v actions.ts ostáva ako poistka).
-const REQUIRED = ["client_id", "date", "time"] as const;
+const REQUIRED = ["date", "time"] as const;
 type RequiredField = (typeof REQUIRED)[number];
 
 /**
  * Formulár termínu — nový (`appointmentId` chýba) aj úprava existujúceho. Nový termín
  * sa dá vytvoriť pre viacerých klientov naraz (ClientMultiSelect ako pri tréningovom pláne);
- * úprava existujúceho ostáva pre jedného klienta (každý má vlastný riadok).
+ * úprava existujúceho ostáva pre jedného klienta (každý má vlastný riadok). Klient je
+ * voliteľný — bez neho ide o udalosť len pre trénera (client_id null, migrácia 0097).
  * Polia sú zámerne bez HTML5 `required`: bublina by bola v jazyku prehliadača a
  * ukázala by len prvé chýbajúce pole — namiesto toho onSubmit zvýrazní všetky naraz. Pri chybe akcia vráti zadané hodnoty
  * (`state.values`) — React 19 po akcii formulár resetuje na defaultValue, bez
@@ -98,32 +100,33 @@ export function AppointmentForm({
       className={styles.addClientForm}
     >
       {appointmentId && <input type="hidden" name="appointment_id" value={appointmentId} />}
-      {!editing && (
+      {!editing && clients.length > 0 && (
         <ClientMultiSelect
           clients={clients}
           selected={selected}
           onChange={(ids) => {
             setSelected(ids);
-            if (ids.length > 0) clear("client_id")();
           }}
           disabled={pending}
-          invalid={missing.has("client_id")}
         />
+      )}
+      {!editing && selected.length === 0 && (
+        <p className={styles.formHint} data-testid="own-event-hint">
+          {t("ownHint")}
+        </p>
       )}
       <div className={styles.addClientFields}>
         {editing && (
           <select
             name="client_id"
             disabled={pending}
-            className={`${styles.addClientInput} ${invalid("client_id")}`}
+            className={styles.addClientInput}
             defaultValue={v.client_id}
-            onChange={clear("client_id")}
-            aria-invalid={missing.has("client_id") || undefined}
             aria-label={t("client")}
           >
-            <option value="" disabled>
-              {t("chooseClient")}
-            </option>
+            <option value="">{t("noClient")}</option>
+            {/* klient termínu, ktorý nie je v ponuke — bez tejto voľby by výber potichu spadol na „Bez klienta“ */}
+            {v.client_id && !clients.some((c) => c.id === v.client_id) && <option value={v.client_id}>{t("client")}</option>}
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.full_name}
@@ -188,7 +191,9 @@ export function AppointmentForm({
               ? t("saveChanges")
               : selected.length > 1
                 ? t("addFor", { count: selected.length })
-                : t("add")}
+                : selected.length === 0
+                  ? t("addOwn")
+                  : t("add")}
         </button>
         {editing && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onDone} disabled={pending}>
@@ -201,19 +206,11 @@ export function AppointmentForm({
       )}
       {missing.size > 0 ? (
         <p className={styles.noWorkouts} role="alert">
-          {missing.has("client_id") && missing.size === 1 ? t("chooseAtLeastOne") : t("fillRequired")}
+          {t("fillRequired")}
         </p>
       ) : (
         state.error && <p className={styles.noWorkouts}>{state.error}</p>
       )}
     </form>
   );
-}
-
-export function AddAppointmentForm({ clients }: { clients: { id: string; full_name: string }[] }) {
-  const t = useTranslations("calendar");
-  if (clients.length === 0) {
-    return <p className={styles.noWorkouts}>{t("noClients")}</p>;
-  }
-  return <AppointmentForm clients={clients} />;
 }

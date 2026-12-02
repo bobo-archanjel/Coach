@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { sessionLogin, userIdByEmail } from "./helpers/sessionLogin";
 import {
   addDaysToKey,
   bratislavaToUtcIso,
@@ -26,12 +27,9 @@ try {
 }
 const env = {
   url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  anon: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   serviceRole: process.env.SUPABASE_SERVICE_ROLE_KEY,
   trainerEmail: process.env.E2E_TRAINER_EMAIL,
-  trainerPassword: process.env.E2E_TRAINER_PASSWORD,
   clientEmail: process.env.E2E_CLIENT_EMAIL,
-  clientPassword: process.env.E2E_CLIENT_PASSWORD,
 };
 const hasEnv = Object.values(env).every(Boolean);
 const AUTH = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -83,36 +81,28 @@ test.describe("kalendár — reálna DB (QA tréner)", () => {
     if (admin) await admin.from("appointments").delete().like("title", `${prefix}%`);
   });
 
-  async function login(page: Page) {
-    await page.goto("/prihlasenie");
-    await page.locator("#login-email").fill(env.trainerEmail!);
-    await page.locator("#login-password").fill(env.trainerPassword!);
-    await page.getByRole("button", { name: "Prihlásiť sa" }).click();
-    await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
-  }
-
-  test("prepnutie mesiaca, bodka, okno dňa, „+“ s predvyplneným dátumom, uloženie bez reloadu", async ({ page }, testInfo) => {
+  test("prepnutie mesiaca, bodka, okno dňa, „+“ s predvyplneným dátumom, uloženie bez reloadu", async ({ page, baseURL }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "zápis do DB len raz (desktop)");
     test.setTimeout(120_000);
     admin = createClient(env.url!, env.serviceRole!, AUTH);
-    const anon = createClient(env.url!, env.anon!, AUTH);
-    const { data: t } = await anon.auth.signInWithPassword({ email: env.trainerEmail!, password: env.trainerPassword! });
-    const { data: c } = await anon.auth.signInWithPassword({ email: env.clientEmail!, password: env.clientPassword! });
-    const { data: client } = await admin.from("clients").select("id, full_name").eq("user_id", c.user!.id).limit(1).single();
+    // prihlásenie formulárom zlyhá na CAPTCHA — session cez service role (helpers/sessionLogin)
+    const trainerId = await userIdByEmail(env.trainerEmail!);
+    const clientUserId = await userIdByEmail(env.clientEmail!);
+    const { data: client } = await admin.from("clients").select("id, full_name").eq("user_id", clientUserId).limit(1).single();
 
     // termín v budúcom mesiaci o 23:30 SEČ — musí byť pri svojom dni, nie pri nasledujúcom
     const todayKey = dateKeyInTz(new Date());
     const next = shiftMonth(parseMonthParam(undefined, todayKey), 1);
     const dayKey = `${monthParam(next)}-12`;
     const { error } = await admin.from("appointments").insert({
-      trainer_id: t.user!.id,
+      trainer_id: trainerId,
       client_id: client!.id,
       title: `${prefix} večer`,
       starts_at: bratislavaToUtcIso(dayKey, "23:30"),
     });
     expect(error).toBeNull();
 
-    await login(page);
+    await sessionLogin(page, env.trainerEmail!, baseURL!);
     await page.goto("/dashboard/kalendar");
     const current = parseMonthParam(undefined, todayKey);
     await expect(page.getByRole("heading", { name: monthTitle(current, "sk"), level: 2 })).toBeVisible();

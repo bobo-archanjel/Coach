@@ -3,7 +3,7 @@ import sharp from "sharp";
 import type { PdfBrand } from "@/lib/pdf/document";
 import { mix } from "./colors";
 import { loadBrandingForTrainer } from "./server";
-import { MAX_UPLOAD_BYTES } from "./validation";
+import { STORED_IMAGE_MAX_BYTES } from "./validation";
 
 /** Povolené znaky názvu v PDF (písmo Inter vie latinku) — emoji a exotické písma sa vyhodia. */
 function pdfSafeName(name: string): string {
@@ -16,7 +16,7 @@ async function logoAsPng(url: string): Promise<Uint8Array | null> {
     const res = await fetch(url, { signal: AbortSignal.timeout(4000), cache: "force-cache" });
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.byteLength === 0 || buf.byteLength > MAX_UPLOAD_BYTES) return null;
+    if (buf.byteLength === 0 || buf.byteLength > STORED_IMAGE_MAX_BYTES) return null;
     return await sharp(buf, { limitInputPixels: 16_000_000 })
       .resize({ width: 256, height: 256, fit: "inside", withoutEnlargement: true })
       .png()

@@ -13,7 +13,7 @@ import { createClient, getProfile } from "@/lib/supabase/server";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { trainerBlock } from "@/lib/billing/server";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
-import { BRAND_NAME_MAX, MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, validateBranding } from "@/lib/branding/validation";
+import { BRAND_NAME_MAX, LOGOS_COMBINED_MAX_BYTES, LOGO_MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, validateBranding } from "@/lib/branding/validation";
 import { downloadBrandLogo, processBrandImage, removeAppIcons, removeBrandImage, storeAppIcons, storeBrandImage, type IconPaths } from "@/lib/branding/upload";
 import { paletteFromLogo } from "@/lib/branding/appIcons";
 import { ICON_VARIANTS, type BrandImageKind, type IconVariant } from "@/lib/branding/image";
@@ -87,8 +87,9 @@ export async function saveBrandingAction(_prev: BrandingState, formData: FormDat
     return { error: t("tooManyUploads"), saved: false };
   }
   for (const f of [logo, logoDark]) {
-    if (f && f.size > MAX_UPLOAD_BYTES) return { error: t("tooLarge"), saved: false };
+    if (f && f.size > LOGO_MAX_UPLOAD_BYTES) return { error: t("tooLarge"), saved: false };
   }
+  if ((logo?.size ?? 0) + (logoDark?.size ?? 0) > LOGOS_COMBINED_MAX_BYTES) return { error: t("logosTooLargeTogether"), saved: false };
 
   const supabase = await createClient();
   const { data: existing, error: readErr } = await supabase
@@ -216,7 +217,7 @@ export async function suggestPaletteAction(formData: FormData): Promise<PaletteS
   const logo = fileOf(formData, "logo");
   if (!logo) return { error: null, palette: [] };
   if (!allowWithinWindow(`branding-palette:${guard.userId}`, 20, 10 * 60_000)) return { error: t("tooManyUploads"), palette: [] };
-  if (logo.size > MAX_UPLOAD_BYTES) return { error: t("tooLarge"), palette: [] };
+  if (logo.size > LOGO_MAX_UPLOAD_BYTES) return { error: t("tooLarge"), palette: [] };
   const res = await processBrandImage(new Uint8Array(await logo.arrayBuffer()), "logo");
   if (!res.ok) return { error: t(res.error), palette: [] };
   return { error: null, palette: await paletteFromLogo(res.webp) };

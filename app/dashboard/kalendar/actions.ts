@@ -42,7 +42,8 @@ function readValues(formData: FormData): AppointmentFormValues {
 }
 
 type ValidatedAppointment = {
-  client_id: string;
+  /** null = udalosť trénera bez klienta (len pre seba, migrácia 0097) */
+  client_id: string | null;
   title: string;
   starts_at: string;
   ends_at: string | null;
@@ -55,27 +56,41 @@ async function validateAppointment(
   trainerId: string,
   v: AppointmentFormValues,
 ): Promise<{ error: string } | { row: ValidatedAppointment }> {
-  if (!v.client_id) return { error: await tErr("chooseClient") };
   if (v.title.length > 200) return { error: await tErr("calendar.titleTooLong") };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return { error: await tErr("calendar.dateRequired") };
   if (!/^\d{2}:\d{2}$/.test(v.time)) return { error: await tErr("calendar.timeRequired") };
   if (v.note.length > 1000) return { error: await tErr("calendar.noteTooLong") };
 
-  const { data: client } = await supabase
-    .from("clients")
-    .select("id")
-    .eq("id", v.client_id)
-    .eq("trainer_id", trainerId)
-    .maybeSingle();
-  if (!client) return { error: await tErr("notYourClient") };
+  // Bez klienta = vlastná udalosť trénera; zadaný klient musí byť vždy trénerov.
+  if (v.client_id) {
+    const { data: client } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("id", v.client_id)
+      .eq("trainer_id", trainerId)
+      .maybeSingle();
+    if (!client) return { error: await tErr("notYourClient") };
+  }
 
   const startsAt = bratislavaToUtcIso(v.date, v.time);
   const endsAt = /^\d{2}:\d{2}$/.test(v.end_time) ? bratislavaToUtcIso(v.date, v.end_time) : null;
   if (endsAt && endsAt <= startsAt) return { error: await tErr("calendar.endAfterStart") };
 
-  // Názov je voliteľný (povinné sú klient, dátum a čas) — stĺpec je NOT NULL, preto fallback.
+  // Názov je voliteľný (povinné sú dátum a čas; klient je voliteľný) — stĺpec je NOT NULL, preto fallback.
   // i18n-ignore — predvolený názov termínu v DB (kľúč aj v lib/dashboard/attention.ts)
-  return { row: { client_id: v.client_id, title: v.title || "Termín", starts_at: startsAt, ends_at: endsAt, note: v.note || null } };
+  return { row: { client_id: v.client_id || null, title: v.title || "Termín", starts_at: startsAt, ends_at: endsAt, note: v.note || null } };
+}
+
+/**
+ * Zápis udalosti bez klienta pred migráciou 0097: client_id je ešte NOT NULL (23502) alebo
+ * ho odmietne stará RLS politika (42501) — namiesto všeobecnej chyby priateľská hláška.
+ */
+async function writeErr(error: { code?: string; message?: string }, ownEvent: boolean): Promise<string> {
+  if (ownEvent && (error.code === "23502" || error.code === "42501")) {
+    console.error(`actions: [${error.code}] ${error.message ?? ""} (udalosť bez klienta — migrácia 0097 ešte nebeží?)`);
+    return tErr("calendar.ownEventNotReady");
+  }
+  return dbErr(error, "actions");
 }
 
 export async function createAppointmentAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
@@ -91,16 +106,20 @@ export async function createAppointmentAction(_prevState: ActionState, formData:
   // každý dostane vlastný riadok s rovnakým časom, názvom a poznámkou.
   const values = readValues(formData);
   const clientIds = values.client_ids ?? [];
-  if (clientIds.length === 0) return { error: await tErr("chooseAtLeastOneClient"), values };
   if (clientIds.length > MAX_PLAN_CLIENTS) return { error: await tErr("maxClients", { max: MAX_PLAN_CLIENTS }), values };
-  if (!(await areTrainerClients(supabase, user.id, clientIds))) return { error: await tErr("someClientNotYours"), values };
+  if (clientIds.length > 0 && !(await areTrainerClients(supabase, user.id, clientIds))) return { error: await tErr("someClientNotYours"), values };
 
   const checked = await validateAppointment(supabase, user.id, values);
   if ("error" in checked) return { error: checked.error, values };
 
-  const rows = clientIds.map((client_id) => ({ trainer_id: user.id, ...checked.row, client_id }));
+  // bez klienta = jedna vlastná udalosť (client_id null)
+  const rows = (clientIds.length > 0 ? clientIds : [null]).map((client_id) => ({
+    trainer_id: user.id,
+    ...checked.row,
+    client_id,
+  }));
   const { error } = await supabase.from("appointments").insert(rows);
-  if (error) return { error: await dbErr(error, "actions"), values };
+  if (error) return { error: await writeErr(error, clientIds.length === 0), values };
 
   revalidatePath("/dashboard/kalendar");
   return ok;
@@ -130,7 +149,7 @@ export async function updateAppointmentAction(_prevState: ActionState, formData:
     .eq("trainer_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return { error: await dbErr(error, "actions"), values };
+  if (error) return { error: await writeErr(error, !checked.row.client_id), values };
   if (!data) return { error: await tErr("calendar.appointmentNotFound"), values };
 
   revalidatePath("/dashboard/kalendar");

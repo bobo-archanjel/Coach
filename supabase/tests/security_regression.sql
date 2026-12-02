@@ -574,6 +574,55 @@ select pg_temp.chk('H7: tréner B neoznačí ako prečítanú správu, ktorá pa
   :'mk_read_b' = 'OK'
   and (select read_at from public.messages where client_id = :'mk_cid' and body = 'K->A: moje zdravie') is null, :'mk_read_b');
 
+-- ============================================================ I) termín trénera bez klienta (0097)
+\set PA '''a9a9a9a9-0000-0000-0000-0000000000a9'''
+\set PB '''b9b9b9b9-0000-0000-0000-0000000000b9'''
+\set PK '''c9c9c9c9-0000-0000-0000-0000000000c9'''
+\set PF '''d9d9d9d9-0000-0000-0000-0000000000d9'''
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:PA, 'ap-a@x.sk', '{"role":"trainer","full_name":"Trener PA"}'),
+  (:PB, 'ap-b@x.sk', '{"role":"trainer","full_name":"Trener PB"}'),
+  (:PK, 'ap-k@x.sk', '{"role":"client","full_name":"Klient PA"}'),
+  (:PF, 'ap-f@x.sk', '{"role":"client","full_name":"Klient PB"}');
+select id as ap_cid, invite_code as ap_code from public.clients where user_id = :PK \gset
+select id as ap_fid, invite_code as ap_fcode from public.clients where user_id = :PF \gset
+select pg_temp.try(:PA, format($f$select * from public.add_client_by_code(%L)$f$, :'ap_code')) as ap_att_a \gset
+select pg_temp.try(:PB, format($f$select * from public.add_client_by_code(%L)$f$, :'ap_fcode')) as ap_att_b \gset
+select pg_temp.chk('APPT: legit — trénery pripoja svojich klientov', :'ap_att_a' = 'OK' and :'ap_att_b' = 'OK', :'ap_att_a' || ' / ' || :'ap_att_b');
+
+select pg_temp.try(:PA, format($f$insert into public.appointments (id, trainer_id, client_id, title, starts_at) values ('99999999-0000-0000-0000-000000000001', %L, null, 'vlastna', now() + interval '1 day')$f$, :PA)) as ap_own_ins \gset
+select pg_temp.chk('APPT: tréner vloží vlastnú udalosť bez klienta', :'ap_own_ins' = 'OK', :'ap_own_ins');
+select pg_temp.try(:PA, format($f$insert into public.appointments (trainer_id, client_id, title, starts_at) values (%L, %L, 'klientsky', now() + interval '2 day')$f$, :PA, :'ap_cid')) as ap_cl_ins \gset
+select pg_temp.chk('APPT: legit — termín s vlastným klientom ďalej funguje', :'ap_cl_ins' = 'OK', :'ap_cl_ins');
+select pg_temp.chk('APPT: tréner vidí vlastnú udalosť',
+  pg_temp.cnt(:PA, 'select 1 from public.appointments where client_id is null') = 1);
+select pg_temp.chk('APPT: cudzí tréner udalosť bez klienta nevidí',
+  pg_temp.cnt(:PB, 'select 1 from public.appointments') = 0);
+select pg_temp.chk('APPT: klient nevidí udalosť bez klienta (vidí len svoj termín)',
+  pg_temp.cnt(:PK, 'select 1 from public.appointments where client_id is null') = 0
+  and pg_temp.cnt(:PK, 'select 1 from public.appointments') = 1);
+select pg_temp.chk('APPT: cudzí klient nevidí nič',
+  pg_temp.cnt(:PF, 'select 1 from public.appointments') = 0);
+select pg_temp.try(:PB, $f$update public.appointments set title = 'hack' where id = '99999999-0000-0000-0000-000000000001'$f$) as ap_b_upd \gset
+select pg_temp.try(:PB, $f$delete from public.appointments where id = '99999999-0000-0000-0000-000000000001'$f$) as ap_b_del \gset
+select pg_temp.chk('APPT: cudzí tréner nezmení ani nezmaže cudziu udalosť (riadok ostane nedotknutý)',
+  (select title from public.appointments where id = '99999999-0000-0000-0000-000000000001') = 'vlastna',
+  :'ap_b_upd' || ' / ' || :'ap_b_del');
+select pg_temp.chk('APPT: tréner nevloží termín s cudzím klientom',
+  pg_temp.try(:PA, format($f$insert into public.appointments (trainer_id, client_id, title, starts_at) values (%L, %L, 'x', now())$f$, :PA, :'ap_fid')) like 'ERR:%');
+select pg_temp.chk('APPT: tréner nevloží udalosť na meno iného trénera',
+  pg_temp.try(:PB, format($f$insert into public.appointments (trainer_id, client_id, title, starts_at) values (%L, null, 'x', now())$f$, :PA)) like 'ERR:%');
+select pg_temp.chk('APPT: tréner nepreradí vlastnú udalosť na cudzieho klienta',
+  pg_temp.try(:PA, format($f$update public.appointments set client_id = %L where id = '99999999-0000-0000-0000-000000000001'$f$, :'ap_fid')) like 'ERR:%');
+select pg_temp.chk('APPT: tréner prepne vlastnú udalosť na svojho klienta a späť na nikoho',
+  pg_temp.try(:PA, format($f$update public.appointments set client_id = %L where id = '99999999-0000-0000-0000-000000000001'$f$, :'ap_cid')) = 'OK'
+  and pg_temp.cnt(:PK, 'select 1 from public.appointments') = 2
+  and pg_temp.try(:PA, $f$update public.appointments set client_id = null where id = '99999999-0000-0000-0000-000000000001'$f$) = 'OK'
+  and pg_temp.cnt(:PK, 'select 1 from public.appointments') = 1);
+select pg_temp.try(:PA, $f$delete from public.appointments where id = '99999999-0000-0000-0000-000000000001'$f$) as ap_del \gset
+select pg_temp.chk('APPT: tréner vlastnú udalosť zmaže', :'ap_del' = 'OK'
+  and (select count(*) from public.appointments where id = '99999999-0000-0000-0000-000000000001') = 0, :'ap_del');
+
 -- ============================================================ výsledok
 \echo
 \echo ===== VÝSLEDKY =====

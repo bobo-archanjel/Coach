@@ -22,7 +22,8 @@ export function AppointmentRow({
   time: string;
   endTime: string | null;
   title: string;
-  clientName: string;
+  /** null = udalosť bez klienta (len pre trénera) */
+  clientName: string | null;
   note: string | null;
   clients: { id: string; full_name: string }[];
   /** hodnoty pre formulár úpravy (dátum/čas v Europe/Bratislava) */
@@ -50,7 +51,7 @@ export function AppointmentRow({
       <div className={styles.appointmentBody}>
         <div className={styles.clientName}>{title}</div>
         <span className={styles.clientSince}>
-          {clientName}
+          {clientName ?? t("ownEvent")}
           {note ? ` · ${note}` : ""}
         </span>
       </div>
