@@ -138,7 +138,27 @@ export async function saveTemplateAction(_prev: TemplateState, formData: FormDat
   return { error: null, saved: true, template, palette: colors.palette, pageAccent: "page_accent" in colors ? colors.page_accent : undefined, notice: null };
 }
 
-/** Uloží celú stránku: adresa, zverejnenie, texty, odkazy, služby a referencie (jeden payload JSON). */
+/** Aktivuje / deaktivuje stránku na webe (nič iné nemení). Neaktívna stránka vráti návštevníkom 404. */
+export async function setPagePublishedAction(published: boolean): Promise<GalleryState> {
+  const t = await getTranslations("publicPage.settings.errors");
+  const guard = await requirePageTrainer();
+  if ("error" in guard) return { error: guard.error };
+  if (typeof published !== "boolean") return { error: t("badData") };
+  if (!allowWithinWindow(`public-page-save:${guard.userId}`, 30, 10 * 60_000)) return { error: t("tooFast") };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trainer_public_profiles")
+    .update({ published, updated_at: new Date().toISOString() })
+    .eq("trainer_id", guard.userId)
+    .select("handle");
+  if (error) return { error: await dbErr(error, "actions") };
+  const row = data?.[0] as { handle?: string } | undefined;
+  if (!row) return { error: t("templateNeedPage") };
+  refreshPublic(row.handle);
+  return { error: null };
+}
+
+/** Uloží celú stránku (zverejnenie nemení, viď setPagePublishedAction; nová stránka je neaktívna): adresa, texty, odkazy, služby a referencie (jeden payload JSON). */
 export async function savePublicPageAction(_prev: PublicPageState, formData: FormData): Promise<PublicPageState> {
   const t = await getTranslations("publicPage.settings.errors");
   const guard = await requirePageTrainer();
@@ -159,7 +179,6 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
 
   const handle = validateHandle(data.handle);
   if (!handle.ok) return { error: t(handle.code), saved: false };
-  const published = data.published === true;
 
   const profile = validateProfile({
     headline: data.headline,
@@ -186,7 +205,6 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
   const row = {
     trainer_id: trainerId,
     handle: handle.value,
-    published,
     headline: v.headline,
     bio: v.bio,
     location: v.location,

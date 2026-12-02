@@ -20,6 +20,7 @@ import {
   removeGalleryPhotoAction,
   removePublicPhotoAction,
   savePublicPageAction,
+  setPagePublishedAction,
   uploadGalleryPhotoAction,
   uploadPublicPhotoAction,
   type HandleCheckState,
@@ -68,7 +69,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const tt = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(savePublicPageAction, initialState);
   const [handle, setHandle] = useState(initial.handle);
-  const [published, setPublished] = useState(initial.published);
   const [headline, setHeadline] = useState(initial.headline);
   const [bio, setBio] = useState(initial.bio);
   const [location, setLocation] = useState(initial.location);
@@ -81,13 +81,13 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const [checking, startCheck] = useTransition();
 
   const savedHandle = state.saved ? state.handle : initial.saved ? initial.handle : null;
-  const live = published && !!savedHandle && (state.saved || initial.saved);
+  // zverejnenie sa mení len tlačidlom dole (PageActivation), uloženie ho nemení
+  const live = initial.published && !!savedHandle && (state.saved || initial.saved);
   // uložená šablóna bez sekcie referencií (Klasik) — referencie sa zobrazia len v ostatných šablónach
   const hidesTestimonials = !recipeFor(initial.template).sections.some((sec) => sec.kind === "testimonials");
 
   const payload = JSON.stringify({
     handle,
-    published,
     headline,
     bio,
     location,
@@ -178,15 +178,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
             </span>
           )}
         </div>
-
-        <label className={p.checkRow}>
-          <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} data-testid="public-page-publish" />
-          <span>
-            <strong>{t("publish")}</strong>
-            <br />
-            <span className={b.hint}>{t("publishHint")}</span>
-          </span>
-        </label>
 
         <PhotoManager photoUrl={initial.photoUrl} />
 
@@ -411,6 +402,41 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
       </form>
 
       <GalleryManager gallery={initial.gallery} />
+
+      <PageActivation live={live} hasPage={state.saved || initial.saved} />
+    </div>
+  );
+}
+
+/** Aktivácia / deaktivácia stránky na webe — samostatne a hneď, nezávisle od „Uložiť stránku“. */
+function PageActivation({ live, hasPage }: { live: boolean; hasPage: boolean }) {
+  const t = useTranslations("publicPage.settings");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <div className={p.activation} data-testid="public-page-activation">
+      <p className={b.hint}>{live ? t("activeHint") : hasPage ? t("inactiveHint") : t("activateSaveFirst")}</p>
+      <div className={b.actions}>
+        <button
+          type="button"
+          className={live ? "btn btn-ghost btn-danger" : "btn btn-primary"}
+          disabled={busy || !hasPage}
+          onClick={() =>
+            startTransition(async () => {
+              const res = await setPagePublishedAction(!live);
+              setError(res.error);
+            })
+          }
+          data-testid={live ? "public-page-deactivate" : "public-page-activate"}
+        >
+          {busy ? t("saving") : live ? t("deactivate") : t("activate")}
+        </button>
+        {error && (
+          <span className={b.err} role="alert">
+            {error}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

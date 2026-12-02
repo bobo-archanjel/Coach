@@ -34,12 +34,15 @@ export function LeadActions({
   const [info, setInfo] = useState<string | null>(null);
   const [text, setText] = useState(notes);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // vybraný stav, kým akcia beží (po nej platí stav zo servera — pri chybe teda pôvodný)
+  const [picked, setPicked] = useState<LeadStatus | null>(null);
 
   function run(fn: () => Promise<{ error: string | null }>, ok?: string) {
     setError(null);
     setInfo(null);
     startTransition(async () => {
       const res = await fn();
+      setPicked(null);
       if (res?.error) setError(res.error);
       else if (ok) setInfo(ok);
     });
@@ -49,24 +52,25 @@ export function LeadActions({
     <div className={l.side}>
       <section className={styles.card} aria-label={t("setStatus")}>
         <h3>{t("setStatus")}</h3>
-        <div className={l.statusRow} role="group" aria-label={t("setStatus")}>
-          {LEAD_STATUSES.map((s) => {
-            const current = s === status;
-            return (
-              <button
-                key={s}
-                type="button"
-                className={`${l.statusBtn} ${current ? l.statusBtnOn : ""}`}
-                aria-pressed={current}
-                disabled={pending || current || !canSetStatus(status, s)}
-                onClick={() => run(() => setLeadStatusAction(id, s))}
-                data-testid={`lead-status-${s}`}
-              >
-                {t(`status.${s}`)}
-              </button>
-            );
-          })}
-        </div>
+        <select
+          className={`${styles.addClientInput} ${l.statusSelect}`}
+          aria-label={t("setStatus")}
+          value={picked ?? status}
+          disabled={pending}
+          onChange={(e) => {
+            const next = e.target.value as LeadStatus;
+            setPicked(next);
+            run(() => setLeadStatusAction(id, next));
+          }}
+          data-testid="lead-status"
+        >
+          {LEAD_STATUSES.map((s) => (
+            // „Pozvaný“ sa nastavuje len odoslaním pozvánky
+            <option key={s} value={s} disabled={s !== status && !canSetStatus(status, s)}>
+              {t(`status.${s}`)}
+            </option>
+          ))}
+        </select>
         {invitedAt && <p className={l.hint}>{t("invitedAt", { date: invitedAt })}</p>}
 
         <div className={l.actionRow}>
