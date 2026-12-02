@@ -87,7 +87,7 @@ export function LeadActions({
       <section className={styles.card} aria-label={t("notes")}>
         <h3>{t("notes")}</h3>
         <div className={b.field}>
-          <textarea className={`${b.textarea} ${l.notes}`} rows={2} value={text} maxLength={LEAD_LIMITS_TEXT.notesMax} onChange={(e) => setText(e.target.value)} aria-label={t("notes")} data-testid="lead-notes" />
+          <textarea className={`${b.textarea} ${l.notes}`} rows={1} value={text} maxLength={LEAD_LIMITS_TEXT.notesMax} onChange={(e) => setText(e.target.value)} aria-label={t("notes")} data-testid="lead-notes" />
           <span className={b.count}>
             {charLength(text)} / {LEAD_LIMITS_TEXT.notesMax}
           </span>
@@ -118,7 +118,7 @@ export function LeadActions({
             </button>
           </div>
         ) : (
-          <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${pa.danger}`} onClick={() => setConfirmDelete(true)} data-testid="lead-delete">
+          <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${pa.danger} ${l.deleteBtn}`} onClick={() => setConfirmDelete(true)} data-testid="lead-delete">
             {t("delete")}
           </button>
         )}
