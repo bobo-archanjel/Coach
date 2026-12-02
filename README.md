@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-02** — **Logo do 3 MB, udalosť v kalendári bez klienta, úspechy klienta len keď čakajú** (`feature/fixy-logo-uspechy-kalendar`, **migrácia `0097_appointments_without_client.sql`**).
+  - Značka: logo aj tmavé logo do 3 MB (spolu max. 3,9 MB — limit Vercelu 4,5 MB na požiadavku, `bodySizeLimit` 4 MB); fotky a galéria bez zmeny.
+  - Kalendár trénera: klient je voliteľný — bez neho vznikne udalosť len pre trénera („Len pre mňa“, klient ju nevidí); pri úprave sa dá prepnúť klient ↔ bez klienta, vo zvončeku má názov udalosti. Tlačidlo „Späť na termíny dňa“ odstránené.
+  - Detail klienta: karta Úspechy sa zobrazí len keď niečo čaká na high five. Oprava: high five za jeden úspech už neskryje ďalšie čakajúce (aj na Prehľade).
 - **2026-11-29** — **Klient: tréningové plány „Od trénera“ / „Vlastné“** (`feature/treningy-od-trenera-vlastne`, bez migrácie).
   - Tréning: prepínač Od trénera · Vlastné · Šablóny s počtami; otvorí sa na skupine aktívneho plánu, `?plan=` prepne na skupinu plánu, nový vlastný plán → Vlastné; klient bez trénera „Od trénera“ nevidí.
   - Dnes → „Zmeniť plán“: prepínač Od trénera | Vlastné (len keď sú plány v oboch skupinách).
