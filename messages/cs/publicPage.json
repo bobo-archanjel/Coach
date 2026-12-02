@@ -89,9 +89,9 @@
       "text": "Obnov předplatné a vlastní adresa s tvými službami a kontaktním formulářem se znovu zpřístupní.",
       "upgrade": "Zobrazit tarify"
     },
-    "stateLive": "Zveřejněná",
-    "stateDraft": "Nezveřejněná",
-    "view": "Zobrazit stránku",
+    "stateLive": "Aktivní",
+    "stateDraft": "Neaktivní",
+    "view": "Zobrazit stránku online",
     "preview": "Náhled",
     "leadsLink": "Zájemci",
     "handle": "Adresa stránky",
@@ -103,8 +103,11 @@
     "handleFree": "Adresa je volná.",
     "handleTaken": "Tato adresa je už obsazená.",
     "handleOwn": "Toto je tvoje současná adresa.",
-    "publish": "Zveřejnit stránku",
-    "publishHint": "Dokud stránku nezveřejníš, vidíš ji jen ty. Ostatním se zobrazí chyba 404.",
+    "activate": "Aktivovat stránku",
+    "deactivate": "Deaktivovat stránku",
+    "activeHint": "Stránka je na webu a vidí ji každý, kdo má její adresu.",
+    "inactiveHint": "Stránka není na webu, vidíš ji jen ty. Ostatním se zobrazí chyba 404. Obsah zůstává uložený.",
+    "activateSaveFirst": "Nejdřív stránku ulož, pak ji můžeš aktivovat.",
     "headline": "Nadpis",
     "headlinePlaceholder": "Osobní trenér pro ženy po těhotenství",
     "headlineHint": "Jedna věta pod jménem. Max. {max} znaků.",
@@ -167,7 +170,7 @@
       "handleInvalid": "Adresa může obsahovat jen malá písmena bez diakritiky, číslice a pomlčku (ne na okraji).",
       "handleReserved": "Tato adresa je rezervovaná. Vyber jinou.",
       "handleTaken": "Tato adresa je už obsazená.",
-      "handleRequired": "Ke zveřejnění zadej adresu stránky.",
+      "handleRequired": "Zadej adresu stránky.",
       "headlineTooLong": "Nadpis je příliš dlouhý.",
       "bioTooLong": "Text „O mně“ je příliš dlouhý.",
       "locationTooLong": "Místo je příliš dlouhé.",
@@ -275,7 +278,7 @@
   "preview": {
     "back": "Zpět do nastavení",
     "banner": "Náhled tvé veřejné stránky — takto ji uvidí návštěvníci.",
-    "bannerDraft": "Stránka zatím není zveřejněná — vidíš ji jen ty."
+    "bannerDraft": "Stránka je neaktivní — vidíš ji jen ty."
   },
   "templates": {
     "title": "Vzhled stránky",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import dash from "../dashboard/dashboard.module.css";
 
 export interface SectionTabItem {
@@ -46,6 +47,18 @@ export function SectionTabs({
   );
   const active = sections.find((s) => s.id === activeId) ?? sections[0];
 
+  // odkaz na inú sekciu tej istej stránky (napr. „Záujemcovia“ vo Verejnej stránke, zvonček): komponent ostáva
+  // pripojený, takže initialId sa už nepoužije — sekcia sa prepne podľa adresy
+  const query = useSearchParams().get(param);
+  const seenQuery = useRef(query);
+  useEffect(() => {
+    if (seenQuery.current === query) return;
+    seenQuery.current = query;
+    // skutočná adresa (pri rýchlom prepínaní môže byť `query` o krok pozadu)
+    const id = new URL(window.location.href).searchParams.get(param) ?? sections[0]?.id;
+    if (id && sections.some((s) => s.id === id)) setActiveIdState(id);
+  }, [query, param, sections]);
+
   // posuvný rad (mobil): aktívna záložka sa posunie do viditeľnej časti — aj pri otvorení cez ?<param>=
   // (posúva sa len rad záložiek, nie stránka)
   const firstScroll = useRef(true);
@@ -66,7 +79,9 @@ export function SectionTabs({
     for (const k of clearParams ?? []) url.searchParams.delete(k);
     if (id === sections[0]?.id) url.searchParams.delete(param);
     else url.searchParams.set(param, id);
-    window.history.replaceState(window.history.state, "", url);
+    // null (nie history.state): Next tak zmenu adresy zaznamená a useSearchParams ostane presný — bez toho by neskorší
+    // odkaz na sekciu z pôvodnej adresy nič neprepol
+    window.history.replaceState(null, "", url);
   };
 
   // šípky, Home/End medzi záložkami (WAI-ARIA tabs)

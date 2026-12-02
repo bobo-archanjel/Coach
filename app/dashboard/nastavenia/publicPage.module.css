@@ -251,3 +251,21 @@
   border-radius: 12px;
   object-fit: cover;
 }
+
+/* „Uložiť stránku“ a (de)aktivácia vždy vedľa seba — aj na mobile (dve rovnaké polovice) */
+.saveRow {
+  display: flex;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .saveRow {
+    width: 100%;
+    gap: 8px;
+  }
+  .saveRow > button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}

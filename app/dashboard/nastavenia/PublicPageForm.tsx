@@ -20,6 +20,7 @@ import {
   removeGalleryPhotoAction,
   removePublicPhotoAction,
   savePublicPageAction,
+  setPagePublishedAction,
   uploadGalleryPhotoAction,
   uploadPublicPhotoAction,
   type HandleCheckState,
@@ -68,7 +69,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const tt = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(savePublicPageAction, initialState);
   const [handle, setHandle] = useState(initial.handle);
-  const [published, setPublished] = useState(initial.published);
   const [headline, setHeadline] = useState(initial.headline);
   const [bio, setBio] = useState(initial.bio);
   const [location, setLocation] = useState(initial.location);
@@ -81,13 +81,16 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const [checking, startCheck] = useTransition();
 
   const savedHandle = state.saved ? state.handle : initial.saved ? initial.handle : null;
-  const live = published && !!savedHandle && (state.saved || initial.saved);
+  const hasPage = state.saved || initial.saved;
+  // zverejnenie sa mení len tlačidlom vedľa „Uložiť stránku“ (hneď, samostatná akcia), uloženie ho nemení
+  const live = initial.published && !!savedHandle && hasPage;
+  const [toggleError, setToggleError] = useState<string | null>(null);
+  const [toggling, startToggle] = useTransition();
   // uložená šablóna bez sekcie referencií (Klasik) — referencie sa zobrazia len v ostatných šablónach
   const hidesTestimonials = !recipeFor(initial.template).sections.some((sec) => sec.kind === "testimonials");
 
   const payload = JSON.stringify({
     handle,
-    published,
     headline,
     bio,
     location,
@@ -97,6 +100,13 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
     services,
     testimonials,
   });
+
+  function toggleLive() {
+    startToggle(async () => {
+      const res = await setPagePublishedAction(!live);
+      setToggleError(res.error);
+    });
+  }
 
   function runCheck() {
     startCheck(async () => setCheck(await checkHandleAction(handle)));
@@ -178,15 +188,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
             </span>
           )}
         </div>
-
-        <label className={p.checkRow}>
-          <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} data-testid="public-page-publish" />
-          <span>
-            <strong>{t("publish")}</strong>
-            <br />
-            <span className={b.hint}>{t("publishHint")}</span>
-          </span>
-        </label>
 
         <PhotoManager photoUrl={initial.photoUrl} />
 
@@ -385,6 +386,8 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
           </div>
         </div>
 
+        <GalleryManager gallery={initial.gallery} />
+
         <p className={b.hint}>{fullLook ? t("needBranding") : t("needBrandingLocked")}</p>
 
         {initial.loadFailed && (
@@ -394,23 +397,35 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
         )}
 
         <div className={b.actions}>
-          <button type="submit" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || initial.loadFailed} data-testid="public-page-save">
-            {pending ? t("saving") : t("save")}
-          </button>
+          <div className={p.saveRow}>
+            <button type="submit" className="btn btn-primary" disabled={pending || initial.loadFailed} data-testid="public-page-save">
+              {pending ? t("saving") : t("save")}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-ghost ${live ? "btn-danger" : ""}`}
+              disabled={toggling || !hasPage}
+              onClick={toggleLive}
+              data-testid={live ? "public-page-deactivate" : "public-page-activate"}
+            >
+              {toggling ? t("saving") : live ? t("deactivate") : t("activate")}
+            </button>
+          </div>
           {state.saved && !state.error && (
             <span className={b.ok} role="status">
               {t("saved")}
             </span>
           )}
-          {state.error && (
+          {(state.error || toggleError) && (
             <span className={b.err} role="alert">
-              {state.error}
+              {state.error ?? toggleError}
             </span>
           )}
         </div>
+        <p className={b.hint} data-testid="public-page-activation">
+          {live ? t("activeHint") : hasPage ? t("inactiveHint") : t("activateSaveFirst")}
+        </p>
       </form>
-
-      <GalleryManager gallery={initial.gallery} />
     </div>
   );
 }
