@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-02** — **Moja značka: fotka pozvánky, náhľad loga a karta Dnes** (`feature/znacka-pozvanka-nahlad`, **migrácia `0098_invite_photo.sql`**).
+  - Pozvánka má vlastnú fotku (Značka → „Fotka na pozvánke“, uloží sa hneď), fotku verejnej stránky už nepoužíva — tréneri s fotkou len na stránke si ju treba nahrať aj sem. `trainer_branding.invite_photo_path`, `get_invite_branding` ju vracia navyše.
+  - Náhľad nového loga hneď po výbere (data URL, CSP bez zmeny); po chybe servera ostane vybraný súbor. „Uložiť značku“ je hlavné tlačidlo, falošný odkaz „Zobraziť všetko“ preč.
+  - Náhľad appky a „Pozrieť ako klient“: aktuálna karta Dnes s ukážkovým tréningom (štýly skutočnej karty), spodné menu podľa portálu.
 - **2026-12-02** — **Logo do 3 MB, udalosť v kalendári bez klienta, úspechy klienta len keď čakajú** (`feature/fixy-logo-uspechy-kalendar`, **migrácia `0097_appointments_without_client.sql`**).
   - Značka: logo aj tmavé logo do 3 MB (spolu max. 3,9 MB — limit Vercelu 4,5 MB na požiadavku, `bodySizeLimit` 4 MB); fotky a galéria bez zmeny.
   - Kalendár trénera: klient je voliteľný — bez neho vznikne udalosť len pre trénera („Len pre mňa“, klient ju nevidí); pri úprave sa dá prepnúť klient ↔ bez klienta, vo zvončeku má názov udalosti. Tlačidlo „Späť na termíny dňa“ odstránené.

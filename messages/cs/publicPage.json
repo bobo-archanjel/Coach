@@ -140,7 +140,7 @@
     "addTestimonial": "Přidat referenci",
     "removeTestimonial": "Odebrat referenci {n}",
     "photoTitle": "Tvoje fotka",
-    "photoHint": "Hlavní fotka tvé stránky — ukáže se v úvodu a na pozvánce pro klienty. Nejlépe na výšku, alespoň 800 px.",
+    "photoHint": "Hlavní fotka tvé stránky — ukáže se v úvodu stránky. Fotku pro pozvánku nahraješ v Mé značce. Nejlépe na výšku, alespoň 800 px.",
     "photoAdd": "Nahrát fotku",
     "photoChange": "Změnit",
     "photoRemove": "Odstranit",
