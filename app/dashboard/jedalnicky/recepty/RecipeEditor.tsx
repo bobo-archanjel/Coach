@@ -634,7 +634,7 @@ export function RecipeEditor({ initial, foods }: { initial: RecipeEditorInitial;
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)} disabled={busy}>
                 {t("deleteNo")}
               </button>
-              <button type="button" className="btn btn-danger btn-sm" onClick={remove} disabled={busy}>
+              <button type="button" className="btn btn-primary btn-sm btn-danger" onClick={remove} disabled={busy}>
                 {deleting ? t("deleting") : t("deleteYes")}
               </button>
             </span>
