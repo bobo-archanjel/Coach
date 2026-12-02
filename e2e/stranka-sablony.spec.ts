@@ -253,7 +253,7 @@ test.describe.serial("šablóny — náhľad, výber a verejná stránka (DB)", 
     await expect(picker.getByRole("radio", { name: /Klasik/ })).toBeChecked();
     await picker.getByRole("radio", { name: /Klasik/ }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(picker.getByRole("radio", { name: /Šport/ })).toBeChecked();
+    await expect(picker.getByRole("radio", { name: /Bold/ })).toBeChecked();
   });
 
   test("uloženie šablóny sa prejaví v náhľade aj na verejnej stránke", async ({ page, baseURL }) => {
@@ -261,7 +261,7 @@ test.describe.serial("šablóny — náhľad, výber a verejná stránka (DB)", 
     await admin!.from("trainer_public_profiles").update({ published: true }).eq("trainer_id", seeded!.trainerId);
     await page.goto("/dashboard/nastavenia?sekcia=stranka");
     const picker = page.getByTestId("template-picker");
-    await picker.getByRole("radio", { name: /Wellness/ }).check();
+    await picker.getByRole("radio", { name: /Fresh/ }).check();
     await picker.getByTestId("template-save").click();
     await expect(picker.getByText("Vzhľad stránky je uložený.")).toBeVisible();
     await expect(picker.locator("[data-template-option='wellness']").getByText("Aktívna")).toBeVisible();
