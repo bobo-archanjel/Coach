@@ -45,6 +45,39 @@
   }
 }
 
+/* Predvolená farba FitPilot vo vnorenom náhľade: dashboard trénera je zafarbený jeho ULOŽENOU farbou (.branded na
+   koreni), takže náhľad bez farby by ju zdedil. Hodnoty = akcentové tokeny z app/v6design/styles/tokens.module.css
+   (zhodu stráži e2e/znacka-nahlad.spec.ts). */
+.fitpilot {
+  --accent: #d9694a;
+  --accent-text: #b4492d;
+  --accent-soft: rgba(217, 105, 74, 0.13);
+  --accent-grad: linear-gradient(140deg, #ea8a6c 0%, #d9694a 46%, #bd5034 100%);
+  --accent-glow: 0 12px 24px -12px rgba(194, 85, 58, 0.7);
+  --on-accent: #ffffff;
+  --iron-red: #d9694a;
+  --iron-red-dim: #b9573c;
+  --iron-red-deep: #c2553a;
+}
+
+:global([data-theme="dark"]) .fitpilot {
+  --accent: #e3795a;
+  --accent-text: #f0957a;
+  --accent-soft: rgba(227, 121, 90, 0.16);
+  --accent-glow: 0 12px 26px -12px rgba(227, 121, 90, 0.55);
+  --iron-red: #e3795a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global([data-theme="auto"]) .fitpilot {
+    --accent: #e3795a;
+    --accent-text: #f0957a;
+    --accent-soft: rgba(227, 121, 90, 0.16);
+    --accent-glow: 0 12px 26px -12px rgba(227, 121, 90, 0.55);
+    --iron-red: #e3795a;
+  }
+}
+
 /* logo značky v hlavičke — rovnaká veľkosť ako značka FitPilot, pomer strán sa drží */
 .brandLogo {
   width: 28px;

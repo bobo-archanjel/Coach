@@ -196,6 +196,38 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
     expect(await row()).toBeNull();
   });
 
+  test("„Predvolená farba FitPilot“ prepne náhľad na predvolené farby, aj keď je dashboard v uloženej farbe trénera", async ({ page, baseURL }) => {
+    const TOKENS = ["--accent", "--accent-text", "--accent-soft", "--accent-grad", "--accent-glow", "--on-accent", "--iron-red", "--iron-red-dim", "--iron-red-deep"];
+    const tokens = () =>
+      page.getByTestId("branding-preview").evaluate((el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n).trim().replace(/\s+/g, " ")), TOKENS);
+    try {
+      // najprv bez značky: dashboard má predvolené farby FitPilot → koreň (data-v6-root) je vzor
+      const expected: Record<string, string[]> = {};
+      for (const theme of ["light", "dark"] as const) {
+        await page.context().addCookies([{ name: "fp-v6-theme", value: theme, url: baseURL! }]);
+        await page.goto(ZNACKA);
+        expected[theme] = await page
+          .locator("[data-v6-root]")
+          .first()
+          .evaluate((el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n).trim().replace(/\s+/g, " ")), TOKENS);
+        expect(expected[theme].every(Boolean)).toBe(true);
+      }
+      const ins = await admin!.from("trainer_branding").insert({ trainer_id: trainerId, brand_name: "Maja QA", invite_slug: "ab12cd34ef56ab12cd34", accent_color: "#2f6fed" });
+      expect(ins.error).toBeNull();
+      for (const theme of ["light", "dark"] as const) {
+        await page.context().addCookies([{ name: "fp-v6-theme", value: theme, url: baseURL! }]);
+        await page.goto(ZNACKA);
+        expect((await tokens())[0]).not.toBe(expected[theme][0]); // uložená modrá
+        await page.getByRole("button", { name: "Predvolená farba FitPilot" }).click();
+        await expect.poll(tokens, { message: `predvolené farby (${theme})` }).toEqual(expected[theme]);
+        await expect(page.locator('input[name="accent"]')).toHaveValue("");
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/predvolena-${theme}-${test.info().project.name}.png`, fullPage: true });
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
   test("Pozrieť ako klient: karta Dnes a aktuálna spodná lišta, nič fokusovateľné, bez pretečenia", async ({ page }) => {
     try {
       const ins = await admin!.from("trainer_branding").insert({ trainer_id: trainerId, brand_name: "Maja QA", invite_slug: "ab12cd34ef56ab12cd34", accent_color: "#2f6fed" });
