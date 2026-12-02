@@ -52,10 +52,11 @@ const nextConfig: NextConfig = {
   // skupín, čím sa táto duplicita neobjavuje.
   experimental: {
     cssChunking: "strict",
-    // Branding (nastavenia → Moja značka) nahráva logo + fotku (každé max. 1 MB) cez server action —
-    // predvolený limit 1 MB by požiadavku s dvoma súbormi odmietol. Veľkosť každého súboru
-    // kontroluje akcia sama (lib/branding/validation.ts MAX_UPLOAD_BYTES).
-    serverActions: { bodySizeLimit: "3mb" },
+    // Branding (nastavenia → Moja značka) nahráva logo (max. 3 MB) a tmavé logo (spolu max. 3,9 MB,
+    // lib/branding/validation.ts LOGOS_COMBINED_MAX_BYTES) cez server action — predvolený limit 1 MB by to
+    // odmietol. 4 MB = 4 194 304 B zostáva pod limitom Vercelu (4,5 MB na telo požiadavky), rezerva
+    // ~290 kB pokrýva multipart réžiu a ostatné polia. Veľkosť každého súboru kontroluje akcia sama.
+    serverActions: { bodySizeLimit: "4mb" },
     // Klientska router cache pre dynamické stránky (feature/faster-app): návrat na tab,
     // kde používateľ bol pred chvíľou (Dnes ↔ Tréning ↔ Strava, Klienti ↔ detail), sa
     // vykreslí okamžite z pamäte namiesto nového server renderu. Default v Next 15 je 0.

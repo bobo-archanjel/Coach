@@ -10,7 +10,7 @@ import { AppLink as Link } from "@/app/components/AppLink";
 import { ACCENT_PRESETS, DEFAULT_ACCENT, deriveBrandTheme, normalizeHex } from "@/lib/branding/colors";
 import { pickIconBackground } from "@/lib/branding/palette";
 import { shortBrandName } from "@/lib/branding/manifest";
-import { BRAND_NAME_MAX, MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, charLength } from "@/lib/branding/validation";
+import { BRAND_NAME_MAX, LOGOS_COMBINED_MAX_BYTES, LOGO_MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, charLength } from "@/lib/branding/validation";
 import { brandStyle } from "@/lib/branding/theme";
 import { saveBrandingAction, regenerateInviteLinkAction, suggestPaletteAction, type BrandingState } from "./brandingActions";
 import styles from "./branding.module.css";
@@ -66,8 +66,15 @@ export function BrandingForm({ initial }: { initial: BrandingInitial }) {
     setFileError(null);
     if (!file) return;
     // predbežná kontrola len pre UX (server kontroluje znova a podľa obsahu, nie podľa typu z prehliadača)
-    if (file.size > MAX_UPLOAD_BYTES) {
+    if (file.size > LOGO_MAX_UPLOAD_BYTES) {
       setFileError(t("errors.tooLarge"));
+      input.value = "";
+      return;
+    }
+    // obe logá odchádzajú v jednej požiadavke (limit tela server action / Vercel) — súčet musí vojsť
+    const otherFile = (kind === "logo" ? logoDarkRef : logoRef).current?.files?.[0];
+    if (file.size + (otherFile?.size ?? 0) > LOGOS_COMBINED_MAX_BYTES) {
+      setFileError(t("errors.logosTooLargeTogether"));
       input.value = "";
       return;
     }
