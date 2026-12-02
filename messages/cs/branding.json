@@ -22,6 +22,14 @@
   "welcome": "Uvítací text pro nové klienty",
   "welcomePlaceholder": "Ahoj! Jsem Maja a pomůžu ti dosáhnout tvého cíle. Vytvoř si účet a ozvu se ti.",
   "welcomeHint": "Zobrazí se na pozvánce. Max. {max} znaků.",
+  "invitePhoto": {
+    "title": "Fotka na pozvánce",
+    "hint": "Ukáže se na pozvánce pro nové klienty. Ukládá se hned, bez tlačítka Uložit značku. Nezávisí na fotce na veřejné stránce.",
+    "add": "Vybrat fotku",
+    "change": "Změnit",
+    "remove": "Odstranit",
+    "uploading": "Nahrávám…"
+  },
   "save": "Uložit značku",
   "saving": "Ukládám…",
   "saved": "Značka je uložená.",
@@ -29,7 +37,6 @@
   "previewApp": "Takto bude vypadat záhlaví aplikace",
   "previewGreeting": "Ahoj, Jano",
   "previewButton": "Začít trénink",
-  "previewLink": "Zobrazit vše",
   "previewAsClient": "Podívat se jako klient",
   "appPreviewTitle": "Aplikace na ploše telefonu",
   "appPreviewHome": "Ikona na ploše",
@@ -109,7 +116,9 @@
     "decodeFailed": "Obrázek se nepodařilo zpracovat. Zkus jiný soubor.",
     "tooManyUploads": "Příliš mnoho nahrávání. Zkus to za několik minut.",
     "storageUnavailable": "Obrázek se nepodařilo uložit. Zkus to znovu.",
-    "saveFirst": "Nejdřív ulož značku."
+    "saveFirst": "Nejdřív ulož značku.",
+    "invitePhotoTooLarge": "Fotka je příliš velká (max. 1 MB).",
+    "invitePhotoUnavailable": "Fotka na pozvánce bude dostupná po aktualizaci databáze. Zkus to později."
   },
   "comms": {
     "title": "Komunikace s klienty",

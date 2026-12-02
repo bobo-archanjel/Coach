@@ -12,7 +12,7 @@ import { brandStyle } from "@/lib/branding/theme";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import styles from "../invite.module.css";
 
-/* Pozývacia stránka trénera s Business: ukáže LEN jeho verejnú značku (názov, logo, fotka,
+/* Pozývacia stránka trénera s Business: ukáže LEN jeho verejnú značku (názov, logo, vlastná fotka pozvánky,
    uvítací text, farba). Odkaz je tajný (80 bitov) a stránka je zámerne NEINDEXOVATEĽNÁ
    a bez referrera. Neplatný odkaz, tréner bez Business aj prekročený limit pokusov končia
    rovnako — generickým 404 (nedá sa rozlíšiť, čo z toho nastalo → žiadna enumerácia).
@@ -64,15 +64,15 @@ export default async function InvitePage({ params }: { params: Promise<{ slug: s
     >
       <main className={styles.shell}>
         <div className={styles.card} data-testid="invite-landing">
-          {branding.photoUrl && (
+          {branding.invitePhotoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={branding.photoUrl} alt="" className={styles.photo} />
+            <img src={branding.invitePhotoUrl} alt="" className={styles.photo} />
           )}
           {branding.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={branding.logoUrl} alt="" className={styles.logo} />
           ) : (
-            !branding.photoUrl && <LogoMark className={styles.logo} />
+            !branding.invitePhotoUrl && <LogoMark className={styles.logo} />
           )}
           <h1 className={styles.heading}>
             {branding.brandName ? ti("heading", { brand: branding.brandName }) : ti("headingNoName")}

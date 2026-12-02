@@ -72,7 +72,6 @@ export default async function BrandingPreviewPage() {
           <div className={styles.pvCard}>
             <span className={styles.pvCardLabel}>{t("preview.nutritionTitle")}</span>
             <p className={styles.pvCardText}>{t("preview.nutritionText")}</p>
-            <span className={styles.phoneLink}>{t("previewLink")}</span>
           </div>
           <p className={brand.poweredBy}>{t("poweredBy")}</p>
         </div>

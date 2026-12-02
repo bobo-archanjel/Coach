@@ -13,11 +13,12 @@ import { createClient, getProfile } from "@/lib/supabase/server";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { trainerBlock } from "@/lib/billing/server";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
-import { BRAND_NAME_MAX, LOGOS_COMBINED_MAX_BYTES, LOGO_MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, validateBranding } from "@/lib/branding/validation";
+import { BRAND_NAME_MAX, LOGOS_COMBINED_MAX_BYTES, LOGO_MAX_UPLOAD_BYTES, MAX_UPLOAD_BYTES, WELCOME_TEXT_MAX, validateBranding } from "@/lib/branding/validation";
 import { downloadBrandLogo, processBrandImage, removeAppIcons, removeBrandImage, storeAppIcons, storeBrandImage, type IconPaths } from "@/lib/branding/upload";
 import { paletteFromLogo } from "@/lib/branding/appIcons";
 import { ICON_VARIANTS, type BrandImageKind, type IconVariant } from "@/lib/branding/image";
 import { dbErr } from "@/lib/dbError";
+import { isMissingColumnError } from "@/lib/columnFallback";
 
 export interface BrandingState {
   error: string | null;
@@ -160,8 +161,8 @@ export async function saveBrandingAction(_prev: BrandingState, formData: FormDat
       }
     }
   }
-  // photo_path sa tu NIKDY nemení (fotka sa spravuje vo Verejnej stránke) — pri update sa stĺpec do payloadu nedostane,
-  // pri prvom vložení ostáva null
+  // photo_path (fotka verejnej stránky) ani invite_photo_path (fotka pozvánky, vlastné akcie nižšie) sa tu NIKDY nemenia —
+  // pri update sa stĺpce do payloadu nedostanú, pri prvom vložení ostanú null
   const payload = {
     trainer_id: trainerId,
     brand_name: parsed.value.brandName,
@@ -240,4 +241,77 @@ export async function regenerateInviteLinkAction(): Promise<{ error: string | nu
   if (error) return { error: await dbErr(error, "actions") };
   revalidatePath("/dashboard/nastavenia");
   return { error: null };
+}
+
+// ---------------------------------------------------------------------------------------------
+//  Fotka pozvánky (invite_photo_path, 0098) — nahráva sa hneď (ako fotka verejnej stránky), nie s formulárom značky.
+//  Nezávislá od photo_path: pozvánka NIKDY nepoužije fotku verejnej stránky (tréner stránku mať nemusí).
+// ---------------------------------------------------------------------------------------------
+
+export interface InvitePhotoState {
+  error: string | null;
+  ok?: boolean;
+}
+
+/** Nahrá (alebo nahradí) fotku pozvánky. Pred migráciou 0098 (chýba stĺpec) vráti vľúdnu hlášku a nič neuloží. */
+export async function uploadInvitePhotoAction(formData: FormData): Promise<InvitePhotoState> {
+  const t = await getTranslations("branding.errors");
+  const guard = await requireBrandingTrainer();
+  if ("error" in guard) return { error: guard.error };
+  const trainerId = guard.userId;
+  const file = fileOf(formData, "photo");
+  if (!file) return { error: t("badType") };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: t("invitePhotoTooLarge") };
+  if (!allowWithinWindow(`branding-invite-photo:${trainerId}`, 12, 10 * 60_000)) return { error: t("tooManyUploads") };
+
+  const admin = tryCreateAdminClient();
+  if (!admin) return { error: t("storageUnavailable") };
+  const supabase = await createClient();
+  const { data: existing, error: readErr } = await supabase.from("trainer_branding").select("invite_photo_path, invite_slug").eq("trainer_id", trainerId).maybeSingle();
+  if (readErr) return { error: isMissingColumnError(readErr) ? t("invitePhotoUnavailable") : await dbErr(readErr, "actions") };
+
+  const processed = await processBrandImage(new Uint8Array(await file.arrayBuffer()), "invite");
+  if (!processed.ok) return { error: t(processed.error) };
+  const stored = await storeBrandImage(admin, trainerId, "invite", processed.webp, null);
+  if ("error" in stored) {
+    console.error("branding.invitePhoto upload:", stored.error);
+    return { error: t("storageUnavailable") };
+  }
+  const now = new Date().toISOString();
+  const slug = (existing?.invite_slug as string | null | undefined) ?? null;
+  // žiadny riadok značky ešte nie je → minimálny (predvolené hodnoty + tajný odkaz pozvánky), rovnako ako pri fotke stránky
+  const { error } = existing
+    ? await supabase.from("trainer_branding").update({ invite_photo_path: stored.path, updated_at: now }).eq("trainer_id", trainerId)
+    : await supabase.from("trainer_branding").insert({ trainer_id: trainerId, invite_photo_path: stored.path, invite_slug: newInviteSlug(), updated_at: now });
+  if (error) {
+    await removeBrandImage(admin, trainerId, "invite", stored.path);
+    return { error: isMissingColumnError(error) ? t("invitePhotoUnavailable") : await dbErr(error, "actions") };
+  }
+  // starý súbor sa maže až po úspešnom zápise do DB
+  const old = (existing?.invite_photo_path as string | null | undefined) ?? null;
+  if (old && old !== stored.path) await removeBrandImage(admin, trainerId, "invite", old);
+  revalidatePath("/dashboard/nastavenia");
+  if (slug) revalidatePath(`/pozvanka/${slug}`);
+  return { error: null, ok: true };
+}
+
+/** Odstráni fotku pozvánky (stĺpec aj súbor). Ostatné polia značky sa nemenia. */
+export async function removeInvitePhotoAction(): Promise<InvitePhotoState> {
+  const t = await getTranslations("branding.errors");
+  const guard = await requireBrandingTrainer();
+  if ("error" in guard) return { error: guard.error };
+  const trainerId = guard.userId;
+  const supabase = await createClient();
+  const { data: row, error: readErr } = await supabase.from("trainer_branding").select("invite_photo_path, invite_slug").eq("trainer_id", trainerId).maybeSingle();
+  if (readErr) return { error: isMissingColumnError(readErr) ? t("invitePhotoUnavailable") : await dbErr(readErr, "actions") };
+  const old = (row?.invite_photo_path as string | null | undefined) ?? null;
+  if (!old) return { error: null, ok: true };
+  const { error } = await supabase.from("trainer_branding").update({ invite_photo_path: null, updated_at: new Date().toISOString() }).eq("trainer_id", trainerId);
+  if (error) return { error: await dbErr(error, "actions") };
+  const admin = tryCreateAdminClient();
+  if (admin) await removeBrandImage(admin, trainerId, "invite", old);
+  revalidatePath("/dashboard/nastavenia");
+  const slug = row?.invite_slug as string | null | undefined;
+  if (slug) revalidatePath(`/pozvanka/${slug}`);
+  return { error: null, ok: true };
 }

@@ -623,6 +623,30 @@ select pg_temp.try(:PA, $f$delete from public.appointments where id = '99999999-
 select pg_temp.chk('APPT: tréner vlastnú udalosť zmaže', :'ap_del' = 'OK'
   and (select count(*) from public.appointments where id = '99999999-0000-0000-0000-000000000001') = 0, :'ap_del');
 
+-- ============================================================ J) fotka pozvánky (0098)
+insert into public.trainer_branding (trainer_id, invite_slug) values (:PA, 'a1a1a1a1a1a1a1a1a1a1');
+select pg_temp.try(:PA, format($f$update public.trainer_branding set invite_photo_path = %L where trainer_id = %L$f$, 'b9b9b9b9-0000-0000-0000-0000000000b9/invite-11111111-1111-4111-8111-111111111111.webp', :PA), 'service_role') as ip_foreign \gset
+select pg_temp.chk('INVITE-FOTO: cesta do cudzieho priečinka sa odmietne (CHECK)', :'ip_foreign' like 'ERR:%', :'ip_foreign');
+select pg_temp.try(:PA, format($f$update public.trainer_branding set invite_photo_path = %L where trainer_id = %L$f$, 'a9a9a9a9-0000-0000-0000-0000000000a9/photo-11111111-1111-4111-8111-111111111111.webp', :PA), 'service_role') as ip_kind \gset
+select pg_temp.chk('INVITE-FOTO: cesta so zlým druhom (photo-) sa odmietne', :'ip_kind' like 'ERR:%', :'ip_kind');
+select pg_temp.try(:PA, format($f$update public.trainer_branding set invite_photo_path = %L where trainer_id = %L$f$, 'a9a9a9a9-0000-0000-0000-0000000000a9/invite-../x.webp', :PA), 'service_role') as ip_trav \gset
+select pg_temp.chk('INVITE-FOTO: cesta s prechodom adresárov sa odmietne', :'ip_trav' like 'ERR:%', :'ip_trav');
+select pg_temp.try(:PA, format($f$update public.trainer_branding set invite_photo_path = %L where trainer_id = %L$f$, 'a9a9a9a9-0000-0000-0000-0000000000a9/invite-11111111-1111-4111-8111-111111111111.webp', :PA), 'service_role') as ip_own \gset
+select pg_temp.chk('INVITE-FOTO: legit — vlastná cesta invite-<uuid>.webp prejde', :'ip_own' = 'OK'
+  and (select invite_photo_path from public.trainer_branding where trainer_id = :PA) like 'a9a9a9a9-0000-0000-0000-0000000000a9/invite-%', :'ip_own');
+select pg_temp.chk('INVITE-FOTO: get_invite_branding — oprávnenia nezmenené (len service_role)',
+  not has_function_privilege('anon', 'public.get_invite_branding(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.get_invite_branding(text)', 'execute')
+  and has_function_privilege('service_role', 'public.get_invite_branding(text)', 'execute'));
+select pg_temp.chk('INVITE-FOTO: get_invite_branding vracia pôvodné stĺpce aj invite_photo_path (len pridanie)',
+  pg_get_function_result('public.get_invite_branding(text)'::regprocedure)
+      = 'TABLE(brand_name text, welcome_text text, accent_color text, logo_path text, photo_path text, invite_photo_path text)');
+select pg_temp.try(:PA, $f$select * from public.get_invite_branding('a1a1a1a1a1a1a1a1a1a1')$f$, 'authenticated') as ip_rpc_auth \gset
+select pg_temp.try(:PA, $f$select * from public.get_invite_branding('a1a1a1a1a1a1a1a1a1a1')$f$, 'anon') as ip_rpc_anon \gset
+select pg_temp.chk('INVITE-FOTO: anon ani prihlásený nezavolá get_invite_branding', :'ip_rpc_auth' like 'ERR:%' and :'ip_rpc_anon' like 'ERR:%', :'ip_rpc_auth' || ' / ' || :'ip_rpc_anon');
+select pg_temp.try(:PA, $f$select * from public.get_invite_branding('a1a1a1a1a1a1a1a1a1a1')$f$, 'service_role') as ip_rpc_srv \gset
+select pg_temp.chk('INVITE-FOTO: legit — service_role zavolá RPC', :'ip_rpc_srv' = 'OK', :'ip_rpc_srv');
+
 -- ============================================================ výsledok
 \echo
 \echo ===== VÝSLEDKY =====

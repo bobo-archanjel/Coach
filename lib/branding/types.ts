@@ -10,6 +10,8 @@ export interface BrandingRow {
   welcome_text: string;
   logo_path: string | null;
   photo_path: string | null;
+  /** vlastná fotka pozvánky (0098) — nezávislá od photo_path (fotka verejnej stránky) */
+  invite_photo_path?: string | null;
   invite_slug: string | null;
   /** logo pre tmavé pozadie (0081) */
   logo_dark_path?: string | null;
@@ -36,6 +38,8 @@ export interface PublicBranding {
   /** logo pre tmavé pozadie (null = použije sa `logoUrl` aj v tmavej téme) */
   logoDarkUrl?: string | null;
   photoUrl: string | null;
+  /** fotka pozvánky (invite_photo_path, 0098); null = bez fotky, NIKDY sa nenahrádza fotkou verejnej stránky */
+  invitePhotoUrl?: string | null;
   /** null = tréner farbu nenastavil → ostáva farba FitPilot; ikony sú len pri nahratom logu */
   icons?: BrandIcons | null;
   /** null = tréner farbu nenastavil → ostáva farba FitPilot */

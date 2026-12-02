@@ -28,6 +28,7 @@ import {
 import b from "./branding.module.css";
 import p from "./publicPage.module.css";
 import pa from "@/app/components/planActions.module.css";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
 export interface PublicPageInitial {
   handle: string;
@@ -61,23 +62,6 @@ export interface PublicPageInitial {
 }
 
 const initialState: PublicPageState = { error: null, saved: false };
-
-/** Zmenší veľkú fotku v prehliadači (max. 1600 px, JPEG) — telefónna fotka má niekoľko MB, server berie ≤ 1 MB. */
-async function shrinkPhoto(file: File): Promise<File> {
-  if (file.size <= 700_000 || !/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext("2d")?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.82));
-    return blob && blob.size < file.size ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
 
 export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullLook }: { initial: PublicPageInitial; host: string; siteOrigin: string; subdomainBase: string | null; fullLook: boolean }) {
   const t = useTranslations("publicPage.settings");
