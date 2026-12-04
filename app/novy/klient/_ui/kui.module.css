@@ -1,0 +1,255 @@
+/* Drobné prvky klientskej časti. Žiadne gradienty ani žiary; prechody len cez var(--ease). */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stackLg {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sectionSub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-3);
+}
+
+.muted {
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* jednoduchý cieľ = pruh postupu (jedna farba; stav sa nikdy nenesie len farbou) */
+.bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tick-off);
+  overflow: hidden;
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--text-2);
+  transition: width 220ms var(--ease);
+}
+
+.barAccent .barFill {
+  background: var(--accent);
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+.noticeIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text-2);
+}
+
+.noticeAmber .noticeIcon {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.noticeAccent .noticeIcon {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.noticeBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.noticeTitle {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.noticeText {
+  color: var(--text-2);
+}
+
+.noticeAction {
+  margin-top: 10px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.divided > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.linkRow:hover {
+  color: var(--accent-ink);
+}
+
+.field {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 140ms var(--ease);
+}
+
+.field:hover:not(:disabled) {
+  border-color: var(--text-3);
+}
+
+.field:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.field::placeholder {
+  color: var(--text-3);
+}
+
+.fieldBad {
+  border-color: var(--error);
+}
+
+.segLinks {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.segLink {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-3);
+  text-decoration: none;
+  transition:
+    color 140ms var(--ease),
+    background-color 140ms var(--ease);
+}
+
+.segLink:hover {
+  color: var(--text);
+}
+
+.segOn {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+/* plávajúca lišta — sklo rieši GlassBar, tu len odsadenie nad spodnou navigáciou */
+.floatBar {
+  --glass-offset: calc(92px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+@media (min-width: 880px) {
+  .floatBar {
+    --glass-offset: 16px;
+  }
+}
+

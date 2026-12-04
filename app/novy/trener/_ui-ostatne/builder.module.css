@@ -1,0 +1,267 @@
+.layout {
+  display: grid;
+  gap: 16px;
+  grid-template-areas: "summary" "slots";
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: "slots summary";
+    align-items: start;
+  }
+}
+
+.summary {
+  grid-area: summary;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .summary {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.slots {
+  grid-area: slots;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dayBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayTabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.dayTabs::-webkit-scrollbar {
+  display: none;
+}
+
+.dayTab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--ease),
+    color 140ms var(--ease);
+}
+
+.dayTab:hover {
+  color: var(--text);
+}
+
+.dayTab[aria-current="true"] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.dayTabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dayTabCount {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* jedlo dňa */
+.slot {
+  overflow: hidden;
+}
+
+.slotHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 20px;
+  min-height: 56px;
+}
+
+.slotName {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.slotKcal {
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px 10px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.entryMain {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.entryName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.entryPortion {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.entryMacros {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.entryKcal {
+  min-width: 64px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.entryActions {
+  display: flex;
+}
+
+.editForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.editGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.dayEmpty {
+  padding: 40px 24px;
+}
+
+/* makrá dňa */
+.kcalBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kcalRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kcalBig {
+  font-size: 32px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcalOf {
+  font-size: 14px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.macroRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.macroRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.macroLine {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.macroLine span:first-child {
+  color: var(--text-2);
+}
+
+.over {
+  color: var(--amber);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.recipes {
+  display: flex;
+}

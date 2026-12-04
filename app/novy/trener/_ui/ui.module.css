@@ -1,0 +1,288 @@
+/* Spoločné trénerské komponenty (_ui). Len tokeny z theme.module.css (--card, --line, --accent…). */
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.bannerAlert {
+  background: var(--accent-soft);
+}
+.bannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bannerText strong {
+  font-weight: 600;
+}
+.bannerText span {
+  color: var(--text-2);
+}
+.bannerCta {
+  flex: none;
+  font-weight: 500;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.bannerCta:hover {
+  text-decoration: underline;
+}
+@media (max-width: 560px) {
+  .banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* karta štatistiky */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.statLabel {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.statValue {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.statSub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+}
+.statUp {
+  color: var(--moss);
+}
+.statDown {
+  color: var(--accent-ink);
+}
+
+/* mobil: tri štatistiky v jednom kompaktnom rade, bez podpisov */
+@media (max-width: 560px) {
+  .statCard {
+    padding: 12px;
+  }
+  .statLabel {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .statValue {
+    font-size: 20px;
+    line-height: 28px;
+    white-space: nowrap;
+  }
+  .statSub {
+    display: none;
+  }
+}
+
+/* graf */
+.chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.gridLine {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+.axis {
+  fill: var(--text-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.axisOn {
+  fill: var(--accent-ink);
+  font-weight: 600;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.barPlan {
+  fill: var(--raised);
+}
+.barDone {
+  fill: var(--text-3);
+  opacity: 0.7;
+}
+.barToday {
+  fill: var(--accent);
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.area {
+  fill: var(--accent-soft);
+}
+.point {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* stĺpcový graf (HTML/CSS) */
+.bars {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  height: 300px;
+}
+.barsY {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 28px;
+  font-size: 11px;
+  line-height: 1;
+  text-align: right;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.barsPlot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  padding-bottom: 28px;
+  min-width: 0;
+}
+.barsGrid {
+  position: absolute;
+  inset: 0 0 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.barsGrid i {
+  display: block;
+  border-top: 1px dashed var(--line);
+}
+.barCol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.barTrack {
+  position: relative;
+  width: 100%;
+  max-width: 44px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+.barCompare,
+.barValue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 6px 6px 2px 2px;
+}
+.barCompare {
+  background: var(--raised);
+}
+.barValue {
+  background: var(--text-3);
+  opacity: 0.7;
+}
+.barToday {
+  background: var(--accent);
+  opacity: 1;
+}
+.barLabel {
+  position: absolute;
+  bottom: -28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.barLabelOn {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .bars {
+    height: 220px;
+  }
+  .barsPlot {
+    gap: 6px;
+  }
+}
+
+/* tabuľka */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--text-2);
+  padding: 0 12px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}

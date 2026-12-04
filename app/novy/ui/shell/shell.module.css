@@ -1,0 +1,342 @@
+/* Aplikačné obaly /novy — klient (spodné záložky / sidebar od 880 px) a tréner. */
+
+.shell {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.side {
+  display: none;
+}
+
+.main {
+  min-width: 0;
+}
+
+.content {
+  /* kam sa lepia hlavička a pásy ovládačov (viď PageHeader / StickyGlass) */
+  --stick: calc(8px + env(safe-area-inset-top));
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom));
+  animation: rise 220ms var(--ease) both;
+}
+
+/* trénerská horná lišta (mobil) je tiež prilepená — hlavička stránky sa lepí pod ňu */
+.contentTrainer {
+  --stick: calc(68px + env(safe-area-inset-top));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand img {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- spodné záložky (mobil) ---------- */
+
+.tabbar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 6px;
+}
+
+/* ukážka v štýlovom sprievodcovi — nie fixed */
+.tabbarInline {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+}
+
+.pending {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--glass-ink-2);
+  text-decoration: none;
+  transition: color 140ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tabOn {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.tabBadge {
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ---------- vrchná lišta trénera (mobil) ---------- */
+
+.topbar {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  margin: calc(8px + env(safe-area-inset-top)) 12px 0;
+  padding: 0 8px 0 14px;
+}
+
+.topbarInline {
+  position: relative;
+  top: auto;
+  margin: 0;
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- navigácia (sidebar aj sheet „Viac“) ---------- */
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--ease),
+    color 140ms var(--ease);
+}
+
+.navItem:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.navOn,
+.navOn:hover {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.navOn svg {
+  color: var(--accent-ink);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.plan {
+  margin-top: auto;
+  padding: 14px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.planName {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.planTicks {
+  margin-top: 10px;
+}
+
+.sideFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 14px;
+  color: var(--text);
+  min-width: 0;
+}
+
+.userName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- prepínač témy ---------- */
+
+.themeSwitch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.themeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 13px;
+  color: var(--text-3);
+  transition:
+    color 140ms var(--ease),
+    background-color 140ms var(--ease);
+}
+
+.themeBtn:hover {
+  color: var(--text);
+}
+
+.themeBtn[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.moreList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- desktop ---------- */
+
+@media (min-width: 880px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+  }
+
+  /* plávajúci sklenený panel nad pozadím stránky (odsadený 12 px, polomer 20); hrubší tón, nech je čitateľný */
+  .side {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 20px 12px 16px;
+    border-radius: 20px;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow:
+      inset 0 0.5px 0 var(--rim-1),
+      inset 0 0 0 1px var(--line),
+      var(--glass-shadow);
+    overflow-y: auto;
+  }
+
+  .side .brand {
+    padding: 0 8px;
+  }
+
+  .side .nav {
+    margin-top: 28px;
+  }
+
+  .content,
+  .contentTrainer {
+    --stick: 12px;
+    max-width: 1120px;
+    padding: 28px 32px 48px;
+  }
+
+  .contentNarrow {
+    max-width: 760px;
+  }
+
+  .tabbar,
+  .topbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .side {
+    background: var(--sidebar);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

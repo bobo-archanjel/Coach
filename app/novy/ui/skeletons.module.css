@@ -1,0 +1,155 @@
+/* Kostry načítavania — zrkadlia rozloženie skutočných stránok (hlavička, karty, riadky, graf), aby sa pri
+   príchode obsahu nič neposunulo. Pulz je v Skeleton (ui.module.css); pri prefers-reduced-motion stojí. */
+
+.page {
+  display: block;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 32px;
+}
+
+.headTextMeta {
+  min-height: 56px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 20px;
+  height: 45px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.pills {
+  display: flex;
+  gap: 8px;
+}
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  min-height: 360px;
+}
+
+.bubbleMine {
+  align-self: flex-end;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 160px;
+}
+
+.chart > span {
+  flex: 1;
+}
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 879px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .mid,
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chatPane {
+    display: none;
+  }
+}
+
+/* záložná kostra pre next/dynamic (okná, ktoré sa dočítavajú až pri otvorení) */
+.sheetFallback {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+  box-shadow: var(--glass-shadow);
+}

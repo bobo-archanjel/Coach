@@ -61,7 +61,10 @@ export async function middleware(request: NextRequest) {
   }
   // Supabase (updateSession) len pre /dashboard a /portal — nikdy pre verejné stránky ani subdomény.
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/portal")) return await updateSession(request);
+  // /novy: paralelná verzia appky v novom dizajne (feature/design_slop) — rovnaké obnovenie session
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/portal") || pathname.startsWith("/novy")) {
+    return await updateSession(request);
+  }
   return NextResponse.next();
 }
 
@@ -80,6 +83,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/portal/:path*",
+    "/novy/:path*",
     "/pozvanka/:slug",
     "/t/:handle",
     {

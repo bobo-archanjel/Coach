@@ -1,0 +1,62 @@
+.back { display: inline-block; margin-bottom: 12px; font-size: 14px; color: var(--text-2); text-decoration: none; }
+.back:hover { color: var(--text); }
+.head { margin-bottom: 20px; }
+.title { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+.tabs { margin-bottom: 24px; }
+.stack { display: flex; flex-direction: column; gap: 24px; }
+.sub { font-size: 13px; line-height: 18px; color: var(--text-2); }
+.num { font-variant-numeric: tabular-nums; }
+.big { display: block; font-size: 24px; font-weight: 500; line-height: 32px; font-variant-numeric: tabular-nums; }
+.secHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.secHead h2, .cardTitle { font-size: 16px; font-weight: 600; margin: 0; }
+.link { color: var(--accent-ink); font-weight: 500; font-size: 14px; text-decoration: none; }
+.planGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.plan { display: flex; flex-direction: column; gap: 10px; }
+.planActive { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.planHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.planName { font-size: 16px; font-weight: 600; margin-right: auto; }
+.planTicks { display: flex; align-items: center; gap: 10px; }
+.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.days li { display: flex; align-items: center; gap: 10px; }
+.dayMark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--field-line); color: var(--on-accent); flex: none; }
+.days li[data-done] .dayMark { background: var(--moss); border-color: var(--moss); }
+.planActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.histList { list-style: none; margin: 0; padding: 0; }
+.hist { border-top: 1px solid var(--line); }
+.hist:first-child, .histList > li:first-child { border-top: 0; }
+.histList > li + li { border-top: 1px solid var(--line); }
+.histBtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 20px; background: none; border: 0; text-align: left; color: inherit; }
+.histBtn:hover { background: var(--raised); }
+.histMain { display: flex; flex-direction: column; min-width: 0; }
+.histName { font-weight: 500; font-size: 15px; }
+.chev { color: var(--text-3); transition: transform 140ms var(--ease); }
+.chevOpen { transform: rotate(90deg); }
+.histBody { padding: 4px 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+.note { font-size: 14px; color: var(--text-2); font-style: italic; }
+.ex b { font-size: 14px; font-weight: 500; }
+.sets { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.sets li { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
+.comment { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--raised); font-size: 14px; width: 100%; }
+.comment p { margin: 0; white-space: pre-wrap; }
+.form { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.macros { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 16px; }
+.macros > div { display: flex; flex-direction: column; }
+.statGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.statGrid > div { display: flex; flex-direction: column; }
+.summary { margin-top: 12px; white-space: pre-wrap; font-size: 14px; }
+.dl { display: grid; grid-template-columns: 180px 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 14px; }
+.dl dt { color: var(--text-2); }
+.dl dd { margin: 0; }
+.danger { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.danger h3 { font-size: 15px; font-weight: 600; margin: 0; }
+@media (max-width: 720px) {
+  .macros { grid-template-columns: 1fr 1fr; }
+  .statGrid { grid-template-columns: 1fr; }
+  .row3 { grid-template-columns: 1fr; }
+  .dl { grid-template-columns: 1fr; gap: 2px; }
+  .dl dd { margin-bottom: 10px; }
+  .histBtn { padding: 14px 16px; }
+  .histBody { padding: 4px 16px 16px; }
+}

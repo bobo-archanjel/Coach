@@ -1,0 +1,188 @@
+.lib {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px 16px 12px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-3);
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+}
+
+.item:hover {
+  background: var(--raised);
+}
+
+.itemMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.itemMain:disabled {
+  opacity: 0.6;
+}
+
+.itemText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+}
+
+.itemName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.itemMuscle {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-3);
+}
+
+.itemMain:hover .plus {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-3);
+}
+
+.info:hover {
+  color: var(--text);
+}
+
+.none {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+}
+
+.custom {
+  border-top: 1px solid var(--line);
+  padding: 8px 16px 12px;
+}
+
+.customToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.customToggle:hover {
+  color: var(--text);
+}
+
+.customBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.customActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inSheet {
+  height: min(68dvh, 640px);
+  margin: 0 -20px;
+}

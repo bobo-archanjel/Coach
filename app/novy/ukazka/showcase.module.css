@@ -1,0 +1,164 @@
+.page {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1100px) {
+  .page {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.panel {
+  padding: 32px 24px 64px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.cap {
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.h2 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 44px);
+  gap: 8px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+/* rušivé pozadie na test skla: pásy čiernej a bielej + farebné plochy + text */
+.busy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 520px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.stripes {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #000 0 48px, #fff 48px 96px);
+  opacity: 0.9;
+}
+
+.busyText {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 150px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.busyText p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.blobs {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.blobs i {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent);
+}
+
+.blobs i:nth-child(2) {
+  background: var(--moss);
+}
+
+.blobs i:nth-child(3) {
+  background: var(--amber);
+}
+
+.glassTop {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 8px 0 16px;
+}
+
+.glassBar {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  margin-bottom: 76px;
+}
+
+.glassTabs {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+}

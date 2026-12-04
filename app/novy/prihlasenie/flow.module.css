@@ -1,0 +1,610 @@
+/* Prihlásenie a onboarding /novy — rozloženie krokov a uvítacej obrazovky. Tokeny a komponenty z ../ui. */
+
+.page {
+  min-height: 100dvh;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 20px 0;
+  animation: rise 220ms var(--ease) both;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.backSpacer {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.headerFill {
+  flex: 1;
+}
+
+.progress {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.skip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
+}
+
+.title {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: none;
+}
+
+.sub {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-2);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.fieldRow3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.groupLabel {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+}
+
+.status {
+  font-size: 14px;
+  color: var(--moss);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 24px -20px 0;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.linkRow {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.linkRow > * {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+}
+
+.foot {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.turnstile {
+  min-height: 65px;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.code {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  font-variant-numeric: tabular-nums;
+  height: 56px;
+}
+
+.codeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.codeValue {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+  user-select: all;
+}
+
+.codeLabel {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.planRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.planRow:first-of-type {
+  border-top: 0;
+}
+
+.planName {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.planDesc {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.planPrice {
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.panelTitle {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.trialBody {
+  margin-top: 24px;
+}
+
+.devBadge {
+  position: fixed;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.consentLink {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.roleTrailing {
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* ---------- uvítanie ---------- */
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: calc(16px + env(safe-area-inset-top)) 24px 0;
+  animation: rise 220ms var(--ease) both;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.headline {
+  margin-top: 40px;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-2);
+}
+
+.peek {
+  margin-top: 32px;
+}
+
+.peekTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.peekTop b {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.peekTop span {
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.peekRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.deskOnly {
+  display: none;
+}
+
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 24px auto 0;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.alt {
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.legal a {
+  text-decoration: none;
+}
+
+.legal a:hover {
+  color: var(--text);
+}
+
+.methodWrap {
+  position: relative;
+}
+
+.lastUsed {
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  z-index: 1;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.macro {
+  margin-top: 12px;
+}
+
+.macroTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.macroTop b {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.macroTop b span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bar small {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar div {
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--tick-off);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-2);
+}
+
+@media (min-width: 720px) {
+  .screen {
+    justify-content: flex-start;
+    max-width: 440px;
+    padding-top: 40px;
+  }
+
+  .body {
+    flex: none;
+    padding-top: 40px;
+  }
+
+  .actions {
+    position: static;
+    margin: 32px 0 0;
+    padding: 0 0 40px;
+  }
+}
+
+@media (min-width: 960px) {
+  .welcome {
+    display: grid;
+    grid-template-columns: 1fr 520px;
+    padding: 0;
+  }
+
+  .intro {
+    max-width: 600px;
+    margin: 0;
+    padding: 48px 64px 64px;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .headline {
+    margin-top: 72px;
+    font-size: 44px;
+    max-width: 480px;
+  }
+
+  .lead {
+    font-size: 18px;
+    line-height: 28px;
+    max-width: 440px;
+  }
+
+  .peek {
+    margin-top: 48px;
+    padding: 24px;
+  }
+
+  .peekTop b {
+    font-size: 17px;
+  }
+
+  .peekRow {
+    padding: 14px 0;
+    font-size: 15px;
+  }
+
+  .deskOnly {
+    display: flex;
+  }
+
+  /* prihlasovací panel = sklo, prekrýva náhľad produktu vľavo, takže je vidieť, ako sa obsah pod ním lomí */
+  .auth {
+    position: relative;
+    z-index: 2;
+    align-self: center;
+    justify-content: center;
+    max-width: none;
+    margin: 48px 48px 48px -120px;
+    padding: 56px 52px;
+    border-radius: 28px;
+    background: var(--glass-lite);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+    box-shadow:
+      inset 0 0.5px 0 var(--rim-1),
+      inset 0 0 0 1px var(--rim-3),
+      var(--glass-shadow);
+  }
+
+  .welcome {
+    overflow: hidden;
+  }
+
+  .auth .alt,
+  .auth .legal,
+  .auth .legal a {
+    color: var(--glass-ink-2);
+  }
+
+  .authInner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  .authTitle {
+    margin-bottom: 8px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+}
+
+.authTitle {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .authTitle {
+    display: block;
+  }
+}
+
+.authInner {
+  display: contents;
+}
+
+@media (min-width: 960px) {
+  .authInner {
+    display: flex;
+  }
+}
+
+.deskBlock {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .deskBlock {
+    display: block;
+  }
+}
+
+.textLink {
+  color: var(--accent-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.textLink:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 960px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  .auth {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

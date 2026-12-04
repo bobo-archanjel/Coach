@@ -1,0 +1,624 @@
+/* Builder plánu. Obsah (dni, riadky cvikov, knižnica) je pevný povrch; jediný akcent patrí aktívnemu dňu
+   a hlavnej akcii. Rádiusy: riadky 10, karty 12–16. */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  font-size: 14px;
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.headMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.titleForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.titleInput {
+  width: min(420px, 100%);
+  height: 44px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.client {
+  font-size: 14px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.client:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.recipients {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 13px;
+}
+
+.rchip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+}
+
+.rchip button:hover {
+  color: var(--text);
+}
+
+/* ---------- rozloženie ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.library {
+  display: none;
+}
+
+.onlyMobile {
+  display: inline-flex;
+}
+
+@media (min-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .library {
+    display: block;
+    position: sticky;
+    top: 20px;
+    height: calc(100dvh - 240px);
+    min-height: 440px;
+    max-height: 720px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .onlyMobile {
+    display: none;
+  }
+}
+
+/* ---------- dni ---------- */
+
+.pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: none;
+}
+
+.pills::-webkit-scrollbar {
+  display: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  max-width: 260px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.pill:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.pill[aria-current="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.pillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pillCount {
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.pill[aria-current="true"] .pillCount {
+  color: var(--accent-ink);
+}
+
+.pillAdd {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.dayHead {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dayTitle {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dayTitle h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dayTitle p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.dayActions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.btnText {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .btnText {
+    display: inline;
+  }
+}
+
+/* ---------- riadky cvikov ---------- */
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb info info"
+    "spec spec actions";
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.thumbBtn {
+  grid-area: thumb;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+}
+
+.thumbBtn:disabled {
+  cursor: default;
+}
+
+.info {
+  grid-area: info;
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.ssTag {
+  flex: none;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ss {
+  border-left: 3px solid var(--text-3);
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.noteText {
+  font-style: italic;
+}
+
+.spec {
+  grid-area: spec;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-left: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.specMain {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.specSoft {
+  color: var(--text-3);
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+}
+
+.actions button {
+  width: 32px;
+  height: 32px;
+}
+
+.linkRow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 12px;
+  list-style: none;
+  z-index: 1;
+}
+
+.linkBtn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity 140ms var(--ease), background-color 140ms var(--ease);
+}
+
+.linkRow:hover .linkBtn,
+.linkBtn:focus-visible,
+.linkOn {
+  opacity: 1;
+}
+
+.linkBtn:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.linkOn {
+  color: var(--text-2);
+}
+
+@media (hover: none) {
+  .linkBtn {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 760px) {
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+    grid-template-areas: "thumb info spec actions";
+  }
+
+  .spec {
+    padding-left: 0;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- úprava cviku ---------- */
+
+.edit {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.editName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.noteField {
+  grid-column: 1 / -1;
+}
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 16px;
+}
+
+.mode {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--raised);
+}
+
+.mode button {
+  height: 18px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.mode button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--text);
+}
+
+.editActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (min-width: 760px) {
+  .editGrid {
+    grid-template-columns: 90px 1.3fr 1fr 1fr;
+  }
+}
+
+/* ---------- prázdne / hotové ---------- */
+
+.emptyDay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  border: 1px dashed var(--field-line);
+  border-radius: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.doneBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.doneBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.doneMeta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ---------- spodná lišta ---------- */
+
+.bar {
+  --glass-offset: calc(92px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.barText {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+
+.barActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+@media (max-width: 520px) {
+  .barText {
+    display: none;
+  }
+
+  .barActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 880px) {
+  .bar {
+    --glass-offset: 16px;
+  }
+}
+.editItem {
+  list-style: none;
+  margin: 0;
+}
+
+.editGrid .fldLabel,
+.modeRow {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.modeRow .fldLabel {
+  min-height: 0;
+}
+
+@media (min-width: 1000px) {
+  .gridOne {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

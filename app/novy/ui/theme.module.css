@@ -1,0 +1,198 @@
+/* FitPilot /novy — tokeny dizajnu. Svetlá je predvolená, [data-theme="dark"] tmavá,
+   [data-theme="auto"] sa riadi zariadením. Žiadne gradienty, žiare ani glass. */
+
+.root {
+  --bg: #f4f0ea;
+  --sidebar: #efeae3;
+  --card: #fdfbf8;
+  --raised: #ebe5dc;
+  --line: rgba(33, 26, 21, 0.09);
+  --field-line: rgba(33, 26, 21, 0.3);
+  --text: #211a15;
+  --text-2: #5f554c;
+  --text-3: #7c7166;
+  --accent: #c2553a;
+  --accent-ink: #a9462d;
+  --accent-soft: rgba(194, 85, 58, 0.1);
+  --amber: #a46b10;
+  --amber-soft: rgba(214, 150, 40, 0.14);
+  --moss: #2f7d52;
+  --moss-soft: rgba(47, 125, 82, 0.11);
+  --error: #c42f3c;
+  --tick-off: rgba(33, 26, 21, 0.1);
+  --shadow: 0 1px 2px rgba(33, 26, 21, 0.05);
+  --on-accent: #fff;
+  --overlay: rgba(33, 26, 21, 0.42);
+  --glass: rgba(253, 251, 248, 0.86);
+  --glass-lite: rgba(253, 251, 248, 0.66);
+  --glass-thick: rgba(253, 251, 248, 0.96);
+  --glass-ink-2: #4f463e;
+  --rim-1: rgba(255, 255, 255, 0.9);
+  --rim-2: rgba(255, 255, 255, 0.16);
+  --rim-3: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 8px 26px rgba(33, 26, 21, 0.12), 0 1px 3px rgba(33, 26, 21, 0.08);
+  --glass-blur: saturate(160%) blur(16px);
+  --glass-sheen: 0.3;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root[data-theme="dark"] {
+  --bg: #141110;
+  --sidebar: #100e0d;
+  --card: #1c1816;
+  --raised: #26211e;
+  --line: rgba(244, 239, 233, 0.08);
+  --field-line: rgba(244, 239, 233, 0.3);
+  --text: #f1ebe4;
+  --text-2: #b4aaa0;
+  --text-3: #8d837a;
+  --accent: #e3795a;
+  --accent-ink: #ee9478;
+  --accent-soft: rgba(227, 121, 90, 0.14);
+  --amber: #e6b23a;
+  --amber-soft: rgba(230, 178, 58, 0.13);
+  --moss: #6fbf8f;
+  --moss-soft: rgba(111, 191, 143, 0.12);
+  --error: #ef5f6b;
+  --tick-off: rgba(244, 239, 233, 0.1);
+  --shadow: none;
+  --on-accent: #1a0f0b;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --glass: rgba(34, 29, 26, 0.86);
+  --glass-lite: rgba(34, 29, 26, 0.7);
+  --glass-thick: rgba(30, 26, 24, 0.96);
+  --glass-ink-2: #cfc6bc;
+  --rim-1: rgba(255, 255, 255, 0.34);
+  --rim-2: rgba(255, 255, 255, 0.05);
+  --rim-3: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --glass-sheen: 0.1;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .root[data-theme="auto"] {
+    --bg: #141110;
+    --sidebar: #100e0d;
+    --card: #1c1816;
+    --raised: #26211e;
+    --line: rgba(244, 239, 233, 0.08);
+    --field-line: rgba(244, 239, 233, 0.3);
+    --text: #f1ebe4;
+    --text-2: #b4aaa0;
+    --text-3: #8d837a;
+    --accent: #e3795a;
+    --accent-ink: #ee9478;
+    --accent-soft: rgba(227, 121, 90, 0.14);
+    --amber: #e6b23a;
+    --amber-soft: rgba(230, 178, 58, 0.13);
+    --moss: #6fbf8f;
+    --moss-soft: rgba(111, 191, 143, 0.12);
+    --error: #ef5f6b;
+    --tick-off: rgba(244, 239, 233, 0.1);
+    --shadow: none;
+    --on-accent: #1a0f0b;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --glass: rgba(34, 29, 26, 0.86);
+    --glass-lite: rgba(34, 29, 26, 0.7);
+    --glass-thick: rgba(30, 26, 24, 0.96);
+    --glass-ink-2: #cfc6bc;
+    --rim-1: rgba(255, 255, 255, 0.34);
+    --rim-2: rgba(255, 255, 255, 0.05);
+    --rim-3: rgba(255, 255, 255, 0.16);
+    --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --glass-sheen: 0.1;
+color-scheme: dark;
+  }
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+:where(.root) button,
+:where(.root) input,
+:where(.root) select,
+:where(.root) textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(.root) h1,
+:where(.root) h2,
+:where(.root) h3,
+:where(.root) p {
+  margin: 0;
+}
+
+:where(.root) a {
+  color: inherit;
+}
+
+.root ::selection {
+  background: var(--accent-soft);
+}
+
+.root :where(button) {
+  cursor: pointer;
+}
+
+/* jedno krátke vyblednutie a posun obsahu stránky */
+.rise {
+  animation: rise 220ms var(--ease) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root *::before,
+  .root *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
