@@ -39,7 +39,6 @@ interface RpcPage {
   photo_path?: unknown;
   services?: unknown;
   gallery?: unknown;
-  testimonials?: unknown;
   template?: unknown;
   /** 0093 — tarifa trénera (starter | pro | business); pred migráciou chýba (vtedy SQL vracia len Business) */
   page_tier?: unknown;
@@ -75,13 +74,6 @@ export function toPublicPage(row: RpcPage): PublicPageData | null {
     specializations: arr(row.specializations).map((s) => cleanLine(s)).filter(Boolean).slice(0, 8),
     socials: readSocials(row.socials),
     services: readServices(row.services),
-    testimonials: arr(row.testimonials)
-      .map((t) => {
-        const o = obj(t);
-        return { author: cleanLine(o.author), body: cleanMultiline(o.body) };
-      })
-      .filter((t) => t.author && t.body)
-      .slice(0, 6),
     galleryUrls: arr(row.gallery)
       .map((p) => (typeof p === "string" && UUID_PATH.test(p) ? brandingPublicUrl(p) : null))
       .filter((u): u is string => !!u)
@@ -164,11 +156,10 @@ async function loadOwnProfile(supabase: SupabaseClient, trainerId: string) {
  * (z billing_effective_tier na serveri): náhľad ukáže to, čo uvidí verejnosť (Starter/Pro = Klasik, bez loga, meno z profilu).
  */
 export async function loadOwnPage(supabase: SupabaseClient, trainerId: string, tier: string | null | undefined): Promise<{ page: PublicPageData | null; published: boolean; row: OwnRow | null }> {
-  const [profile, services, gallery, testimonials, branding, trainerProfile] = await Promise.all([
+  const [profile, services, gallery, branding, trainerProfile] = await Promise.all([
     loadOwnProfile(supabase, trainerId),
     withColumnFallback(SERVICE_COLUMN_SETS, (cols) => supabase.from("trainer_services").select(cols).eq("trainer_id", trainerId).order("position")).then((r) => r.res),
     supabase.from("trainer_gallery").select("id, path").eq("trainer_id", trainerId).order("position"),
-    supabase.from("trainer_testimonials").select("author, body").eq("trainer_id", trainerId).order("position"),
     supabase.from("trainer_branding").select("brand_name, accent_color, logo_path, logo_dark_path, photo_path").eq("trainer_id", trainerId).maybeSingle(),
     supabase.from("profiles").select("full_name").eq("id", trainerId).maybeSingle(),
   ]);
@@ -190,7 +181,6 @@ export async function loadOwnPage(supabase: SupabaseClient, trainerId: string, t
     photo_path: b.photo_path,
     services: services.data ?? [],
     gallery: ((gallery.data ?? []) as { path: string }[]).map((g) => g.path),
-    testimonials: testimonials.data ?? [],
   });
   const page = built ? applyTierLook(built, tier, cleanLine(fullName)) : null;
   return { page, published: p.published === true, row: p as unknown as OwnRow };

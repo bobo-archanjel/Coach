@@ -144,7 +144,7 @@ export async function seedPublicPage(admin: SupabaseClient, trainerId: string, o
       if (r.error) throw new Error(`services: ${r.error.message}`);
     }
 
-    const nTst = opt.testimonials ?? 3;
+    const nTst = opt.testimonials ?? 0; // referencie appka nezobrazuje ani neupravuje — len na test, že ich uloženie nechá
     const tst = [
       { author: "Jana K.", body: "Po troch mesiacoch mám viac sily než pred tehotenstvom. Plán sa dal zvládnuť aj s malým doma." },
       { author: "Petra M.", body: "Konečne cvičím pravidelne. Nikdy som nemala pocit, že ma niekto tlačí." },

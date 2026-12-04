@@ -11,7 +11,6 @@ import { Gallery } from "./sections/Gallery";
 import { Hero } from "./sections/Hero";
 import { Nav } from "./sections/Nav";
 import { Services } from "./sections/Services";
-import { Testimonials } from "./sections/Testimonials";
 import styles from "./site.module.css";
 import { BoldAbout } from "./sections/bold/BoldAbout";
 import { BoldContact } from "./sections/bold/BoldContact";
@@ -20,7 +19,6 @@ import { BoldGallery } from "./sections/bold/BoldGallery";
 import { BoldHero } from "./sections/bold/BoldHero";
 import { BoldNav } from "./sections/bold/BoldNav";
 import { BoldServices } from "./sections/bold/BoldServices";
-import { BoldTestimonials } from "./sections/bold/BoldTestimonials";
 import bold from "./sections/bold/bold.module.css";
 import { EditorialAbout } from "./sections/editorial/EditorialAbout";
 import { EditorialContact } from "./sections/editorial/EditorialContact";
@@ -29,7 +27,6 @@ import { EditorialGallery } from "./sections/editorial/EditorialGallery";
 import { EditorialHero } from "./sections/editorial/EditorialHero";
 import { EditorialNav } from "./sections/editorial/EditorialNav";
 import { EditorialServices } from "./sections/editorial/EditorialServices";
-import { EditorialTestimonials } from "./sections/editorial/EditorialTestimonials";
 import editorial from "./sections/editorial/editorial.module.css";
 import { FreshAbout } from "./sections/fresh/FreshAbout";
 import { FreshContact } from "./sections/fresh/FreshContact";
@@ -38,7 +35,6 @@ import { FreshGallery } from "./sections/fresh/FreshGallery";
 import { FreshHero } from "./sections/fresh/FreshHero";
 import { FreshNav } from "./sections/fresh/FreshNav";
 import { FreshServices } from "./sections/fresh/FreshServices";
-import { FreshTestimonials } from "./sections/fresh/FreshTestimonials";
 import fresh from "./sections/fresh/fresh.module.css";
 
 /* Vykreslenie verejnej stránky trénera (každá aktívna tarifa) ako samostatného webu. Klasik (chrome "glass") je v štýle „liquid glass“:
@@ -64,8 +60,6 @@ function renderBoldSection(spec: SectionSpec, page: PublicPageData, preview: boo
       return <BoldAbout key="about" page={page} n={n} />;
     case "services":
       return <BoldServices key="services" page={page} n={n} />;
-    case "testimonials":
-      return <BoldTestimonials key="testimonials" page={page} n={n} />;
     case "gallery":
       return <BoldGallery key="gallery" page={page} n={n} />;
     case "contact":
@@ -82,8 +76,6 @@ function renderEditorialSection(spec: SectionSpec, page: PublicPageData, preview
       return <EditorialAbout key="about" page={page} />;
     case "services":
       return <EditorialServices key="services" page={page} />;
-    case "testimonials":
-      return <EditorialTestimonials key="testimonials" page={page} />;
     case "gallery":
       return <EditorialGallery key="gallery" page={page} />;
     case "contact":
@@ -100,8 +92,6 @@ function renderFreshSection(spec: SectionSpec, page: PublicPageData, preview: bo
       return <FreshAbout key="about" page={page} />;
     case "services":
       return <FreshServices key="services" page={page} />;
-    case "testimonials":
-      return <FreshTestimonials key="testimonials" page={page} />;
     case "gallery":
       return <FreshGallery key="gallery" page={page} />;
     case "contact":
@@ -126,8 +116,6 @@ function renderSection(spec: SectionSpec, page: PublicPageData, band: "base" | "
       return <About key="about" page={page} spec={spec} band={band} />;
     case "services":
       return <Services key="services" page={page} spec={spec} band={band} />;
-    case "testimonials":
-      return <Testimonials key="testimonials" page={page} spec={spec} band={band} />;
     case "gallery":
       return <Gallery key="gallery" page={page} spec={spec} band={band} />;
     case "contact":

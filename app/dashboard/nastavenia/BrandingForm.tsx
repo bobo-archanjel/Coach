@@ -202,9 +202,18 @@ export function BrandingForm({ initial }: { initial: BrandingInitial }) {
             <label htmlFor="logo" className={`${pa.action} ${pa.small} ${pa.inline}`}>
               {shownLogo ? t("change") : t("choose")}
             </label>
-            {shownLogo && (
-              <button type="button" className={styles.linkBtn} onClick={() => clearFile("logo")}>
-                {t("remove")}
+            {/* späť na logo FitPilot = preč obe logá: samotné tmavé logo by klient inak videl aj vo svetlej téme (BrandLogo) */}
+            {(shownLogo || shownLogoDark) && (
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={() => {
+                  clearFile("logo");
+                  clearFile("logoDark");
+                }}
+                data-testid="branding-logo-default"
+              >
+                {t("logoDefault")}
               </button>
             )}
           </div>

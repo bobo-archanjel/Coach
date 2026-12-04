@@ -67,7 +67,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
     let inviteReady = true;
     if (!user || !pageUnlocked) return { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady };
     const base = "brand_name, accent_color, welcome_text, logo_path, photo_path, invite_slug";
-    const [res, [prof, svc, gal, tst]] = await Promise.all([
+    const [res, [prof, svc, gal]] = await Promise.all([
       // 0081 pridala tmavé logo a ikony, 0098 fotku pozvánky — chýbajúci stĺpec = kratší zoznam (ostatná značka sa nestratí)
       withColumnFallback(
         [`${base}, logo_dark_path, icon_apple_path, invite_photo_path`, `${base}, logo_dark_path, icon_apple_path`, base] as const,
@@ -86,7 +86,6 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
           featuredReady: level === 0,
         })),
         supabase.from("trainer_gallery").select("id, path").eq("trainer_id", user.id).order("position"),
-        supabase.from("trainer_testimonials").select("author, body").eq("trainer_id", user.id).order("position"),
       ]),
     ]);
     brandingRow = (res.data as unknown as Record<string, string | null> | null) ?? null;
@@ -115,7 +114,6 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       specializations: pr?.specializations ?? [],
       socials: readSocials(pr?.socials),
       services: svcRows.map((s) => ({ name: s.name, description: s.description, priceText: s.price_text, featured: s.featured === true })),
-      testimonials: ((tst.error ? [] : tst.data) ?? []).map((r) => ({ author: r.author as string, body: r.body as string })),
       gallery: ((gal.error ? [] : gal.data) ?? []).flatMap((g) => {
         const url = brandingPublicUrl(g.path as string);
         return url ? [{ id: g.id as string, url }] : [];
@@ -128,8 +126,8 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       pageAccent: normalizeHex(pr?.page_accent),
       colorsReady: prof.colorsReady,
       featuredReady: svc.featuredReady,
-      // stránka, služby alebo referencie sa nenačítali (výpadok) → uloženie by ich prepísalo prázdnymi, preto sa zakáže
-      loadFailed: !!prof.error || !!svc.error || !!tst.error,
+      // stránka alebo služby sa nenačítali (výpadok) → uloženie by ich prepísalo prázdnymi, preto sa zakáže
+      loadFailed: !!prof.error || !!svc.error,
     };
     return { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady };
   });

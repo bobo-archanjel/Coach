@@ -37,7 +37,7 @@ export const DEV_TEMPLATE_IDS: readonly TemplateId[] = ["klasik", "sport", "mini
 export function devFixture(template: TemplateId, minimal = false): PublicPageData {
   const base = { handle: "lubomir-stastny", displayName: "Ľubomír Šťastný", template, palette: "ocean" as const, pageAccent: null, updatedAt: null, theme: deriveBrandTheme("#c8f031") };
   if (minimal) {
-    return { ...base, headline: "", bio: "", location: "", online: false, specializations: [], socials: {}, services: [], testimonials: [], galleryUrls: [], logoUrl: null, logoDarkUrl: null, photoUrl: null };
+    return { ...base, headline: "", bio: "", location: "", online: false, specializations: [], socials: {}, services: [], galleryUrls: [], logoUrl: null, logoDarkUrl: null, photoUrl: null };
   }
   return {
     ...base,
@@ -51,11 +51,6 @@ export function devFixture(template: TemplateId, minimal = false): PublicPageDat
       { name: "Online vedenie", description: "Plán na mieru každý mesiac\nTýždenná kontrola techniky z videa\nPodpora v chate 6 dní v týždni", priceText: "49 € / mesiac", featured: false },
       { name: "Osobný tréning", description: "Hodina 1:1 v štúdiu v Ružinove\nTechnika a progres pod dohľadom\nZahrnuté meranie a jedálniček", priceText: "35 € / hodina", featured: true },
       { name: "Úvodná konzultácia", description: "Zhodnotíme postoj, pohyblivosť a ciele a navrhnem prvé kroky.", priceText: "zdarma", featured: false },
-    ],
-    testimonials: [
-      { author: "Katarína M.", body: "Po rokoch ma prestal bolieť chrbát a prvýkrát ma cvičenie baví. Ľubo vždy vysvetlí, prečo robíme to, čo robíme." },
-      { author: "Martin Z.", body: "Dostal som sa z 96 na 84 kíl bez hladovania. Plán bol realistický a dalo sa ho dodržať aj pri práci na smeny." },
-      { author: "Zuzana P.", body: "Online vedenie mi sedí najviac, pretože si cvičím kedy chcem. A pritom mám pocit, že trénera mám pri sebe." },
     ],
     galleryUrls: [tile("#7c8794", "#2d333b", 0), tile("#9a8f84", "#3a332c", 1), tile("#7f9288", "#26332d", 2), tile("#8a84a0", "#2b2938", 3), tile("#a08785", "#3b2a29", 4), tile("#84949f", "#252f37", 5)],
     logoUrl: logo,

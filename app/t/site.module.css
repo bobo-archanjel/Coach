@@ -200,7 +200,6 @@
    Sklo v skle sa nepoužíva (vnorené sú len priesvitné polia a štítky bez blur-u). */
 .glass,
 .svc,
-.tst,
 .formCard,
 .footerCard,
 .menuPanel {
@@ -212,7 +211,6 @@
   border-radius: var(--r);
 }
 .svc::after,
-.tst::after,
 .formCard::after,
 .footerCard::after,
 .menuPanel::after,
@@ -430,6 +428,7 @@
 }
 .navLinks a {
   padding: 8px 14px;
+  white-space: nowrap;
   border-radius: 999px;
 }
 .navLinks a:hover {
@@ -523,7 +522,8 @@
     display: none;
   }
 }
-@container (min-width: 900px) {
+/* od 680 px kontajnera (aj rámček náhľadu v dashboarde pri okne 1024 px je ~700 px) sú odkazy v lište a menu (burger) sa nevykresľuje; pod nimi je len burger */
+@container (min-width: 680px) {
   .navLinks {
     display: block;
   }
@@ -533,6 +533,18 @@
   .navInner {
     min-height: 66px;
     padding-left: 26px;
+  }
+}
+/* 680–859 px: odkazy sú v lište, preto krátke tlačidlo („Chcem trénovať“) a tesnejšie odkazy, nech sa meno aj odkazy zmestia */
+@container (min-width: 680px) and (max-width: 859px) {
+  .ctaLong {
+    display: none;
+  }
+  .ctaShort {
+    display: inline;
+  }
+  .navLinks a {
+    padding: 8px 10px;
   }
 }
 
@@ -693,52 +705,6 @@
 }
 .svcLink:hover svg {
   transform: translateX(3px);
-}
-
-/* ---------- Referencie ---------- */
-.tstList {
-  display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.tst {
-  margin: 0;
-  height: 100%;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.quote {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.65;
-  color: var(--ink);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-.author {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent), var(--a-soft);
-  box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--line);
-  color: var(--a-ink);
-  font-size: 15px;
-  font-weight: 800;
 }
 
 /* ---------- Galéria: dlaždice ako sklenené rámčeky okolo fotky ---------- */

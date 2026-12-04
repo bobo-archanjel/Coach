@@ -24,7 +24,9 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
   let leadId = "";
 
   test.beforeAll(async ({}, info) => {
-    seeded = await seedPublicPage(admin!, await trainerIdByEmail(admin!, trainerEmail!), { handle: `qa-aktiv-${info.project.name}`, gallery: 0, withPhoto: false });
+    seeded = await seedPublicPage(admin!, await trainerIdByEmail(admin!, trainerEmail!), {
+      // nová adresa pri každom behu: verejná stránka je 5 min v cache a priamy zápis do DB (seed/restore) ju nevyprázdni
+      handle: `qa-aktiv-${info.project.name[0]}-${Date.now().toString(36)}`, gallery: 0, withPhoto: false });
     const { data, error } = await admin!
       .from("trainer_leads")
       .insert({ trainer_id: seeded.trainerId, goal: "fitness", experience: "beginner", consent_version: "e2e", availability: "", message: "", name: "QA Stav", email: `qa.stav+${Date.now()}@example.com` })
@@ -40,6 +42,16 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
   test.beforeEach(async ({ page, baseURL }) => {
     await cachedSessionLogin(page, trainerEmail!, baseURL!);
   });
+
+  /**
+   * Uloženie po písaní: najprv pole opustiť (= zatvoriť klávesnicu), potom kliknúť. Kým je fokus v poli, appka na mobile
+   * skrýva spodnú lištu (KeyboardState); ťuk na tlačidlo pri dolnom okraji ju vráti hneď medzi stlačením a pustením, takže
+   * klik dopadne na lištu. Je to staršie správanie appky (nahlásené), nie súčasť tohto testu.
+   */
+  async function saveAfterTyping(page: import("@playwright/test").Page) {
+    await page.locator(":focus").blur();
+    await page.getByTestId("public-page-save").click();
+  }
 
   const published = async () => (await admin!.from("trainer_public_profiles").select("published, headline").eq("trainer_id", seeded!.trainerId).single()).data as { published: boolean; headline: string };
 
@@ -76,7 +88,7 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
 
     // uloženie stránky zverejnenie nemení
     await page.locator("#pp-headline").fill("Nový nadpis");
-    await page.getByTestId("public-page-save").click();
+    await saveAfterTyping(page);
     await expect(page.getByText("Stránka je uložená.")).toBeVisible({ timeout: 20_000 });
     expect(await published()).toEqual({ published: true, headline: "Nový nadpis" });
 
@@ -87,7 +99,7 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     await expect(page.getByTestId("public-page-view")).toHaveCount(0);
     if (SHOTS) await page.locator("form:has([data-testid=public-page-save])").screenshot({ path: `${SHOTS}/neaktivna-${info.project.name}.png` });
     await page.locator("#pp-headline").fill("Iný nadpis");
-    await page.getByTestId("public-page-save").click();
+    await saveAfterTyping(page);
     await expect.poll(published, { timeout: 20_000 }).toEqual({ published: false, headline: "Iný nadpis" });
   });
 
