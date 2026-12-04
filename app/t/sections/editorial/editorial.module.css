@@ -270,7 +270,7 @@
     display: none;
   }
 }
-@container (min-width: 720px) {
+@container (min-width: 680px) {
   .navSection {
     display: list-item;
   }
@@ -610,61 +610,6 @@
     grid-column: 6 / 13;
     margin-top: clamp(24px, 8cqi, 112px);
   }
-}
-
-/* ---------- referencie: vytiahnuté citáty ---------- */
-.tstList {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(56px, 9cqi, 128px);
-  margin-top: clamp(32px, 6cqi, 80px);
-}
-.tst {
-  position: relative;
-}
-.qmark {
-  display: block;
-  height: 0.3em;
-  margin-bottom: 0.14em;
-  transform: translateY(-0.62em);
-  font-family: var(--f-display);
-  font-size: clamp(88px, 14cqi, 190px);
-  font-weight: 300;
-  line-height: 1;
-  color: var(--a-ink);
-}
-.quote {
-  font-family: var(--f-display);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(27px, 4.6cqi, 58px);
-  line-height: 1.14;
-  letter-spacing: -0.005em;
-  overflow-wrap: anywhere;
-}
-.quote[data-long] {
-  font-size: clamp(23px, 3.3cqi, 42px);
-  line-height: 1.2;
-}
-.quote::after {
-  content: "\201c";
-}
-.tst .caps {
-  margin-top: 22px;
-  color: var(--ink);
-}
-@container (min-width: 760px) {
-  .tstItem {
-    max-width: 84%;
-  }
-  .tstItem[data-side="r"] {
-    margin-left: auto;
-  }
-}
-.note {
-  margin-top: clamp(40px, 6cqi, 72px);
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 /* ---------- kontakt: list ---------- */

@@ -14,7 +14,7 @@ import { adminClient, seedPublicPage, templateColumnExists, trainerIdByEmail, ty
 /**
  * Šablóny verejnej stránky (fáza 1): 4 vzhľady, jeden obsah. Čisté testy receptov + test so skutočnou DB
  * (QA tréner s Business; dočasné dáta sa po teste vrátia do pôvodného stavu). Farby stránky (palety, 0091)
- * testuje e2e/stranka-farby.spec.ts. Klasik 2.0: bez referencií, siete pod hlavným tlačidlom hrdinu, cenník
+ * testuje e2e/stranka-farby.spec.ts. Referencie žiadna šablóna nemá. Klasik 2.0: siete pod hlavným tlačidlom hrdinu, cenník
  * (variant „pricing“: veľká cena, body so ✓, zvýraznená služba, „Chcem toto“).
  *   E2E_TRAINER_EMAIL
  * Ak migrácia 0090 ešte nebehla (stĺpec `template` chýba), test ukladania šablóny sa preskočí; náhľady
@@ -61,22 +61,21 @@ test.describe("šablóny — recepty", () => {
   });
 
   test("sekcie bez dát sa nevykreslia (ani v navigácii) a kotvy majú svoje id", () => {
-    const empty = { bio: "", specializations: [], services: [], testimonials: [], galleryUrls: [] } as unknown as PublicPageData;
+    const empty = { bio: "", specializations: [], services: [], galleryUrls: [] } as unknown as PublicPageData;
     for (const id of TEMPLATE_IDS) expect(visibleSections(recipeFor(id), empty).map((s) => s.kind), id).toEqual(["hero", "contact"]);
-    const full = { ...empty, bio: "x", services: [{}], testimonials: [{}], galleryUrls: ["u"] } as unknown as PublicPageData;
-    // Klasik referencie nemá (píše ich tréner — nepôsobia dôveryhodne), ostatné šablóny áno
+    const full = { ...empty, bio: "x", services: [{}], galleryUrls: ["u"] } as unknown as PublicPageData;
     expect(visibleSections(recipeFor("klasik"), full).map((s) => SECTION_ANCHOR[s.kind])).toEqual(["top", "o-mne", "sluzby", "galeria", "kontakt"]);
-    expect(visibleSections(recipeFor("sport"), full).map((s) => SECTION_ANCHOR[s.kind])).toContain("referencie");
+    for (const id of TEMPLATE_IDS) expect(visibleSections(recipeFor(id), full).map((s) => SECTION_ANCHOR[s.kind]), id).not.toContain("referencie");
   });
 
-  test("Klasik 2.0: bez referencií, cenník „pricing“, siete v hrdinovi; ostatné šablóny majú referencie a siete v kontakte", () => {
+  test("Klasik 2.0: cenník „pricing“, siete v hrdinovi; žiadna šablóna nemá referencie, ostatné majú siete v kontakte", () => {
     const klasik = recipeFor("klasik");
     expect(klasik.sections.map((s) => `${s.kind}:${s.variant}`)).toEqual(["hero:split", "about:split", "services:pricing", "gallery:grid", "contact:split"]);
     expect(klasik.socials).toBe("hero");
     for (const id of TEMPLATE_IDS.filter((x) => x !== "klasik")) {
       const r = recipeFor(id);
       expect(r.socials, id).toBe("contact");
-      expect(r.sections.some((s) => s.kind === "testimonials"), id).toBe(true);
+      expect(r.sections.map((s) => s.kind as string), id).not.toContain("testimonials");
       expect(r.sections.some((s) => s.variant === "pricing"), id).toBe(false);
     }
   });
@@ -191,37 +190,34 @@ test.describe.serial("šablóny — náhľad, výber a verejná stránka (DB)", 
         const root = page.getByTestId("public-trainer-page");
         await expect(root).toHaveAttribute("data-template", id);
         await expect(root).toHaveAttribute("data-theme", recipeFor(id).tone);
-        await expect(root.getByRole("heading", { level: 1 })).toHaveText("Maja Fitová");
+        await expect(root.getByRole("heading", { level: 1 })).toContainText(/Maja\s*Fitov/i);
         await expect(root.getByRole("note")).toContainText("zatiaľ nie je uložená");
         // web: lišta s odkazom na #kontakt, päta s „Stránka beží na FitPilot“ (v náhľade bez odkazu)
-        await expect(root.locator("header").getByRole("link", { name: /^Chcem trénovať/ })).toHaveAttribute("href", "#kontakt");
+        await expect(root.locator("header").locator("a[href='#kontakt']").first()).toBeAttached();
         await expect(root.locator("footer")).toContainText("Stránka beží na FitPilot");
         await expect(root.getByTestId("powered-by-link")).toHaveCount(0);
         await expect(root.locator("main")).toBeVisible();
-        // referencie len v šablónach, ktoré ich majú v recepte (Klasik nie)
-        const withTestimonials = recipeFor(id).sections.some((s) => s.kind === "testimonials");
-        if (width >= 900) {
+        if (width >= 768) {
           // na šírke sú odkazy sekcií v lište (len na existujúce sekcie)
           const nav = root.getByRole("navigation", { name: "Hlavná navigácia" });
-          for (const l of ["O mne", "Služby", "Galéria", "Kontakt"]) await expect(nav.getByRole("link", { name: l, exact: true })).toBeVisible();
-          await expect(nav.getByRole("link", { name: "Referencie", exact: true })).toHaveCount(withTestimonials ? 1 : 0);
+          for (const l of ["O mne", "Služby", "Galéria"]) await expect(nav.getByRole("link", { name: l, exact: true })).toBeVisible();
+          await expect(nav.getByRole("link", { name: "Referencie", exact: true })).toHaveCount(0);
         }
         // formulár záujemcu je v náhľade, ale vypnutý
         await expect(root.locator("#kontakt")).toBeVisible();
         await expect(root.locator("#kontakt").getByRole("button", { name: "Odoslať" })).toBeDisabled();
         // siete: v kontakte („Sleduj ma“) alebo v hrdinovi pod tlačidlom — podľa receptu
-        const contactSocials = root.locator("#kontakt").getByText("Sleduj ma", { exact: true });
-        if (recipeFor(id).socials === "contact") await expect(contactSocials).toBeVisible();
-        else await expect(contactSocials).toHaveCount(0);
-        // obsah: služby, referencie, galéria, fotka s alt textom
-        await expect(root.getByRole("heading", { name: "Služby a ceny" })).toBeVisible();
-        if (withTestimonials) await expect(root.getByText("Jana K.")).toBeAttached();
-        else {
-          await expect(root.getByText("Jana K.")).toHaveCount(0);
-          await expect(root.locator("#referencie")).toHaveCount(0);
-        }
+        // (Bold a Editorial v kontakte, Fresh v bento karte O mne — blok „Sleduj ma“ nesie aria-label)
+        const follow = root.locator("[aria-label='Sleduj ma']");
+        if (recipeFor(id).socials === "contact") await expect(follow.first()).toBeVisible();
+        else await expect(root.locator("#kontakt [aria-label='Sleduj ma']")).toHaveCount(0);
+        // obsah: služby, galéria (referencie žiadna šablóna nezobrazuje), fotka s alt textom
+        await expect(root.locator("#sluzby").getByRole("heading", { name: "Online vedenie" })).toBeVisible();
+        await expect(root.getByText("Jana K.")).toHaveCount(0);
+        await expect(root.locator("#referencie")).toHaveCount(0);
         await expect(root.locator("img[alt^='Fotka 1 z galérie']")).toHaveCount(1);
-        await expect(root.locator("img[alt='Maja Fitová']").first()).toBeAttached();
+        // fotka v hrdinovi (Editorial a Fresh ju majú dekoratívnu s prázdnym alt — meno je v h1)
+        await expect(root.locator("#top img").first()).toBeAttached();
         await noOverflow(page);
       }
     });

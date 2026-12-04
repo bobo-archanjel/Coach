@@ -116,7 +116,7 @@ test.describe("palety stránky", () => {
       for (const k of ["service", "serviceNone", "servicePicked"] as const) expect(m.lead[k], k).toBeTruthy();
       expect(m.leads.service).toBeTruthy();
       expect(m.serviceCtaLabel).toContain("{name}");
-      for (const k of ["serviceFeatured", "serviceFeaturedHint", "serviceDescHint", "testimonialsHiddenNote", "loadFailed"] as const) expect(m.settings[k], k).toBeTruthy();
+      for (const k of ["serviceFeatured", "serviceFeaturedHint", "serviceDescHint", "loadFailed"] as const) expect(m.settings[k], k).toBeTruthy();
       for (const k of ["paletteInvalid", "pageAccentInvalid", "colorsUnavailable"] as const) expect(m.settings.errors[k], k).toBeTruthy();
     }
   });
@@ -347,13 +347,21 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     expect((none.data ?? []).every((r) => r.featured === false)).toBe(true);
   });
 
-  test("referencie: poznámka, keď ich uložená šablóna nezobrazuje", async ({ page }) => {
+  test("referencie: editor nie je v nastaveniach a uloženie stránky nechá existujúce riadky trainer_testimonials nedotknuté", async ({ page }) => {
     await resetLook();
-    await page.goto("/dashboard/nastavenia?sekcia=stranka");
-    const note = page.getByTestId("testimonials-hidden-note");
-    // Klasik bez sekcie referencií → poznámka; inak sa nezobrazí (riadi sa receptom šablóny)
-    if (recipeFor("klasik").sections.some((s) => s.kind === "testimonials")) await expect(note).toHaveCount(0);
-    else await expect(note).toContainText("Šablóna Klasik referencie nezobrazuje");
+    const ins = await admin!.from("trainer_testimonials").insert({ trainer_id: seeded!.trainerId, position: 0, author: "Jana K.", body: "Stará referencia, ktorú appka už nezobrazuje." });
+    expect(ins.error).toBeNull();
+    try {
+      await page.goto("/dashboard/nastavenia?sekcia=stranka");
+      await expect(page.getByRole("heading", { name: "Referencie od klientov" })).toHaveCount(0);
+      await expect(page.getByTestId("testimonials-hidden-note")).toHaveCount(0);
+      await page.getByTestId("public-page-save").click();
+      await expect(page.getByRole("status").filter({ hasText: "Stránka je uložená." })).toBeVisible({ timeout: 20_000 });
+      const rows = await admin!.from("trainer_testimonials").select("position, author, body").eq("trainer_id", seeded!.trainerId);
+      expect(rows.data).toEqual([{ position: 0, author: "Jana K.", body: "Stará referencia, ktorú appka už nezobrazuje." }]);
+    } finally {
+      await admin!.from("trainer_testimonials").delete().eq("trainer_id", seeded!.trainerId);
+    }
   });
 
   test("záujemca so službou: zoznam ukáže službu namiesto cieľa, detail riadok „Služba“; bez služby nič", async ({ page }) => {

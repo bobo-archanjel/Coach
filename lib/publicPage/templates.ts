@@ -1,5 +1,5 @@
 // FitPilot — šablóny verejnej stránky trénera (bez importov servera, použiteľné aj v klientskych komponentoch).
-// Šablóna mení LEN vzhľad: obsah (texty, služby, galéria, referencie, fotka, logo, farba) je vždy rovnaký,
+// Šablóna mení LEN vzhľad: obsah (texty, služby, galéria, fotka, logo, farba) je vždy rovnaký,
 // takže prepnutie o nič nepripraví. Šablóna = „recept“ samostatného webu trénera: pevný tón (svetlý / tmavý),
 // poradie sekcií a ich variant. Interné id sú stabilné kvôli DB (migrácia nie je), názvy v ponuke sú: klasik = Klasik,
 // sport = Bold, minimal = Editorial, wellness = Fresh. Klasik (chrome "glass") má farby, písma a tvary v app/t/site.module.css;
@@ -22,7 +22,7 @@ export function coerceTemplate(v: unknown): TemplateId {
 import type { PublicPageData } from "./types";
 
 /** Sekcie obsahu webu (hlavička s navigáciou a päta sú pevné). */
-export type SectionKind = "hero" | "about" | "services" | "testimonials" | "gallery" | "contact";
+export type SectionKind = "hero" | "about" | "services" | "gallery" | "contact";
 
 export interface SectionSpec {
   kind: SectionKind;
@@ -49,7 +49,7 @@ export interface TemplateRecipe {
 
 export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
   // moderný web trénera v sklenenom štýle: dvojstĺpcový hrdina so sieťami pod tlačidlom, cenník, ktorý predáva
-  // (variant „pricing“: veľká cena, body so ✓, zvýraznená služba), bez referencií (píše ich tréner, nepôsobia dôveryhodne)
+  // (variant „pricing“: veľká cena, body so ✓, zvýraznená služba), bez referencií
   klasik: {
     id: "klasik",
     tone: "light",
@@ -77,7 +77,6 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "about", variant: "bold" },
       { kind: "services", variant: "bold" },
       { kind: "gallery", variant: "bold" },
-      { kind: "testimonials", variant: "bold" },
       { kind: "contact", variant: "bold" },
     ],
   },
@@ -95,7 +94,6 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "about", variant: "editorial" },
       { kind: "services", variant: "editorial" },
       { kind: "gallery", variant: "editorial" },
-      { kind: "testimonials", variant: "editorial" },
       { kind: "contact", variant: "editorial" },
     ],
   },
@@ -113,7 +111,6 @@ export const TEMPLATES: Record<TemplateId, TemplateRecipe> = {
       { kind: "about", variant: "fresh" },
       { kind: "services", variant: "fresh" },
       { kind: "gallery", variant: "fresh" },
-      { kind: "testimonials", variant: "fresh" },
       { kind: "contact", variant: "fresh" },
     ],
   },
@@ -128,7 +125,6 @@ export const SECTION_ANCHOR: Record<SectionKind, string> = {
   hero: "top",
   about: "o-mne",
   services: "sluzby",
-  testimonials: "referencie",
   gallery: "galeria",
   contact: "kontakt",
 };
@@ -140,8 +136,6 @@ export function hasSectionData(kind: SectionKind, page: PublicPageData): boolean
       return page.bio.length > 0 || page.specializations.length > 0;
     case "services":
       return page.services.length > 0;
-    case "testimonials":
-      return page.testimonials.length > 0;
     case "gallery":
       return page.galleryUrls.length > 0;
     default:

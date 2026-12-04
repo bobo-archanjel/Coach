@@ -146,7 +146,7 @@ test.describe("odkazy na siete a web", () => {
 
 // ------------------------------------------------------------------ obsah stránky
 
-const base = { headline: "Tréner", bio: "Ahoj", location: "Bratislava", online: false, specializations: "", socials: {}, services: [], testimonials: [] };
+const base = { headline: "Tréner", bio: "Ahoj", location: "Bratislava", online: false, specializations: "", socials: {}, services: [] };
 
 test.describe("obsah stránky", () => {
   test("čistí texty (riadiace a obojsmerné znaky) a zachová zalomenia v bio", () => {
@@ -227,16 +227,10 @@ test.describe("obsah stránky", () => {
     expect(readServices([{ name: "A", featured: "true" }])[0].featured).toBe(false);
   });
 
-  test("referencie: max. 6, meno aj text povinné, žiadne hodnotenie hviezdičkami v dátach", () => {
-    const t = (n: number) => Array.from({ length: n }, (_, i) => ({ author: `Jana ${i}`, body: "Super" }));
-    expect(validateProfile({ ...base, testimonials: t(6) }).ok).toBe(true);
-    expect(validateProfile({ ...base, testimonials: t(7) })).toMatchObject({ ok: false, code: "tooManyTestimonials" });
-    expect(validateProfile({ ...base, testimonials: [{ author: "", body: "Super" }] })).toMatchObject({ ok: false, code: "testimonialAuthorRequired", index: 1 });
-    expect(validateProfile({ ...base, testimonials: [{ author: "J.", body: "" }] })).toMatchObject({ ok: false, code: "testimonialBodyRequired" });
-    expect(validateProfile({ ...base, testimonials: [{ author: "J.", body: "x".repeat(401) }] })).toMatchObject({ ok: false, code: "testimonialBodyTooLong" });
-    const r = validateProfile({ ...base, testimonials: [{ author: "J.", body: "Super", rating: 5, stars: 5 }] });
+  test("referencie sa už neupravujú: validácia ich ignoruje a výsledok ich neobsahuje", () => {
+    const r = validateProfile({ ...base, testimonials: [{ author: "J.", body: "Super" }] } as typeof base);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(Object.keys(r.value.testimonials[0]).sort()).toEqual(["author", "body"]);
+    if (r.ok) expect(Object.keys(r.value)).not.toContain("testimonials");
   });
 
   test("zlý odkaz zastaví uloženie a pomenuje sieť", () => {
@@ -465,7 +459,6 @@ test.describe("viditeľnosť stránky (publikovaná × tarifa)", () => {
     specializations: [],
     socials: {},
     services: [],
-    testimonials: [],
     galleryUrls: [],
     logoUrl: "https://x.test/logo.webp",
     logoDarkUrl: "https://x.test/logodark.webp",

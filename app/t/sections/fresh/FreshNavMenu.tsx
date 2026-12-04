@@ -1,6 +1,6 @@
 "use client";
 
-// Mobilné menu lišty Fresh (pod 700 px kontajnera): tlačidlo s aria-expanded a biela karta s kotvami pod pill lištou.
+// Mobilné menu lišty Fresh (pod 680 px kontajnera): tlačidlo s aria-expanded a biela karta s kotvami pod pill lištou.
 // Logika (Escape, návrat fokusu) je v useNavMenu, rovnako ako v Bold.
 
 import { useNavMenu } from "../useNavMenu";
