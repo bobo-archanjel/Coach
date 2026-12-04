@@ -43,16 +43,6 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     await cachedSessionLogin(page, trainerEmail!, baseURL!);
   });
 
-  /**
-   * Uloženie po písaní: najprv pole opustiť (= zatvoriť klávesnicu), potom kliknúť. Kým je fokus v poli, appka na mobile
-   * skrýva spodnú lištu (KeyboardState); ťuk na tlačidlo pri dolnom okraji ju vráti hneď medzi stlačením a pustením, takže
-   * klik dopadne na lištu. Je to staršie správanie appky (nahlásené), nie súčasť tohto testu.
-   */
-  async function saveAfterTyping(page: import("@playwright/test").Page) {
-    await page.locator(":focus").blur();
-    await page.getByTestId("public-page-save").click();
-  }
-
   const published = async () => (await admin!.from("trainer_public_profiles").select("published, headline").eq("trainer_id", seeded!.trainerId).single()).data as { published: boolean; headline: string };
 
   test("aktivovať → online → uloženie ju nechá aktívnu → deaktivovať → 404; checkbox už nie je", async ({ page, request, baseURL }, info) => {
@@ -88,7 +78,7 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
 
     // uloženie stránky zverejnenie nemení
     await page.locator("#pp-headline").fill("Nový nadpis");
-    await saveAfterTyping(page);
+    await page.getByTestId("public-page-save").click();
     await expect(page.getByText("Stránka je uložená.")).toBeVisible({ timeout: 20_000 });
     expect(await published()).toEqual({ published: true, headline: "Nový nadpis" });
 
@@ -99,7 +89,7 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     await expect(page.getByTestId("public-page-view")).toHaveCount(0);
     if (SHOTS) await page.locator("form:has([data-testid=public-page-save])").screenshot({ path: `${SHOTS}/neaktivna-${info.project.name}.png` });
     await page.locator("#pp-headline").fill("Iný nadpis");
-    await saveAfterTyping(page);
+    await page.getByTestId("public-page-save").click();
     await expect.poll(published, { timeout: 20_000 }).toEqual({ published: false, headline: "Iný nadpis" });
   });
 
