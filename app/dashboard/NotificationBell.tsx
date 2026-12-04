@@ -106,7 +106,7 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
     refreshRef.current = refresh;
   }, [refresh]);
 
-  // úvodné načítanie + fokus okna + pomalý interval + Realtime nová správa
+  // úvodné načítanie + fokus okna + pomalý interval + Realtime (nová správa od klienta, nový záujemca)
   useEffect(() => {
     void refresh(0);
     const onFocus = () => {
@@ -121,24 +121,35 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
     // tréner poslal high five → úspech zmizne zo zvončeka hneď
     window.addEventListener(HIGH_FIVE_SENT_EVENT, onChatSeen);
 
-    // Len správy OD klientov — vlastné odoslané správy trénera upozornenia nemenia
+    // Správy len OD klientov — vlastné odoslané správy trénera upozornenia nemenia
     // (predtým každá odoslaná správa prepočítala celý zvonček vrátane meškania).
     // Supabase klient sa načíta až tu, nie v bundli každej dashboard stránky.
     let alive = true;
     let debounce: number | undefined;
     let removeChannel: (() => void) | null = null;
+    const soon = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => void refresh(0), REALTIME_DEBOUNCE_MS);
+    };
     void import("@/lib/supabase/client").then(async ({ createRealtimeClient }) => {
       if (!alive) return;
       const supabase = await createRealtimeClient();
       if (!alive) return;
       const channel = supabase
         .channel(`bell-messages-${++channelSeq}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.client" }, () => {
-          window.clearTimeout(debounce);
-          debounce = window.setTimeout(() => void refresh(0), REALTIME_DEBOUNCE_MS);
-        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.client" }, soon)
         .subscribe();
-      removeChannel = () => void supabase.removeChannel(channel);
+      // nový záujemca z verejnej stránky (aj zmena stavu na inom zariadení), RLS: len vlastní. Samostatný kanál: kým
+      // migrácia 0099 nepridá tabuľku do publikácie, Realtime môže odber odmietnuť — nesmie tým zhodiť aj správy.
+      const leads = supabase
+        .channel(`bell-leads-${channelSeq}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "trainer_leads" }, soon)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "trainer_leads" }, soon)
+        .subscribe();
+      removeChannel = () => {
+        void supabase.removeChannel(channel);
+        void supabase.removeChannel(leads);
+      };
     });
 
     return () => {
