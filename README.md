@@ -75,6 +75,9 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-04** — **Recepty: tlačidlá v hlavičke, formuláre na úzkom mobile** (`feature/recepty-tlacidla`, bez migrácie).
+  - Recepty: „Moje recepty | Knižnica FitPilot“ a „Nový recept | Importovať recept“ na desktope v jednom rade (prepínač vľavo, akcie vpravo); na mobile prepínač na celú šírku a akcie vedľa seba (pod 360 px pod sebou).
+  - Mobil: polia formulárov (AI generátor plánu, kalendár, …) už nevytekajú z karty — `<select>` mal šírku podľa najdlhšej možnosti. Test `treningy-formulare-mobil`.
 - **2026-12-04** — **Zvonček: nový záujemca hneď** (`feature/zvoncek-zaujemcovia`, **migrácia `0099_leads_realtime.sql`**).
   - Zvonček trénera počúva Supabase Realtime aj pre `trainer_leads` (samostatný kanál): nový záujemca sa ukáže do pár sekúnd a zmena stavu ho hneď odoberie; predtým až pri návrate do okna alebo o 5 min. Migrácia pridáva tabuľku do publikácie `supabase_realtime` (RLS bez zmeny).
 - **2026-12-04** — **Mobil: ťuk do poľa už stránku nepriblíži** (priamo v `dev`, bez migrácie).
