@@ -32,7 +32,19 @@ export default async function RecipesPage() {
       </div>
       <RecipesSubnav active="recipes" />
       <RecipesGate>
-        <RecipesSegment active="mine" />
+        <RecipesSegment
+          active="mine"
+          actions={
+            status === "notReady" || status === "error" ? null : (
+              <>
+                <Link href="/dashboard/jedalnicky/recepty/new" className="btn btn-primary btn-sm" data-tour="recipe-new">
+                  {t("list.newRecipe")}
+                </Link>
+                <ImportRecipeButton />
+              </>
+            )
+          }
+        />
         {status === "notReady" ? (
           <p className={r.notice} role="status">
             {t("notReady")}
@@ -42,15 +54,7 @@ export default async function RecipesPage() {
             {t("loadError")}
           </p>
         ) : (
-          <>
-            <div className={r.headActions}>
-              <Link href="/dashboard/jedalnicky/recepty/new" className="btn btn-primary btn-sm" data-tour="recipe-new">
-                {t("list.newRecipe")}
-              </Link>
-              <ImportRecipeButton />
-            </div>
-            <RecipeList recipes={cards} />
-          </>
+          <RecipeList recipes={cards} />
         )}
       </RecipesGate>
     </>

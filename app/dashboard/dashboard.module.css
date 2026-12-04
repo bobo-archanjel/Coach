@@ -682,6 +682,9 @@ select.addClientInputSm {
   .addClientInputSm {
     /* auto namiesto zdedeného basis (200px/110px) — pozri komentár vyššie. */
     flex-basis: auto;
+    /* <select> by mal šírku podľa najdlhšej možnosti (napr. zameranie v AI generátore) a vytiekol by z karty */
+    min-width: 0;
+    max-width: 100%;
     /* 16px = iOS Safari nezoomuje pri focuse; menšie písmo v inpute to spúšťa. */
     font-size: 16px;
     padding: 12px 14px;
