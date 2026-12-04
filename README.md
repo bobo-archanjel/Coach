@@ -75,6 +75,8 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-04** — **Zvonček: nový záujemca hneď** (`feature/zvoncek-zaujemcovia`, **migrácia `0099_leads_realtime.sql`**).
+  - Zvonček trénera počúva Supabase Realtime aj pre `trainer_leads` (samostatný kanál): nový záujemca sa ukáže do pár sekúnd a zmena stavu ho hneď odoberie; predtým až pri návrate do okna alebo o 5 min. Migrácia pridáva tabuľku do publikácie `supabase_realtime` (RLS bez zmeny).
 - **2026-12-04** — **Mobil: ťuk do poľa už stránku nepriblíži** (priamo v `dev`, bez migrácie).
   - iOS Safari pri ťuknutí do poľa s písmom pod 16 px priblížil stránku. Na dotykových zariadeniach majú polia na písanie aspoň 16 px (`app/globals.css`); priblíženie prstami ostáva povolené. Test `pole-bez-zoomu`.
 - **2026-12-04** — **Mobil: ťuk na tlačidlo dole hneď po písaní sa nestratí** (`feature/lista-po-pisani`, bez migrácie).
