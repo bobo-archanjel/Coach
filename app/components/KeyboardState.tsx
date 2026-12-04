@@ -59,6 +59,11 @@ const KEYBOARD_MIN_PX = 150;
  */
 const KEEPS_KEYBOARD =
   "input, textarea, select, button, a[href], label, [contenteditable=''], [contenteditable='true'], [role='button'], [role='tab'], [data-keep-keyboard]";
+/**
+ * Ako dlho po zdvihnutí prsta ešte čakať na „click“, kým sa lišta vráti (klik prichádza až po pointerup, na
+ * dotykových zariadeniach v samostatnej úlohe). Poistka pre ťuk bez kliku (napr. na prázdne miesto).
+ */
+const CLICK_WAIT_MS = 400;
 /** Ťuknutie = prst sa pohol menej než toto (inak scroll) a … */
 const TAP_SLOP_PX = 10;
 /** … netrval dlhšie než toto (inak podržanie — výber textu v správe). */
@@ -112,6 +117,12 @@ export function KeyboardState() {
     // softvérová nikdy neukáže, "zatvorenie" ohlásili hneď.
     let baselineHeight = 0;
     let keyboardSeen = false;
+    // Prst/myš je práve dole (pointerdown → pointerup). Ťuk na tlačidlo pri spodnom okraji zruší fokus poľa už pri
+    // stlačení; keby sa lišta vrátila hneď, objaví sa pod prstom a pustenie aj klik dopadnú na ňu (tlačidlo sa
+    // „nestlačí“, odkaz lišty odvedie preč a neuložené zmeny sa stratia). Lišta sa preto vráti až po dokončení ťuku.
+    let pressing = false;
+    let closeAfterPress = false;
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const schedule = (fn: () => void) => {
       timers.forEach(clearTimeout);
@@ -134,6 +145,10 @@ export function KeyboardState() {
           timers = [setTimeout(() => !sawViewportChange && settle(), 700)];
         }
       } else if (root.hasAttribute("data-keyboard-open")) {
+        if (pressing) {
+          closeAfterPress = true;
+          return;
+        }
         root.removeAttribute("data-keyboard-open");
         closingUntil = Date.now() + 1000;
         schedule(realignViewport);
@@ -192,8 +207,30 @@ export function KeyboardState() {
     // medzi poliami by lišta krátko bliknula; preto kontrola až po dokončení presunu.
     const onFocusOut = () => setTimeout(sync, 0);
 
+    const finishPress = () => {
+      clearTimeout(closeTimer);
+      closeAfterPress = false;
+      document.removeEventListener("click", finishPress, true);
+      setTimeout(sync, 0);
+    };
+    const onPointerDown = () => {
+      pressing = true;
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      pressing = false;
+      if (!closeAfterPress) return;
+      // zrušený dotyk (scroll) kliknutie nespustí — lišta hneď; inak až po kliku (alebo poistke)
+      if (e.type === "pointercancel") return finishPress();
+      document.addEventListener("click", finishPress, true);
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(finishPress, CLICK_WAIT_MS);
+    };
+
     document.addEventListener("focusin", sync);
     document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("pointercancel", onPointerUp, true);
     // Poistka: ak fokus "zostal visieť" na odstránenom/skrytom poli (bez focusout),
     // stav sa prekontroluje pri najbližšom dotyku obrazovky.
     //
@@ -237,6 +274,11 @@ export function KeyboardState() {
     return () => {
       document.removeEventListener("focusin", sync);
       document.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("pointercancel", onPointerUp, true);
+      document.removeEventListener("click", finishPress, true);
+      clearTimeout(closeTimer);
       document.removeEventListener("touchstart", onTouchStart, { capture: true });
       document.removeEventListener("touchmove", onTouchMove, { capture: true });
       document.removeEventListener("touchend", onTouchEnd, { capture: true });
