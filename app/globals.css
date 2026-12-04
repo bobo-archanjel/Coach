@@ -112,6 +112,19 @@ select:focus {
   border-color: color-mix(in srgb, var(--iron-red) 60%, transparent) !important;
 }
 
+/* iOS Safari pri ťuknutí do poľa s písmom pod 16 px priblíži celú stránku (a už ju nevráti). Na dotykových
+   zariadeniach preto majú všetky polia na písanie aspoň 16 px — !important, lebo moduly nastavujú menšie písmo
+   triedami s vyššou špecificitou. Priblíženie prstami (pinch) ostáva povolené (viewport bez maximum-scale). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"], [type="image"]),
+  textarea,
+  select,
+  [contenteditable=""],
+  [contenteditable="true"] {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
 img,
 svg {
   display: block;

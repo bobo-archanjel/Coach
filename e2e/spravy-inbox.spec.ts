@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { sessionLogin } from "./helpers/sessionLogin";
 
 /**
  * Reálne prihlásenie (nie ?preview=) — QA tréner z env (E2E_TRAINER_*), ktorý má
@@ -35,11 +36,9 @@ async function trainerId(admin: SupabaseClient): Promise<string> {
 }
 
 async function loginAsTrainer(page: import("@playwright/test").Page) {
-  await page.goto("/prihlasenie");
-  await page.locator("#login-email").fill(env.email!);
-  await page.locator("#login-password").fill(env.password!);
-  await page.locator('button[type="submit"]').click();
-  await page.waitForURL(/\/dashboard/, { timeout: 20000 });
+  // prihlásenie bez formulára (CAPTCHA v Supabase odmieta heslo z testu) — e2e/helpers/sessionLogin.ts
+  await sessionLogin(page, env.email!, test.info().project.use.baseURL!);
+  await page.goto("/dashboard");
   // texty testu sú slovenské: prihlásenie nastaví jazyk z profilu (a jazyk.spec.ts ho
   // tomuto účtu súbežne prepína na češtinu) — cookie má prednosť, preto sk natvrdo
   await page.context().addCookies([{ name: "fp-locale", value: "sk", url: page.url() }]);
