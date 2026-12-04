@@ -573,10 +573,48 @@
 }
 
 /* ---------- prepínač Moje recepty | Knižnica FitPilot (migrácia 0095) ---------- */
+.segmentBar {
+  margin-bottom: 16px;
+}
 .segment {
   display: flex;
   gap: 6px;
   margin-bottom: 14px;
+}
+/* mobil: prepínač na celú šírku (dve rovnaké polovice), pod ním akcie vedľa seba v rovnakej šírke */
+@media (max-width: 759px) {
+  .segment {
+    margin-bottom: 10px;
+  }
+  .segment > .segmentLink {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .segmentBar > .headActions > :global(.btn) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+/* veľmi úzky telefón: „Importovať recept“ by sa lámal — akcie pod sebou na celú šírku */
+@media (max-width: 359px) {
+  .segmentBar > .headActions > :global(.btn) {
+    flex-basis: 100%;
+  }
+}
+/* desktop: prepínač vľavo, akcie (Nový recept, Importovať) vpravo v jednom rade */
+@media (min-width: 760px) {
+  .segmentBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .segmentBar > .segment,
+  .segmentBar > .headActions {
+    margin: 0;
+  }
 }
 .segmentLink {
   display: inline-flex;
@@ -607,7 +645,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 16px;
 }
 .emptyActions {
   display: flex;
