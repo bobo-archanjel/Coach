@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-04** — **Logo FitPilot späť, šablóny bez referencií a bez burgera na desktope** (`feature/znacka-logo-sablony`, bez migrácie).
+  - Značka: „Použiť logo FitPilot“ zmaže bežné aj tmavé logo (aj ikony a súbory); predtým „Odstrániť“ nechalo tmavé logo, ktoré klient videl ďalej.
+  - Verejná stránka: referencie od klientov preč zo všetkých šablón aj z editora; uloženie stránky na existujúce riadky `trainer_testimonials` nesiaha.
+  - Šablóny: burger menu len na mobile — Klasik, Bold a Fresh majú odkazy v lište od 680 px šírky stránky (aj v náhľade); Editorial bez burgera.
 - **2026-12-02** — **Verejná stránka: aktivácia tlačidlom, Záujemcovia** (`feature/verejna-stranka-aktivacia`, bez migrácie).
   - Namiesto checkboxu „Zverejniť stránku“ je vedľa „Uložiť stránku“ tlačidlo „Deaktivovať / Aktivovať stránku“ (platí hneď); uloženie zverejnenie nemení a nová stránka je neaktívna, kým ju tréner neaktivuje. Galéria je nad tlačidlami, odkaz sa volá „Zobraziť stránku online“.
   - Odkaz na inú záložku tej istej stránky (Záujemcovia, zvonček) záložku naozaj prepne (`SectionTabs`).
