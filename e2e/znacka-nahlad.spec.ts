@@ -95,6 +95,40 @@ test.describe.serial("Značka: náhľad loga a fotka pozvánky (DB)", () => {
     }
   });
 
+  test("„Použiť logo FitPilot“ odstráni bežné aj tmavé logo, ikony appky aj súbory", async ({ page }) => {
+    test.setTimeout(120_000);
+    try {
+      await page.goto(ZNACKA);
+      await expect(page.getByTestId("branding-logo-default")).toHaveCount(0);
+      const png = (r: number, g: number, b: number) => sharp({ create: { width: 300, height: 300, channels: 4, background: { r, g, b, alpha: 1 } } }).png().toBuffer();
+      await page.locator("#logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await png(220, 60, 60) });
+      await page.locator("#logo_dark").setInputFiles({ name: "dark.png", mimeType: "image/png", buffer: await png(240, 240, 240) });
+      await page.locator("#brand_name").fill("Maja QA");
+      await page.getByTestId("branding-save").click();
+      await expect(page.getByRole("status").filter({ hasText: "Značka je uložená." })).toBeVisible({ timeout: 30_000 });
+      const before = await row();
+      expect(before?.logo_path).toMatch(/\/logo-/);
+      expect(before?.logo_dark_path).toMatch(/\/logodark-/);
+      expect(before?.icon_apple_path).toBeTruthy();
+      expect((await files()).length).toBeGreaterThanOrEqual(6);
+
+      await page.getByTestId("branding-logo-default").click();
+      // náhľad hneď ukáže logo FitPilot (brand/logo-mark), nie obrázok trénera
+      const previewImg = page.getByTestId("branding-preview").locator("img");
+      await expect(previewImg).toHaveCount(1);
+      await expect(previewImg).toHaveAttribute("src", /logo-mark/);
+      await expect(page.getByTestId("branding-logo-default")).toHaveCount(0);
+      await page.getByTestId("branding-save").click();
+      await expect.poll(async () => (await row())?.logo_path ?? null, { timeout: 30_000 }).toBeNull();
+      const after = await row();
+      expect([after?.logo_dark_path, after?.icon_192_path, after?.icon_512_path, after?.icon_maskable_path, after?.icon_apple_path]).toEqual([null, null, null, null, null]);
+      expect(after?.brand_name).toBe("Maja QA");
+      await expect.poll(files, { timeout: 15_000 }).toEqual([]);
+    } finally {
+      await cleanup();
+    }
+  });
+
   test("fotka pozvánky: nahranie, zobrazenie na pozvánke (nie fotka stránky), odstránenie, cudzia cesta sa odmietne", async ({ page }) => {
     try {
       // fotka verejnej stránky (photo_path) nesmie sa na pozvánke ukázať — založíme riadok aj so súborom

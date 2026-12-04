@@ -1,6 +1,6 @@
 "use client";
 
-// Mobilné menu lišty Bold (pod 760 px): tlačidlo s aria-expanded a zoznam kotiev. Zatvorí sa po kliknutí na odkaz
+// Mobilné menu lišty Bold (pod 680 px): tlačidlo s aria-expanded a zoznam kotiev. Zatvorí sa po kliknutí na odkaz
 // aj klávesom Escape (fokus sa vráti na tlačidlo). Bez knižnice; pri väčšej šírke ho CSS skryje (odkazy sú v lište).
 
 import { useNavMenu } from "../useNavMenu";

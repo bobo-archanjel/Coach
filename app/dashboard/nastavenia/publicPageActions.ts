@@ -158,7 +158,7 @@ export async function setPagePublishedAction(published: boolean): Promise<Galler
   return { error: null };
 }
 
-/** Uloží celú stránku (zverejnenie nemení, viď setPagePublishedAction; nová stránka je neaktívna): adresa, texty, odkazy, služby a referencie (jeden payload JSON). */
+/** Uloží celú stránku (zverejnenie nemení, viď setPagePublishedAction; nová stránka je neaktívna): adresa, texty, odkazy, služby (jeden payload JSON; referencie sa už neupravujú ani nemažú). */
 export async function savePublicPageAction(_prev: PublicPageState, formData: FormData): Promise<PublicPageState> {
   const t = await getTranslations("publicPage.settings.errors");
   const guard = await requirePageTrainer();
@@ -188,7 +188,6 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
     specializations: data.specializations,
     socials: data.socials,
     services: data.services,
-    testimonials: data.testimonials,
   });
   if (!profile.ok) {
     const n = profile.index ?? 0;
@@ -223,7 +222,7 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
     return { error: await dbErr(error, "actions"), saved: false };
   }
 
-  // služby a referencie: upsert podľa pozície + zmazanie prebytočných (nikdy nie „zmaž všetko a vlož“ — chyba v polovici by stratila dáta)
+  // služby: upsert podľa pozície + zmazanie prebytočných (nikdy nie „zmaž všetko a vlož“ — chyba v polovici by stratila dáta)
   // `featured` pridáva až 0091 — bez stĺpca sa služby uložia bez zvýraznenia
   const { error: svcErr } = await syncList(
     supabase,
@@ -233,8 +232,6 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
     ["featured"],
   );
   if (svcErr) return { error: await dbErr(svcErr, "actions"), saved: false };
-  const { error: tErr } = await syncList(supabase, "trainer_testimonials", trainerId, v.testimonials.map((r, i) => ({ trainer_id: trainerId, position: i, author: r.author, body: r.body })));
-  if (tErr) return { error: await dbErr(tErr, "actions"), saved: false };
 
   refreshPublic(handle.value, oldHandle);
   return { error: null, saved: true, handle: handle.value };
@@ -243,7 +240,7 @@ export async function savePublicPageAction(_prev: PublicPageState, formData: For
 /** Upsert zoznamu podľa pozície + zmazanie prebytočných. `optional` = stĺpce z novšej migrácie: keď chýbajú, zápis sa zopakuje bez nich. */
 async function syncList(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  table: "trainer_services" | "trainer_testimonials",
+  table: "trainer_services",
   trainerId: string,
   rows: Record<string, unknown>[],
   optional: string[] = [],

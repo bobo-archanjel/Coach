@@ -16,9 +16,6 @@ export const LIMITS = {
   serviceDesc: 300,
   servicePrice: 40,
   gallery: 6,
-  testimonials: 6,
-  testimonialAuthor: 40,
-  testimonialBody: 400,
 } as const;
 
 export type ProfileErrorCode =
@@ -32,11 +29,6 @@ export type ProfileErrorCode =
   | "serviceNameTooLong"
   | "serviceDescTooLong"
   | "servicePriceTooLong"
-  | "tooManyTestimonials"
-  | "testimonialAuthorRequired"
-  | "testimonialAuthorTooLong"
-  | "testimonialBodyRequired"
-  | "testimonialBodyTooLong"
   | "socialInvalid"
   | "socialHost";
 
@@ -48,11 +40,6 @@ export interface ServiceInput {
   featured?: boolean;
 }
 
-export interface TestimonialInput {
-  author: string;
-  body: string;
-}
-
 export interface ProfileInput {
   headline: string;
   bio: string;
@@ -61,7 +48,6 @@ export interface ProfileInput {
   specializations: string[];
   socials: Socials;
   services: ServiceInput[];
-  testimonials: TestimonialInput[];
 }
 
 export type ProfileValidation =
@@ -90,7 +76,6 @@ export function validateProfile(raw: {
   specializations: unknown;
   socials: unknown;
   services: unknown;
-  testimonials: unknown;
 }): ProfileValidation {
   const headline = cleanLine(raw.headline);
   if (charLength(headline) > LIMITS.headline) return { ok: false, code: "headlineTooLong" };
@@ -127,25 +112,9 @@ export function validateProfile(raw: {
     if (charLength(s.priceText) > LIMITS.servicePrice) return { ok: false, code: "servicePriceTooLong", index: i + 1 };
   }
 
-  const testimonialsRaw = Array.isArray(raw.testimonials) ? (raw.testimonials as unknown[]) : [];
-  const testimonials: TestimonialInput[] = [];
-  for (const item of testimonialsRaw) {
-    const o = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
-    const t = { author: cleanLine(o.author), body: cleanMultiline(o.body) };
-    if (!t.author && !t.body) continue;
-    testimonials.push(t);
-  }
-  if (testimonials.length > LIMITS.testimonials) return { ok: false, code: "tooManyTestimonials" };
-  for (const [i, t] of testimonials.entries()) {
-    if (!t.author) return { ok: false, code: "testimonialAuthorRequired", index: i + 1 };
-    if (charLength(t.author) > LIMITS.testimonialAuthor) return { ok: false, code: "testimonialAuthorTooLong", index: i + 1 };
-    if (!t.body) return { ok: false, code: "testimonialBodyRequired", index: i + 1 };
-    if (charLength(t.body) > LIMITS.testimonialBody) return { ok: false, code: "testimonialBodyTooLong", index: i + 1 };
-  }
-
   return {
     ok: true,
-    value: { headline, bio, location, online: raw.online === true || raw.online === "1" || raw.online === "on", specializations, socials: socials.value, services, testimonials },
+    value: { headline, bio, location, online: raw.online === true || raw.online === "1" || raw.online === "on", specializations, socials: socials.value, services },
   };
 }
 

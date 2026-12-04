@@ -13,6 +13,7 @@
   "change": "Změnit",
   "remove": "Odstranit",
   "noFile": "Žádný soubor",
+  "logoDefault": "Použít logo FitPilot",
   "accent": "Barva značky",
   "accentHint": "Z barvy se odvodí tlačítka a texty. Příliš světlou nebo tmavou barvu aplikace upraví tak, aby text zůstal čitelný.",
   "accentPicker": "Vlastní barva",

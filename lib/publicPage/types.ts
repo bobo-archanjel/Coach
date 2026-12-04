@@ -14,11 +14,6 @@ export interface PublicService {
   featured: boolean;
 }
 
-export interface PublicTestimonial {
-  author: string;
-  body: string;
-}
-
 /** Všetko, čo sa ukáže návštevníkovi — nikdy trainer_id, e-mail ani niečo interné. */
 export interface PublicPageData {
   handle: string;
@@ -31,7 +26,6 @@ export interface PublicPageData {
   specializations: string[];
   socials: Socials;
   services: PublicService[];
-  testimonials: PublicTestimonial[];
   galleryUrls: string[];
   logoUrl: string | null;
   logoDarkUrl: string | null;

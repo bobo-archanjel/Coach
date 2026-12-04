@@ -12,7 +12,7 @@ import { LIMITS } from "@/lib/publicPage/profile";
 import { buildTrainerPublicUrl } from "@/lib/publicPage/subdomain";
 import { HANDLE_MAX, normalizeHandle } from "@/lib/publicPage/handle";
 import { SOCIAL_KINDS, type SocialKind } from "@/lib/publicPage/socials";
-import { recipeFor, type TemplateId } from "@/lib/publicPage/templates";
+import type { TemplateId } from "@/lib/publicPage/templates";
 import type { PaletteId } from "@/lib/publicPage/palettes";
 import { TemplatePicker } from "./TemplatePicker";
 import {
@@ -41,7 +41,6 @@ export interface PublicPageInitial {
   specializations: string[];
   socials: Partial<Record<SocialKind, string>>;
   services: { name: string; description: string; priceText: string; featured: boolean }[];
-  testimonials: { author: string; body: string }[];
   gallery: { id: string; url: string }[];
   /** hlavná fotka trénera (trainer_branding.photo_path) */
   photoUrl: string | null;
@@ -58,7 +57,7 @@ export interface PublicPageInitial {
   colorsReady: boolean;
   /** stĺpec `featured` pri službách existuje (migrácia 0091 prebehla) */
   featuredReady: boolean;
-  /** stránka, služby alebo referencie sa nenačítali — uloženie je vypnuté, inak by ich prepísalo prázdnymi */
+  /** stránka alebo služby sa nenačítali — uloženie je vypnuté, inak by ich prepísalo prázdnymi */
   loadFailed: boolean;
 }
 
@@ -66,7 +65,6 @@ const initialState: PublicPageState = { error: null, saved: false };
 
 export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullLook }: { initial: PublicPageInitial; host: string; siteOrigin: string; subdomainBase: string | null; fullLook: boolean }) {
   const t = useTranslations("publicPage.settings");
-  const tt = useTranslations("publicPage.templates");
   const [state, formAction, pending] = useActionState(savePublicPageAction, initialState);
   const [handle, setHandle] = useState(initial.handle);
   const [headline, setHeadline] = useState(initial.headline);
@@ -76,7 +74,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const [specs, setSpecs] = useState(initial.specializations.join(", "));
   const [socials, setSocials] = useState<Partial<Record<SocialKind, string>>>(initial.socials);
   const [services, setServices] = useState(initial.services);
-  const [testimonials, setTestimonials] = useState(initial.testimonials);
   const [check, setCheck] = useState<HandleCheckState | null>(null);
   const [checking, startCheck] = useTransition();
 
@@ -86,8 +83,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
   const live = initial.published && !!savedHandle && hasPage;
   const [toggleError, setToggleError] = useState<string | null>(null);
   const [toggling, startToggle] = useTransition();
-  // uložená šablóna bez sekcie referencií (Klasik) — referencie sa zobrazia len v ostatných šablónach
-  const hidesTestimonials = !recipeFor(initial.template).sections.some((sec) => sec.kind === "testimonials");
 
   const payload = JSON.stringify({
     handle,
@@ -98,7 +93,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
     specializations: specs,
     socials,
     services,
-    testimonials,
   });
 
   function toggleLive() {
@@ -306,57 +300,6 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
           {services.length < LIMITS.services && (
             <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${p.addBtn}`} onClick={() => setServices([...services, { name: "", description: "", priceText: "", featured: false }])}>
               {t("addService")}
-            </button>
-          )}
-        </div>
-
-        <div className={p.group} role="group" aria-labelledby="pp-g-testimonials">
-          <h4 id="pp-g-testimonials" className={p.groupTitle}>{t("testimonialsTitle")}</h4>
-          <p className={b.hint}>{t("testimonialsHint", { max: LIMITS.testimonials })}</p>
-          {hidesTestimonials && (
-            <p className={p.groupNote} role="note" data-testid="testimonials-hidden-note">
-              {t("testimonialsHiddenNote", { name: tt(`names.${initial.template}`) })}
-            </p>
-          )}
-          {testimonials.map((r, i) => (
-            <div key={i} className={p.item}>
-              <div className={p.itemHead}>
-                <span className={p.itemNum}>{i + 1}</span>
-                <button type="button" className={p.itemRemove} aria-label={t("removeTestimonial", { n: i + 1 })} onClick={() => setTestimonials(testimonials.filter((_, j) => j !== i))}>
-                  <CloseIcon />
-                </button>
-              </div>
-              <div className={b.field}>
-                <label className={b.label} htmlFor={`pp-ta-${i}`}>
-                  {t("testimonialAuthor")}
-                </label>
-                <input
-                  id={`pp-ta-${i}`}
-                  className={b.input}
-                  value={r.author}
-                  maxLength={LIMITS.testimonialAuthor}
-                  placeholder={t("testimonialAuthorPlaceholder")}
-                  onChange={(e) => setTestimonials(testimonials.map((x, j) => (j === i ? { ...x, author: e.target.value } : x)))}
-                />
-              </div>
-              <div className={b.field}>
-                <label className={b.label} htmlFor={`pp-tb-${i}`}>
-                  {t("testimonialBody")}
-                </label>
-                <textarea
-                  id={`pp-tb-${i}`}
-                  className={b.textarea}
-                  rows={3}
-                  value={r.body}
-                  maxLength={LIMITS.testimonialBody}
-                  onChange={(e) => setTestimonials(testimonials.map((x, j) => (j === i ? { ...x, body: e.target.value } : x)))}
-                />
-              </div>
-            </div>
-          ))}
-          {testimonials.length < LIMITS.testimonials && (
-            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${p.addBtn}`} onClick={() => setTestimonials([...testimonials, { author: "", body: "" }])}>
-              {t("addTestimonial")}
             </button>
           )}
         </div>
