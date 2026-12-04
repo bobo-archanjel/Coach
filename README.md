@@ -75,6 +75,8 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-04** — **Mobil: ťuk do poľa už stránku nepriblíži** (priamo v `dev`, bez migrácie).
+  - iOS Safari pri ťuknutí do poľa s písmom pod 16 px priblížil stránku. Na dotykových zariadeniach majú polia na písanie aspoň 16 px (`app/globals.css`); priblíženie prstami ostáva povolené. Test `pole-bez-zoomu`.
 - **2026-12-04** — **Mobil: ťuk na tlačidlo dole hneď po písaní sa nestratí** (`feature/lista-po-pisani`, bez migrácie).
   - Kým je fokus v poli, spodná lišta je skrytá (klávesnica); po ťuku na tlačidlo pri spodnom okraji sa vracala hneď pod prst, takže klik dopadol na lištu (neuložené, prípadne odchod inam). `KeyboardState` ju teraz vráti až po dokončení ťuku.
   - Test chatu (`spravy-inbox`) prihlasuje cez session, nový regresný test `lista-po-pisani`.
