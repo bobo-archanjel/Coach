@@ -6,6 +6,7 @@
 import { tErr } from "@/lib/i18n/serverErrors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dbErr } from "@/lib/dbError";
+import { withFreshEntryIds } from "@/lib/workouts/entryIds";
 
 export type PlanKind = "workout" | "meal";
 
@@ -103,7 +104,8 @@ export async function deliverPlanToRecipients(
       plan_id: copy.id,
       day_number: d.day_number,
       name: d.name,
-      [content]: (d as Record<string, unknown>)[content],
+      // tréningy: každá kópia má vlastné entry_id cvikov (jedálničky sa nemenia)
+      [content]: kind === "workout" ? withFreshEntryIds((d as Record<string, unknown>)[content]) : (d as Record<string, unknown>)[content],
     }));
     if (rows.length > 0) {
       const { error: insErr } = await supabase.from(dayTable).insert(rows);

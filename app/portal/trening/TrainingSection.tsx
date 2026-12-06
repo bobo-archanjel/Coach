@@ -301,11 +301,17 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
     else setRepeatFor({ plan, ready: res.review.ready });
   };
 
+  // poistka proti dvojkliku: `pending` sa prepne až po vykreslení, dva rýchle kliky by uložili 2 šablóny
+  const tplSaving = useRef(false);
   const saveTemplate = (planId: string) => {
+    if (tplSaving.current) return;
+    tplSaving.current = true;
     setError(null);
     setTemplateNote(null);
     startTransition(async () => {
-      const res = await saveOwnTemplateAction(planId);
+      const res = await saveOwnTemplateAction(planId).finally(() => {
+        tplSaving.current = false;
+      });
       setTemplateNote({
         planId,
         text: res.error ?? tr("templateSaved"),

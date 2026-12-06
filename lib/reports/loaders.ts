@@ -9,7 +9,7 @@ import {
   aggregateFoodDaily,
   assessRisk,
   compareSeries,
-  countDistinctDays,
+  countSessions,
   dropWindows,
   monthlyCooperations,
   nutritionSummary,
@@ -236,8 +236,8 @@ export async function buildClientReport(
     lastWorkoutOn,
     lastFoodOn,
     pairedOn: client.paired_at?.slice(0, 10) ?? null,
-    recentSessions: countDistinctDays(trainedDates, drops.recent.from, drops.recent.to),
-    previousSessions: countDistinctDays(trainedDates, drops.previous.from, drops.previous.to),
+    recentSessions: countSessions(trainedDates, drops.recent.from, drops.recent.to),
+    previousSessions: countSessions(trainedDates, drops.previous.from, drops.previous.to),
   });
 
   return {
@@ -355,15 +355,15 @@ export async function buildPortfolioReport(supabase: SupabaseClient, trainerId: 
       status,
       lastTrainedOn: o.lastTrainedOn,
       lastFoodOn,
-      sessions14: countDistinctDays(dates, drops.recent.from, drops.recent.to),
+      sessions14: countSessions(dates, drops.recent.from, drops.recent.to),
       weightDeltaKg: o.weightDeltaKg,
       risk: assessRisk({
         today,
         lastWorkoutOn: o.lastTrainedOn,
         lastFoodOn,
         pairedOn: c.paired_at?.slice(0, 10) ?? null,
-        recentSessions: countDistinctDays(dates, drops.recent.from, drops.recent.to),
-        previousSessions: countDistinctDays(dates, drops.previous.from, drops.previous.to),
+        recentSessions: countSessions(dates, drops.recent.from, drops.recent.to),
+        previousSessions: countSessions(dates, drops.previous.from, drops.previous.to),
         lowAdherence: status === "risk",
       }),
     });

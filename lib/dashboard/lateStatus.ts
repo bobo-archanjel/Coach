@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// "Mešká" = má priradený plán, ale posledný odklikaný tréning (alebo pridelenie
+// "Mešká" = má priradený (zverejnený) plán, ale posledný odklikaný tréning (alebo pridelenie
 // plánu, ak ešte necvičil vôbec) je viac ako LATE_THRESHOLD_DAYS dozadu. Zdieľané
 // medzi badge "meškanie" na /dashboard (app/dashboard/page.tsx) a proaktívnym AI
 // check-in pg_cron jobom (supabase/migrations/0033 — SQL má vlastnú, ale zámerne
@@ -43,6 +43,8 @@ export async function getLateStatusByClient(
     .limit(1, { referencedTable: "workout_logs" })
     // kópia rozpracovaných úprav (0071) nie je nový plán klienta
     .is("workout_plans.edit_of", null)
+    // koncept (nezverejnený) klient nevidí — klient len s konceptom nemešká, nemá čo cvičiť
+    .eq("workout_plans.published", true)
     .order("created_at", { referencedTable: "workout_plans", ascending: false })
     .limit(1, { referencedTable: "workout_plans" });
 
