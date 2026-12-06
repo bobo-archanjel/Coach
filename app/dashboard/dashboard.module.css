@@ -1085,6 +1085,7 @@ select.addClientInputSm {
 }
 .rosterSearchInput {
   width: 100%;
+  min-width: 0;
   background: var(--surface-solid);
   border: 1px solid var(--steel-line);
   border-radius: var(--radius-m);
@@ -3311,14 +3312,91 @@ select.addClientInputSm {
 
 /* ---------- Klienti: karty (feature/klienti-karty) ---------- */
 .ccToolbar {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 14px;
 }
 .ccToolbar .rosterSearch {
   margin-bottom: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ccToolbar .rosterSearchInput {
+  width: 280px;
+  max-width: 100%;
+  min-height: 38px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  animation: rosterSearchIn 0.22s ease both;
+}
+@keyframes rosterSearchIn {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 280px;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccToolbar .rosterSearchInput {
+    animation: none;
+  }
+}
+/* lupa / zavrieť — okrúhle, rovnako vysoké ako filtre */
+.rosterSearchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: var(--card-bg);
+  color: var(--paper-dim);
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.rosterSearchBtn:hover {
+  color: var(--paper);
+}
+.rosterSearchBtn[data-active] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.rosterSearchBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* mobil: otvorené pole zaberie celý riadok nad filtrami */
+@media (max-width: 760px) {
+  .ccToolbar .rosterSearchOpen {
+    order: -1;
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .ccToolbar .rosterSearchOpen .rosterSearchInput {
+    flex: 1 1 auto;
+    width: auto;
+    animation: none;
+  }
 }
 .ccFilters {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   gap: 8px;
   overflow-x: auto;
