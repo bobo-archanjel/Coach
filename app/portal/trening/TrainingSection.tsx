@@ -154,7 +154,7 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
   // načítaní /portal/trening, aj keď väčšina návštev builder vôbec neotvorí —
   // teraz až tu, na požiadanie, keď klient reálne klikne "Vlastný tréning"/"Upraviť".
   const [library, setLibrary] = useState<ExerciseOption[]>([]);
-  const [, startLibraryTransition] = useTransition();
+  const libraryRequest = useRef(false);
 
   const openBuilder = (
     plan: PortalPlan | null,
@@ -169,16 +169,21 @@ export function TrainingSection({ data }: { data: PortalTrainingData }) {
     setError(null);
     setMode("build");
     // Záznam v histórii (bez načítania stránky): späť v prehliadači, potiahnutie na mobile
-    // (SwipeBack) aj „Tréning“ v menu builder zavrú — tlačidlo „Späť“ v ňom už nie je.
+    // (SwipeBack), šípka aj „Tréning“ v menu builder zavrú.
     if (!new URLSearchParams(window.location.search).has(BUILDER_PARAM)) {
       window.history.pushState(null, "", urlWithBuilder(true));
     }
     // Znova sa nepýta, ak už raz v tejto relácii prišla (zatvorenie a opätovné
     // otvorenie buildera v rámci tej istej návštevy /portal/trening).
-    if (library.length === 0 && !preview) {
-      startLibraryTransition(async () => {
-        setLibrary(await getExerciseLibraryAction());
-      });
+    // Najviac jedna požiadavka naraz a mimo transition: druhá akcia počas prvej (rýchle
+    // otvoriť – späť – otvoriť) zablokovala router a ďalší klik v menu sa nikdy nedokončil.
+    if (library.length === 0 && !preview && !libraryRequest.current) {
+      libraryRequest.current = true;
+      getExerciseLibraryAction()
+        .then(setLibrary, () => {})
+        .finally(() => {
+          libraryRequest.current = false;
+        });
     }
   };
   const closeBuilder = useCallback(() => {

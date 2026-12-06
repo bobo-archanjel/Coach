@@ -1,5 +1,1 @@
-import { DashboardRouteSkeleton } from "../../RouteSkeletons";
-
-export default function Loading() {
-  return <DashboardRouteSkeleton href="/dashboard/treningy/loading" />;
-}
+export { RouteLoading as default } from "@/app/dashboard/RouteSkeletons";

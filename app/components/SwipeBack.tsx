@@ -3,10 +3,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-// Potiahnutie prstom zľava doprava = späť (na mobile nahrádza odkaz „Späť na …“; rovnaký
+// Potiahnutie prstom zľava doprava = späť (to isté ako šípka pri nadpise, Back.tsx; rovnaký
 // princíp ako ThreadSwipeBack v Správach). Obsah ide za prstom a postupne mizne; po
 // pustení za prahom dojde doprava a otvorí sa `href`. Zvislý scroll ani výber textu
-// gesto nespustia. Na počítači (myš) sa nič nedeje — tam vedie späť bočné menu.
+// gesto nespustia. Na počítači (myš) sa nič nedeje — tam je šípka.
 const MIN_DX = 80;
 const LOCK_DX = 12; // od koľkých px vodorovne sa pohyb berie ako ťah, nie scroll
 const ANIM_MS = 180;

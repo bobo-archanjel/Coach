@@ -12,7 +12,7 @@ import { ScopedMessages } from "@/app/components/ScopedMessages";
 import { LogoMark } from "@/app/components/LogoMark";
 import { OnboardingTour } from "@/app/components/OnboardingTour";
 import { SectionGuide } from "@/app/components/SectionGuide";
-import { NavigationProgressProvider } from "@/app/components/NavigationProgress";
+import { NavigationProgressProvider, NavLinkPendingSignal } from "@/app/components/NavigationProgress";
 import { loadPortalShell } from "@/app/portal/portalShell";
 import { loadBrandingForTrainer } from "@/lib/branding/server";
 import { loadClientBranding } from "@/lib/branding/portal";
@@ -21,7 +21,7 @@ import { BrandLogo } from "@/app/components/BrandLogo";
 import brand from "@/app/components/branding.module.css";
 import { PortalSplash, SPLASH_FLAG } from "./PortalSplash";
 import { PortalNav } from "./PortalNav";
-import { PortalSkeletonOverlay } from "./PortalSkeletonOverlay";
+import { PortalStage } from "./RouteSkeletons";
 import { NotificationBellSlot } from "./NotificationBell";
 import { AchievementHost } from "./AchievementHost";
 import { FinishSummaryHost } from "./FinishSummaryHost";
@@ -152,6 +152,7 @@ export default async function PortalLayout({ children }: { children: React.React
                 data-tour="nav-profil"
               >
                 {initial}
+                <NavLinkPendingSignal id="/portal/profil" />
               </Link>
             </div>
           </div>
@@ -166,15 +167,13 @@ export default async function PortalLayout({ children }: { children: React.React
           avatarFrameClass={frameClassName(cosmetics.frame, cosmetics.flameHot)}
         />
         <div className={s.v6Frame}>
-          {/* pozicionovaný obal len okolo obsahu — overlay skeleton pri navigácii
-              (PortalSkeletonOverlay) prekryje presne stĺpec obsahu, nie panel/lištu */}
-          <div className={s.v6Stage}>
+          {/* pri pomalej navigácii nahradí skeleton len obsah, nie panel/lištu */}
+          <PortalStage>
             <main className={s.v6Main}>
               <PortalCommentsProvider>{children}</PortalCommentsProvider>
               {tb && <p className={brand.poweredBy}>{tb("poweredBy")}</p>}
             </main>
-            <PortalSkeletonOverlay />
-          </div>
+          </PortalStage>
         </div>
         <Suspense fallback={null}>
           <AchievementHost />

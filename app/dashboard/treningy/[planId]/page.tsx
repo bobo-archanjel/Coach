@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { SwipeBack } from "@/app/components/SwipeBack";
 import { getTranslations } from "next-intl/server";
 import { AppLink as Link } from "../../../components/AppLink";
@@ -152,13 +153,15 @@ export default async function PlanDetailPage({
     }
     return (
       <SwipeBack href="/dashboard/treningy" className={styles.planPage}>
-        <div className={styles.detailHead}>
-          <div className={styles.detailTitle}>
-            {donePreview ? <h1>AI plán — hypertrofia</h1> : <PlanTitle planId={planId} name="AI plán — hypertrofia" />}
-            <div className={styles.clientGoal}>Ján Novák</div>
+        <BackHead href="/dashboard/treningy">
+          <div className={styles.detailHead}>
+            <div className={styles.detailTitle}>
+              {donePreview ? <h1>AI plán — hypertrofia</h1> : <PlanTitle planId={planId} name="AI plán — hypertrofia" />}
+              <div className={styles.clientGoal}>Ján Novák</div>
+            </div>
+            {donePreview ? <span className={styles.planDoneBadge}>Hotovo</span> : <PublishBadge published={livePreview} />}
           </div>
-          {donePreview ? <span className={styles.planDoneBadge}>Hotovo</span> : <PublishBadge published={livePreview} />}
-        </div>
+        </BackHead>
         {!donePreview && (
           <div className={styles.planActions} data-tour="plan-publish">
             <PublishActions planId={planId} published={livePreview} />
@@ -255,35 +258,37 @@ export default async function PlanDetailPage({
   const t = await getTranslations("plans.builder");
 
   return (
-    // Späť na zoznam tréningov: na mobile potiahnutím zľava doprava (SwipeBack), na počítači bočné menu.
+    // Späť na zoznam tréningov: šípka pri nadpise, na mobile aj potiahnutím zľava doprava (SwipeBack).
     <SwipeBack href="/dashboard/treningy" className={styles.planPage}>
 
-      <div className={styles.detailHead}>
-        <div className={styles.detailTitle}>
-          {locked ? <h1>{plan.name}</h1> : <PlanTitle planId={planId} name={viewName} />}
-          <div className={styles.clientGoal}>
-            <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+      <BackHead href="/dashboard/treningy">
+        <div className={styles.detailHead}>
+          <div className={styles.detailTitle}>
+            {locked ? <h1>{plan.name}</h1> : <PlanTitle planId={planId} name={viewName} />}
+            <div className={styles.clientGoal}>
+              <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+            </div>
+            <PlanRecipients kind="workout" planId={planId} published={plan.published} recipients={recipients} />
           </div>
-          <PlanRecipients kind="workout" planId={planId} published={plan.published} recipients={recipients} />
+          {/* Vysvetlenie stavu plánu na požiadanie (otáznik vedľa odznaku), nie odsek pod hlavičkou. */}
+          <div className={styles.detailHeadStatus}>
+            {locked ? <span className={styles.planDoneBadge}>{t("doneBadge")}</span> : <PublishBadge published={plan.published} />}
+            {pendingDraft && (
+              <span className={`${styles.publishBadge} ${styles.publishBadgeDraft}`} data-testid="pending-badge">
+                {t("pendingBadge")}
+              </span>
+            )}
+            {locked ? (
+              <InfoTip title={t("lockedTitle")}>{t("lockedText")}</InfoTip>
+            ) : (
+              completedLogs &&
+              completedLogs.length > 0 && (
+                <InfoTip title={t("editsTitle")}>{t("editsText")}</InfoTip>
+              )
+            )}
+          </div>
         </div>
-        {/* Vysvetlenie stavu plánu na požiadanie (otáznik vedľa odznaku), nie odsek pod hlavičkou. */}
-        <div className={styles.detailHeadStatus}>
-          {locked ? <span className={styles.planDoneBadge}>{t("doneBadge")}</span> : <PublishBadge published={plan.published} />}
-          {pendingDraft && (
-            <span className={`${styles.publishBadge} ${styles.publishBadgeDraft}`} data-testid="pending-badge">
-              {t("pendingBadge")}
-            </span>
-          )}
-          {locked ? (
-            <InfoTip title={t("lockedTitle")}>{t("lockedText")}</InfoTip>
-          ) : (
-            completedLogs &&
-            completedLogs.length > 0 && (
-              <InfoTip title={t("editsTitle")}>{t("editsText")}</InfoTip>
-            )
-          )}
-        </div>
-      </div>
+      </BackHead>
 
       {/* Publikovanie hore; „Uložiť ako šablónu“ je dole vedľa „Stiahnuť PDF“ (PlanFooterActions).
           Hotový plán publikovanie nemá. */}

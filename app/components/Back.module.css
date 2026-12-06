@@ -1,0 +1,57 @@
+/* Okrúhle tlačidlo v rovnakom štýle ako zvonček (.bellBtn). */
+.btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-1);
+  color: var(--paper-dim);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+/* dotyková plocha 44 px */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+.btn svg {
+  width: 20px;
+  height: 20px;
+}
+.btn:hover {
+  color: var(--accent-text);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.field {
+  align-items: flex-end;
+}
+/* na mobile je riadok nadpisu nižší ako šípka — stred na stred */
+@media (max-width: 880px) {
+  .head > .btn {
+    margin-top: -5px;
+  }
+}
+/* stred šípky na stred poľa (56 px) */
+.field > .btn {
+  margin-bottom: 8px;
+}

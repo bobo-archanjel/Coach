@@ -126,7 +126,7 @@ export function NutritionSection({
 
   // Generické potraviny (~2000) až pri otvorení buildera, raz za návštevu.
   const [staples, setStaples] = useState<PortalFoodOption[]>(initialStaples);
-  const [, startStaples] = useTransition();
+  const staplesRequest = useRef(false);
 
   const openBuilder = (edit: boolean, template: PortalMealTemplate | null = null, resume: MealBuilderDraft | null = null) => {
     setEditing(edit);
@@ -138,8 +138,14 @@ export function NutritionSection({
     if (!new URLSearchParams(window.location.search).has(BUILDER_PARAM)) {
       window.history.pushState(null, "", urlWithBuilder(true));
     }
-    if (staples.length === 0) {
-      startStaples(async () => setStaples(await getMealStaplesAction()));
+    // jedna požiadavka naraz, mimo transition — dôvod v TrainingSection (openBuilder)
+    if (staples.length === 0 && !staplesRequest.current) {
+      staplesRequest.current = true;
+      getMealStaplesAction()
+        .then(setStaples, () => {})
+        .finally(() => {
+          staplesRequest.current = false;
+        });
     }
   };
   const closeBuilder = useCallback(() => {

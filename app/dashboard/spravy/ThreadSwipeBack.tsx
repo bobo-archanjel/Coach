@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BackButton } from "../../components/Back";
 
 // Potiahnutie zľava doprava cez otvorené vlákno = späť na zoznam konverzácií
-// (na mobile nahrádza tlačidlo "Späť na zoznam"; druhá cesta je ťuknúť na Správy
+// (to isté robí šípka pri mene, ThreadBack; ďalšia cesta je ťuknúť na Správy
 // v spodnej lište). Vlákno ide za prstom; po pustení za prahom dojde doprava a
 // zoznam sa ukáže HNEĎ — je už v DOM, len skrytý cez .inboxGrid[data-has-selection]
 // — bez čakania na server (predtým sa na sekundu ukázal starý chat, kým neprišla
@@ -31,6 +32,11 @@ export function revealInboxList(): void {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active.closest('[data-has-selection="true"]')) active.blur();
   document.querySelector('[data-has-selection="true"]')?.setAttribute("data-has-selection", "false");
+}
+
+/** Šípka späť na zoznam konverzácií (len mobil, na počítači je zoznam vedľa vlákna). */
+export function ThreadBack() {
+  return <BackButton href="/dashboard/spravy" onClick={revealInboxList} />;
 }
 
 export function ThreadSwipeBack({ className, children }: { className?: string; children: ReactNode }) {

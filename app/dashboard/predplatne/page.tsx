@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { unstable_cache } from "next/cache";
@@ -90,10 +91,12 @@ export default async function PredplatnePage({ searchParams }: { searchParams: P
 
   return (
     <div className={`${styles.settingsPage} ${b.page}`}>
-      <div className={styles.pageHead}>
-        <h1>{t("title")}</h1>
-        <p>{t("subtitle")}</p>
-      </div>
+      <BackHead href="/dashboard/nastavenia?sekcia=predplatne">
+        <div className={styles.pageHead}>
+          <h1>{t("title")}</h1>
+          <p>{t("subtitle")}</p>
+        </div>
+      </BackHead>
 
       <CheckoutRefresh active={waitingForWebhook} />
       {checkout === "success" && (

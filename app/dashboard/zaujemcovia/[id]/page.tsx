@@ -1,6 +1,6 @@
+import { BackHead } from "@/app/components/Back";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
-import { AppLink as Link } from "@/app/components/AppLink";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import type { LeadStatus } from "@/lib/publicPage/leads";
@@ -62,13 +62,12 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
 
   return (
     <>
-      <div className={styles.pageHead}>
-        <Link href="/dashboard/nastavenia?sekcia=zaujemcovia" className={l.back}>
-          {t("back")}
-        </Link>
-        <h1 style={{ overflowWrap: "anywhere" }}>{lead.name}</h1>
-        <p>{t("received", { date: dateFmt.format(new Date(lead.created_at)) })}</p>
-      </div>
+      <BackHead href="/dashboard/nastavenia?sekcia=zaujemcovia" label={t("back")}>
+        <div className={styles.pageHead}>
+          <h1 style={{ overflowWrap: "anywhere" }}>{lead.name}</h1>
+          <p>{t("received", { date: dateFmt.format(new Date(lead.created_at)) })}</p>
+        </div>
+      </BackHead>
 
       <div className={l.detail}>
         <section className={styles.card} aria-label={lead.name} data-testid="lead-detail">
