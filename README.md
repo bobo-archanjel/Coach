@@ -75,6 +75,15 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-06** — **Tréningy: opravy z QA + hľadanie klientov za lupou** (`feature/treningy-qa-opravy`, **migrácia `0100_treningy_qa_opravy.sql`**).
+  - Odchod klienta od trénera (`leave_trainer`) sa správa ako odstránenie z portfólia: zverejnené plány a jedálničky ostanú klientovi ako vlastné, koncepty a trénerova agenda k nemu sa zmažú (aj jednorazová oprava starých dát).
+  - `set_active_plan` prijme len plán, ktorý klient vidí (vlastný alebo zverejnený, nie kópiu úprav). Meškanie (zvonček, AI check-in) počíta len zverejnené plány — klient len s konceptom nemešká; onboarding krok „plán“ splní aj koncept.
+  - Deň s dokončeným tréningom sa nedá zmazať priamo (trigger `workout_days_guard_completed_log`), kaskáda zo zmazania plánu/klienta/trénera prejde. Komentáre k tréningom vidí len aktuálny tréner; po zmazaní účtu trénera ostanú klientovi (`trainer_id` on delete set null).
+  - Súbeh pri zápise tréningu (už zapísaný v inom okne): hláška, hodnoty ostanú vo formulári, tlačidlo „Zobraziť zapísaný tréning“. Komentár k tréningu sa označí ako videný až spolu so skrytými komentármi ku cvikom.
+  - Týždenná adherencia a pokles tréningov v reportoch počítajú tréningy, nie dni. Plán zo šablóny a kópie pre viacerých klientov majú vlastné `entry_id`. „Uložiť ako šablónu“ odolá dvojkliku.
+  - Report na mobile bez orezaných štítkov; zvonček trénera nepriehľadný a širší (400 px).
+  - Klienti: hľadanie skryté za ikonou lupy, pole sa rozbalí po kliknutí (× / Esc zavrie a vyčistí). Testy `treningy-qa-opravy`, `treningy-qa-opravy2`, `klienti-hladanie-lupa`.
+
 - **2026-12-04** — **Recepty: tlačidlá v hlavičke, formuláre na úzkom mobile** (`feature/recepty-tlacidla`, bez migrácie).
   - Recepty: „Moje recepty | Knižnica FitPilot“ a „Nový recept | Importovať recept“ na desktope v jednom rade (prepínač vľavo, akcie vpravo); na mobile prepínač na celú šírku a akcie vedľa seba (pod 360 px pod sebou).
   - Mobil: polia formulárov (AI generátor plánu, kalendár, …) už nevytekajú z karty — `<select>` mal šírku podľa najdlhšej možnosti. Test `treningy-formulare-mobil`.
