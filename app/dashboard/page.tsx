@@ -270,7 +270,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   // Nezávislé dopyty — zoznam klientov nepotrebuje neprečítané správy (a naopak,
   // RLS scopuje messages na klientov tohto trénera samo) — paralelne.
-  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed] = await Promise.all([
+  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed, { count: planCount }] = await Promise.all([
     supabase
       .from("clients")
       .select("id, full_name, goal, created_at, paired_at, ended_at, deletion_requested_at, active_plan_id")
@@ -291,6 +291,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     getHealthDigest(supabase, user.id),
     // Skryté upozornenia (migrácia 0035) — pred jej spustením prázdna množina.
     getActiveDismissals(supabase, user.id),
+    // onboarding krok 2: stačí rozpracovaný plán (aj koncept) — meškanie počíta len zverejnené
+    supabase.from("workout_plans").select("id", { count: "exact", head: true }).eq("trainer_id", user.id).is("edit_of", null),
   ]);
   const unread = new Map<string, number>();
   for (const r of unreadRows ?? []) unread.set(r.client_id, (unread.get(r.client_id) ?? 0) + 1);
@@ -367,7 +369,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   // žiadne vedenie. Auto-hide: len kým chýba niektorý krok, žiadny perzistentný
   // "zavrieť" stav (rozhodnuté vedome — jednoduchšie, nič na údržbu).
   const hasClient = (clients?.length ?? 0) > 0;
-  const hasPlan = lateStatus.size > 0; // getLateStatusByClient vracia záznam len pre klienta s ≥1 priradeným plánom
+  const hasPlan = (planCount ?? 0) > 0;
   // (Krok „pošli klientovi pozývací kód“ zrušený — od 0032 sa klient pripája vlastným
   // FitPilot kódom priamo v kroku 1, pozývací kód nemá kam zadať.)
   const onboardingDone = hasClient && hasPlan;

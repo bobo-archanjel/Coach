@@ -12,6 +12,7 @@
 import { tErr } from "@/lib/i18n/serverErrors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dbErr } from "@/lib/dbError";
+import { withFreshEntryIds } from "@/lib/workouts/entryIds";
 
 export interface TemplateResult {
   error: string | null;
@@ -130,7 +131,8 @@ export async function applyWorkoutTemplateToClient(
   if (planErr || !newPlan) return { error: planErr?.message ?? await tErr("templates.planCreateFailed"), planId: null };
 
   if (templateDays && templateDays.length > 0) {
-    const rows = templateDays.map((d) => ({ plan_id: newPlan.id, day_number: d.day_number, name: d.name, exercises: d.exercises }));
+    // nové entry_id — šablóna sa dá použiť na viacerých klientov a ich plány nesmú zdieľať id cvikov
+    const rows = templateDays.map((d) => ({ plan_id: newPlan.id, day_number: d.day_number, name: d.name, exercises: withFreshEntryIds(d.exercises) }));
     const { error: insertErr } = await supabase.from("workout_days").insert(rows);
     if (insertErr) return { error: await dbErr(insertErr, "templates"), planId: newPlan.id };
   }

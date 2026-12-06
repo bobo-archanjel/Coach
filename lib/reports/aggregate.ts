@@ -133,7 +133,7 @@ export function strengthValueSeries(points: StrengthSessionPoint[]): SeriesPoint
 
 export interface WeekAdherence {
   weekStart: string;
-  /** odlišné tréningové dni v týždni */
+  /** odcvičené tréningy v týždni (záznamy, nie unikátne dni) */
   sessions: number;
   /** týždenný cieľ (plánované tréningy za týždeň) */
   target: number;
@@ -145,21 +145,21 @@ export interface WeekAdherence {
 }
 
 /**
- * Splnené tréningy oproti cieľu po týždňoch. `weeks` = pondelky; `target` = koľko tréningov
+ * Splnené tréningy (záznamy) oproti cieľu po týždňoch. `weeks` = pondelky; `target` = koľko tréningov
  * za týždeň sa očakáva (dni aktívneho plánu, viď weeklyTarget), minimum 1.
  */
 export function weeklyTrainingAdherence(trainedDates: Iterable<string>, weeks: string[], target: number, today: string): WeekAdherence[] {
   const goal = Math.max(1, Math.round(target));
-  const daysByWeek = new Map<string, Set<string>>();
+  // Počítajú sa odcvičené TRÉNINGY (záznamy), nie unikátne dni — dva tréningy v ten istý deň
+  // (napr. rôzne dni plánu) sú dva splnené tréningy. Preto sa dátumy nededuplikujú.
+  const sessionsByWeek = new Map<string, number>();
   for (const d of trainedDates) {
     const w = weekStartOf(d);
-    const set = daysByWeek.get(w) ?? new Set<string>();
-    set.add(d);
-    daysByWeek.set(w, set);
+    sessionsByWeek.set(w, (sessionsByWeek.get(w) ?? 0) + 1);
   }
   const thisWeek = weekStartOf(today);
   return weeks.map((weekStart) => {
-    const sessions = daysByWeek.get(weekStart)?.size ?? 0;
+    const sessions = sessionsByWeek.get(weekStart) ?? 0;
     return {
       weekStart,
       sessions,
@@ -325,6 +325,13 @@ export function countDistinctDays(dates: Iterable<string>, from: string, to: str
   const set = new Set<string>();
   for (const d of dates) if (d >= from && d <= to) set.add(d);
   return set.size;
+}
+
+/** Počet odcvičených tréningov (záznamov) v <from, to> (vrátane) — dva v ten istý deň sú dva. */
+export function countSessions(dates: Iterable<string>, from: string, to: string): number {
+  let n = 0;
+  for (const d of dates) if (d >= from && d <= to) n++;
+  return n;
 }
 
 /** Okná pre pokles tréningov: [posledných 14 dní] a [14 dní pred nimi]. */

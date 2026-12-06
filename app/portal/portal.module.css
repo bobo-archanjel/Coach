@@ -1616,23 +1616,32 @@
 }
 .doneStatLabel {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* dlhý popis (napr. „Splnené série“) sa zalomí, nie je orezaný trojbodkou */
+  overflow-wrap: anywhere;
+  line-height: 1.2;
   font-size: 10.5px;
   font-weight: 750;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--paper-faint);
 }
 .doneStatValue {
-  white-space: nowrap;
+  /* „8/9 · 89 %“ sa na úzkej dlaždici môže zalomiť namiesto vytekania z karty */
+  overflow-wrap: anywhere;
   font-size: 22px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--paper);
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .doneStat {
+    padding: 11px 12px 12px;
+  }
+  .doneStatValue {
+    font-size: 19px;
+  }
 }
 /* v strede, s oranžovým nádychom (akcent) — hlavné ovládanie zbaleného tréningu */
 .doneToggle {
@@ -4671,12 +4680,12 @@
     width: 19px;
     height: 19px;
   }
-  /* bočný panel má ~250 px — panel (344 px) rastie od zvončeka doprava do obsahu */
+  /* bočný panel má ~250 px — panel (400 px) rastie od zvončeka doprava do obsahu */
   .bellPanel {
     top: 46px;
     left: 0;
     right: auto;
-    width: min(344px, calc(100vw - 24px));
+    width: min(400px, calc(100vw - 24px));
     max-width: none;
     margin-inline: 0;
     max-height: calc(100vh - 88px);

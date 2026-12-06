@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PortalExercise } from "@/lib/portal/types";
 import type { ExerciseHistory } from "@/lib/gamification/progression";
@@ -68,6 +69,7 @@ export function LogWorkoutButton({
   hints?: Record<string, ExerciseHistory>;
 }) {
   const t = useTranslations("workout");
+  const router = useRouter();
   // "Tréning začatý" čítame z localStorage UŽ pri prvom vykreslení (useSyncExternalStore),
   // nie až v useEffect — inak karta Dnes po "Začať tréning" v sekcii Tréning na okamih
   // ukázala tlačidlo "Začať tréning" a až potom formulár (záblesk). Na serveri a počas
@@ -195,7 +197,16 @@ export function LogWorkoutButton({
         </p>
       )}
       {state.error && (
-        <p style={{ color: "var(--error)", fontSize: 12, marginTop: 8, textAlign: "center" }}>{state.error}</p>
+        <p role="alert" data-testid="finish-error" style={{ color: "var(--error)", fontSize: 12, marginTop: 8, textAlign: "center" }}>
+          {state.error}
+        </p>
+      )}
+      {state.conflict && (
+        // tréning je už zapísaný (iný tab) — hodnoty ostávajú vo formulári (aj v koncepte v prehliadači),
+        // záznam si klient otvorí vlastným rozhodnutím
+        <button type="button" className={styles.swBtnGhost} style={{ margin: "8px auto 0", display: "block" }} onClick={() => router.refresh()} data-testid="finish-conflict-refresh">
+          {t("showLogged")}
+        </button>
       )}
 
       {confirmOpen && (
