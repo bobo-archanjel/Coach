@@ -5,6 +5,7 @@ import {
   assessRisk,
   compareSeries,
   countDistinctDays,
+  countSessions,
   dropWindows,
   epley1RM,
   monthlyCooperations,
@@ -153,15 +154,15 @@ test.describe("sila: odhad 1RM a krivka", () => {
 test.describe("adherencia tréningu", () => {
   const weeks = ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"];
 
-  test("týždenné splnenie: odlišné dni, strop 100 %, prebiehajúci týždeň", () => {
+  test("týždenné splnenie: počíta tréningy (aj dva v jeden deň), strop 100 %, prebiehajúci týždeň", () => {
     const dates = [
       "2026-11-02", "2026-11-04", "2026-11-06", // týždeň 1: 3 dni
       "2026-11-10", // týždeň 2: 1 deň
-      "2026-11-16", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", // týždeň 3: 5 odlišných dní (jeden duplicitný)
+      "2026-11-16", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", // týždeň 3: 6 tréningov (dva v ten istý deň sa rátajú dvakrát)
       "2026-11-24", // týždeň 4 (prebieha): 1
     ];
     const w = weeklyTrainingAdherence(dates, weeks, 3, TODAY);
-    expect(w.map((x) => x.sessions)).toEqual([3, 1, 5, 1]);
+    expect(w.map((x) => x.sessions)).toEqual([3, 1, 6, 1]);
     expect(w.map((x) => x.pct)).toEqual([100, 33, 100, 33]);
     expect(w.map((x) => x.met)).toEqual([true, false, true, false]);
     expect(w.map((x) => x.current)).toEqual([false, false, false, true]);
@@ -287,6 +288,8 @@ test.describe("riziko klienta", () => {
     expect(w.recent).toEqual({ from: "2026-11-12", to: TODAY });
     expect(w.previous).toEqual({ from: "2026-10-29", to: "2026-11-11" });
     expect(countDistinctDays(["2026-11-12", "2026-11-12", "2026-11-13", "2026-11-11"], w.recent.from, w.recent.to)).toBe(2);
+    // tréningy sa rátajú ako záznamy — dva v ten istý deň sú dva
+    expect(countSessions(["2026-11-12", "2026-11-12", "2026-11-13", "2026-11-11"], w.recent.from, w.recent.to)).toBe(3);
   });
 });
 

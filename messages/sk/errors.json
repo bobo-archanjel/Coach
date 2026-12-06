@@ -157,7 +157,7 @@
     "onlyClientOwnPlans": "Vlastné tréningy môže vytvárať len klient.",
     "planCreateFailed": "Tréning sa nepodarilo vytvoriť.",
     "workoutNotFound": "Tréning sa nenašiel.",
-    "alreadyLogged": "Tento tréning už máš dnes zapísaný — tieto hodnoty sa neuložili. Obnov stránku a pozri si uložený záznam.",
+    "alreadyLogged": "Tento tréning už máš dnes zapísaný (napr. v inom okne) — tieto hodnoty sa neuložili. Ostávajú ti tu vo formulári; zapísaný záznam si zobrazíš tlačidlom nižšie.",
     "cannotDelete": "Tento tréning nemôžeš zmazať.",
     "cannotEdit": "Tento tréning nemôžeš upraviť.",
     "swapPlanChanged": "Plán sa medzičasom zmenil — tento cvik už v ňom nie je, výmena sa neurobila.",

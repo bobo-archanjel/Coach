@@ -20,6 +20,8 @@ import { todayIso } from "@/lib/reports/period";
 
 export interface ActionState {
   error: string | null;
+  /** tréning už bol dnes zapísaný inde (unikátny index) — formulár ostáva s hodnotami, klient si ich môže prepísať ručne */
+  conflict?: boolean;
 }
 const ok: ActionState = { error: null };
 
@@ -371,8 +373,10 @@ export async function finishWorkoutAction(_prevState: ActionState, formData: For
     // z tohto pokusu sa stratili pri hlásení úspechu; zapísaný záznam je zamknutý,
     // takže ich treba klientovi výslovne nechať (koncept v prehliadači ostáva).
     if (error.code === "23505") {
-      revalidatePath("/portal", "layout");
-      return { error: await tErr("client.alreadyLogged") };
+      // Zámerne BEZ revalidatePath: karta by sa prepla na „Hotovo“, formulár by zmizol a klient by
+      // o rozpísané hodnoty (aj o hlášku) prišiel. Formulár ostane s hodnotami, hláška je pod tlačidlom
+      // a záznam si klient otvorí sám (tlačidlo „Zobraziť zapísaný tréning“ → router.refresh()).
+      return { error: await tErr("client.alreadyLogged"), conflict: true };
     }
     return { error: await dbErr(error, "actions") };
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useTransition, type ReactNode } from "react";
+import { useActionState, useRef, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { saveWorkoutTemplateAction, type ActionState } from "./actions";
 import styles from "../dashboard.module.css";
@@ -33,7 +33,15 @@ export function WorkoutTemplateSave({
   const [state, formAction, pending] = useActionState(saveWorkoutTemplateAction, initialState);
   const [, startTransition] = useTransition();
 
+  // poistka proti dvojkliku: `pending` sa prepne až po vykreslení, dva rýchle kliky by uložili 2 šablóny
+  const busy = useRef(false);
+
   const save = () => {
+    if (busy.current) return;
+    busy.current = true;
+    setTimeout(() => {
+      busy.current = false;
+    }, 1500); // po dobehnutí akcie už tlačidlo drží `pending`
     const fd = new FormData();
     fd.set("plan_id", planId);
     fd.set("name", defaultName);

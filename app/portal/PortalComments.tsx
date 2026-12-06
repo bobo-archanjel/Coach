@@ -8,7 +8,7 @@ import { CompletedExercises } from "@/app/components/CompletedExercises";
 import { BubbleIcon } from "@/app/components/WorkoutComments";
 import wc from "@/app/components/workoutComments.module.css";
 import { formatCompletedDate, type CompletedCompare } from "@/lib/workouts/completed";
-import { EMPTY_LOG_COMMENTS, groupComments, hasUnseen, type LogComments, type WorkoutComment } from "@/lib/workouts/comments";
+import { EMPTY_LOG_COMMENTS, groupComments, type LogComments, type WorkoutComment } from "@/lib/workouts/comments";
 import { markWorkoutCommentsSeenAction } from "./commentSeenAction";
 import type { PortalCommentsPayload } from "@/app/api/portal/comments/route";
 
@@ -65,6 +65,7 @@ export function PortalCommentsProvider({ children }: { children: ReactNode }) {
         seenSent.current.delete(logId);
         return;
       }
+      seenSent.current.delete(logId); // ďalší (neskôr pridaný) komentár sa môže označiť znova
       const now = new Date().toISOString();
       setData((d) => ({
         ...d,
@@ -103,11 +104,15 @@ export function ClientWorkoutComment({ logId }: { logId: string | null | undefin
   const locale = useLocale() as Locale;
   const ctx = useContext(PortalCommentsContext);
   const { comments, author } = useLogComments(logId);
-  const unseen = hasUnseen(comments);
   const { markSeen } = ctx;
+  // Komentár k celému tréningu sa označí ako videný len ak je videné aj všetko ostatné z logu:
+  // RPC mark_workout_comments_seen označuje celý záznam, no komentáre k cvikom sú skryté, kým
+  // sa zoznam cvikov nerozbalí (označí ich ClientExerciseComment). Dovtedy ostáva „nové“.
+  const wholeUnseen = !!comments.whole && !comments.whole.seenAt;
+  const hiddenUnseen = Object.values(comments.byExercise).some((x) => !x.seenAt);
   useEffect(() => {
-    if (logId && unseen) markSeen(logId);
-  }, [logId, unseen, markSeen]);
+    if (logId && wholeUnseen && !hiddenUnseen) markSeen(logId);
+  }, [logId, wholeUnseen, hiddenUnseen, markSeen]);
 
   if (!ctx.available || !comments.whole) return null;
   const c = comments.whole;

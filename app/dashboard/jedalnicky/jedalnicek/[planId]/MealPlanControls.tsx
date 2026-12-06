@@ -187,7 +187,15 @@ export function MealPlanFooterActions({
   const [, startTemplate] = useTransition();
   const del = useDeleteMealPlan(planId);
 
+  // poistka proti dvojkliku: `templatePending` sa prepne až po vykreslení
+  const tplBusy = useRef(false);
+
   const saveTemplate = () => {
+    if (tplBusy.current) return;
+    tplBusy.current = true;
+    setTimeout(() => {
+      tplBusy.current = false;
+    }, 1500); // po dobehnutí akcie už tlačidlo drží `templatePending`
     const fd = new FormData();
     fd.set("plan_id", planId);
     fd.set("name", planName);

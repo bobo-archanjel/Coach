@@ -127,7 +127,7 @@
   top: 64px;
   left: 12px;
   z-index: 40;
-  width: min(344px, calc(100vw - 24px));
+  width: min(400px, calc(100vw - 24px));
   max-height: calc(100vh - 88px);
   overflow-y: auto;
   padding: 14px 16px;
@@ -250,6 +250,10 @@ a.bellItemMain:hover {
   font-size: 12.5px;
 }
 .bellLinks a {
+  /* meno klienta sa nezalamuje po písmenách — dlhý popis vpravo (rekord) sa zalomí radšej on */
+  flex: none;
+  max-width: 60%;
+  overflow-wrap: anywhere;
   color: var(--paper-dim);
   text-decoration: none;
 }
@@ -264,7 +268,8 @@ a.bellItemMain:hover {
   color: var(--paper-faint);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  min-width: 0;
+  text-align: right;
 }
 /* Mobile: panel je "list" pod horným barom, nad spodnou tab barou (76px), na celú šírku. */
 @media (max-width: 880px) {
@@ -1080,6 +1085,7 @@ select.addClientInputSm {
 }
 .rosterSearchInput {
   width: 100%;
+  min-width: 0;
   background: var(--surface-solid);
   border: 1px solid var(--steel-line);
   border-radius: var(--radius-m);
@@ -3045,12 +3051,15 @@ select.addClientInputSm {
 }
 .bellPanel {
   padding: 16px 18px;
-  background: linear-gradient(180deg, var(--glass-sheen), transparent 40%), var(--sheet-bg-strong);
+  /* nepriehľadný podklad (farba pozadia) pod sklom — inak obsah stránky presvitá
+     cez panel pod posledným riadkom */
+  background:
+    linear-gradient(180deg, var(--glass-sheen), transparent 40%),
+    linear-gradient(var(--sheet-bg-strong), var(--sheet-bg-strong)),
+    var(--v6-bg);
   border: 1px solid var(--glass-border);
   border-radius: 26px;
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hl);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
 }
 .bellPanelTitle {
   font-size: 12.5px;
@@ -3303,14 +3312,91 @@ select.addClientInputSm {
 
 /* ---------- Klienti: karty (feature/klienti-karty) ---------- */
 .ccToolbar {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 14px;
 }
 .ccToolbar .rosterSearch {
   margin-bottom: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ccToolbar .rosterSearchInput {
+  width: 280px;
+  max-width: 100%;
+  min-height: 38px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  animation: rosterSearchIn 0.22s ease both;
+}
+@keyframes rosterSearchIn {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 280px;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccToolbar .rosterSearchInput {
+    animation: none;
+  }
+}
+/* lupa / zavrieť — okrúhle, rovnako vysoké ako filtre */
+.rosterSearchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: var(--card-bg);
+  color: var(--paper-dim);
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.rosterSearchBtn:hover {
+  color: var(--paper);
+}
+.rosterSearchBtn[data-active] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.rosterSearchBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* mobil: otvorené pole zaberie celý riadok nad filtrami */
+@media (max-width: 760px) {
+  .ccToolbar .rosterSearchOpen {
+    order: -1;
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .ccToolbar .rosterSearchOpen .rosterSearchInput {
+    flex: 1 1 auto;
+    width: auto;
+    animation: none;
+  }
 }
 .ccFilters {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   gap: 8px;
   overflow-x: auto;
