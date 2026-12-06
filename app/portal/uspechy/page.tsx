@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
@@ -48,10 +49,12 @@ export default async function UspechyPage() {
 
   return (
     <>
-      <header>
-        <h1 className={s.pageTitle}>{t("title")}</h1>
-        <p className={s.pageSub}>{t("subtitle")}</p>
-      </header>
+      <BackHead href="/portal">
+        <header>
+          <h1 className={s.pageTitle}>{t("title")}</h1>
+          <p className={s.pageSub}>{t("subtitle")}</p>
+        </header>
+      </BackHead>
       {data ? (
         <Gallery
           data={data}

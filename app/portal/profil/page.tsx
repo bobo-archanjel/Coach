@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { cookies } from "next/headers";
 import { AppLink as Link } from "@/app/components/AppLink";
 import { ChangePasswordForm } from "@/app/components/ChangePasswordForm";
@@ -45,10 +46,12 @@ export default async function ProfilPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <header>
-        <h1 className={s.pageTitle}>{t("title")}</h1>
-        <p className={s.pageSub}>{t("subtitle")}</p>
-      </header>
+      <BackHead href="/portal">
+        <header>
+          <h1 className={s.pageTitle}>{t("title")}</h1>
+          <p className={s.pageSub}>{t("subtitle")}</p>
+        </header>
+      </BackHead>
 
       <div className={s.profileStack}>
         <TrainerConnection code={view.code} hasTrainer={view.hasTrainer} trainerName={view.trainerName} />

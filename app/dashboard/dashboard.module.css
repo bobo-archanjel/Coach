@@ -469,17 +469,11 @@ a.bellItemMain:hover {
   padding: 0 clamp(20px, 4vw, 48px);
 }
 .content {
-  /* kotva pre NavSkeletonOverlay (skeleton pri navigácii prekryje len obsah, nie menu) */
   position: relative;
   padding-block: clamp(28px, 5vw, 48px);
   /* stĺpec mriežky .shell (1fr = minmax(auto, 1fr)) by sa inak natiahol na minimálnu šírku
      obsahu — napr. dráha dní jedálnička (posúva sa do strany) rozťahovala stránku na mobile */
   min-width: 0;
-}
-/* vonkajší obal overlay skeletonu — absolútne deti .content ignorujú jej padding-block,
-   preto ho overlay nesie sám (drž v sync s .content) */
-.skeletonOuterInset {
-  padding-block: clamp(28px, 5vw, 48px);
 }
 /* Priestor pre fixnú bottom tab bar (.navList na mobile), nech posledná karta nie je pod ňou. */
 @media (max-width: 880px) {
@@ -1927,6 +1921,23 @@ select.addClientInputSm {
   flex-direction: column;
   min-height: 480px;
 }
+.inboxThreadHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.inboxThreadHead h3 {
+  min-width: 0;
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+/* na počítači je zoznam konverzácií vedľa vlákna */
+@media (min-width: 861px) {
+  .inboxThreadBack {
+    display: none;
+  }
+}
 
 .infoRow {
   display: grid;
@@ -2302,11 +2313,8 @@ select.addClientInputSm {
   gap: 12px;
 }
 
-/* ---------- loading skeleton (loading.tsx pre /dashboard/* a NavSkeletonOverlay pri navigácii) ----------
-   Tvar podľa cieľovej stránky (RouteSkeletons.tsx). Kontajnery (formulár, riadok zoznamu,
-   karta) sú sklenené karty v6, tvarové prvky v nich (.skeletonBlock + veľkostná trieda)
-   jemné plochy s neutrálnym leskom — terakota patrí len postupu a hlavnej akcii.
-   Wrapper bez gap — každý blok nesie odstup reálneho prvku, ktorý nahrádza (bez skoku). */
+/* ---------- náhradný obsah panelov (analytika a reporty klienta) ----------
+   Skeletony celých stránok: app/components/Skeleton.module.css a RouteSkeletons.tsx. */
 .skeletonWrap {
   display: flex;
   flex-direction: column;
@@ -2325,138 +2333,11 @@ select.addClientInputSm {
   background-size: 200% 100%;
   animation: skeletonShimmer 1.7s ease-in-out infinite;
 }
-.skeletonHead {
-  height: 38px;
-  width: 45%;
-  border-radius: 14px;
-  margin-bottom: 28px; /* = .pageHead */
-}
 /* celá karta ako jedna plocha (náhradný obsah analytiky klienta) */
 .skeletonCard {
   height: 120px;
   border-radius: 26px;
   margin-bottom: 16px;
-}
-.skeletonFormBlock,
-.skeletonListRow,
-.skeletonCardBlock {
-  background: var(--card-bg);
-  border: 1px solid var(--surface-border);
-  box-shadow: var(--card-shadow);
-}
-/* formulár (pridanie klienta) */
-.skeletonFormBlock {
-  padding: 16px 18px;
-  border-radius: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-.skeletonFormLabel {
-  height: 11px;
-  width: 90px;
-}
-.skeletonFormInput {
-  height: 42px;
-}
-.skeletonFormButton {
-  height: 38px;
-  width: 140px;
-}
-/* zoznam (karty klientov, plány) */
-.skeletonListBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.skeletonListRow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-  border-radius: 22px; /* = .clientCard */
-}
-.skeletonAvatar {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-}
-.skeletonListText {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.skeletonLine {
-  height: 12px;
-  width: 55%;
-}
-.skeletonLineShort {
-  height: 10px;
-  width: 32%;
-}
-.skeletonChip {
-  height: 24px;
-  width: 74px;
-  flex-shrink: 0;
-}
-/* karta (.card) a ďalšie tvary — kontajnery okolo nich sú skutočné triedy sekcie
-   (.cardStack, .settingsGrid, .portfolioHealth, .clientDetail) */
-.skeletonCardBlock {
-  padding: 22px 24px; /* = .card */
-  border-radius: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-@media (max-width: 760px) {
-  .skeletonCardBlock {
-    padding: 18px;
-  }
-}
-.skeletonCardTitle {
-  height: 15px;
-  width: 42%;
-  margin-bottom: 2px;
-}
-.skeletonBackLink {
-  height: 13px;
-  width: 88px;
-  margin-bottom: 18px; /* = .backLink */
-}
-.skeletonDetailHead {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 28px; /* = .detailHead */
-}
-.skeletonDetailTitle {
-  height: 30px;
-  width: 38%;
-  border-radius: 12px;
-}
-.skeletonPillRow {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-.skeletonPill {
-  height: 26px;
-  width: 72px;
-  flex-shrink: 0;
-}
-/* záložky detailu klienta (tvar .clientTabs) */
-.skeletonTabs {
-  height: 46px;
-  max-width: 560px;
-  border-radius: 20px;
-}
-.skeletonStat {
-  flex: 1 1 110px;
-  min-width: 0;
-  height: 58px; /* = .portfolioStat */
-  border-radius: 18px;
 }
 @keyframes skeletonShimmer {
   0% {
@@ -2961,6 +2842,11 @@ select.addClientInputSm {
   gap: 4px;
 }
 .navLink {
+  /* kotva pre podklad počas načítavania (NavLinkPendingSignal highlight) */
+  position: relative;
+  isolation: isolate;
+  gap: 12px;
+  min-height: 44px;
   border: 1px solid transparent;
   border-radius: 999px;
   padding: 10px 14px;
@@ -2971,21 +2857,25 @@ select.addClientInputSm {
   background: var(--fill);
   color: var(--paper);
 }
+/* aktívna položka: svetlá plocha s ikonou v akcente (rovnaký jazyk ako mobilná lišta) */
 .navLinkActive,
 .navLinkActive:hover {
-  background: var(--accent-grad);
-  border-color: transparent;
-  color: var(--on-accent);
-  box-shadow: var(--accent-glow);
+  background: var(--surface-solid);
+  border-color: var(--hairline);
+  color: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+.navIcon {
+  width: 20px;
+  height: 20px;
+}
+.navLinkActive .navIcon {
+  color: var(--accent-text);
 }
 .navBadge {
   background: var(--accent-soft);
   border-color: transparent;
   color: var(--accent-text);
-}
-.navLinkActive .navBadge {
-  background: rgba(255, 255, 255, 0.25);
-  color: var(--on-accent);
 }
 /* mobil: plávajúca sklenená pilulka namiesto lišty na celú šírku */
 @media (max-width: 880px) {
@@ -3003,6 +2893,10 @@ select.addClientInputSm {
     box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hl);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  .navIcon {
+    width: 22px;
+    height: 22px;
   }
   .navLink {
     min-height: 54px;

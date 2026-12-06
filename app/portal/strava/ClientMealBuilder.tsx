@@ -1,5 +1,6 @@
 "use client";
 
+import { BackHead } from "@/app/components/Back";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { SwipeBack } from "@/app/components/SwipeBack";
@@ -221,20 +222,22 @@ export function ClientMealBuilder({
     // (NutritionSection, ?tvorba) — ako builder vlastného tréningu.
     <SwipeBack onBack={onCancel}>
       <section aria-label={initial ? t("editAria") : t("newAria")} className={styles.trWrap}>
-        <label className={styles.trNameField} data-tour="mbuilder-name">
-          <span className={styles.panelLabel}>{t("planName")}</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (error === t("nameRequired")) setError(null);
-            }}
-            placeholder={t("namePlaceholder")}
-            maxLength={MEAL_PLAN_NAME_MAX}
-            className={styles.trNameInput}
-          />
-        </label>
+        <BackHead field onClick={onCancel}>
+          <label className={styles.trNameField} data-tour="mbuilder-name">
+            <span className={styles.panelLabel}>{t("planName")}</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error === t("nameRequired")) setError(null);
+              }}
+              placeholder={t("namePlaceholder")}
+              maxLength={MEAL_PLAN_NAME_MAX}
+              className={styles.trNameInput}
+            />
+          </label>
+        </BackHead>
 
         {/* Rozloženie ako pri tréningu: pod názvom Uložiť (úpravy) + Zmazať koncept / Zahodiť
             úpravy, s potvrdením; dolné „Uložiť jedálniček“ už nie je. */}

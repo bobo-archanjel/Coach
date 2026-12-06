@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { getLocale, getTranslations } from "next-intl/server";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import { AppLink as Link } from "../../components/AppLink";
@@ -133,10 +134,12 @@ export default async function AnalytikaPage({ searchParams }: { searchParams: Pr
   if (!overview) {
     return (
       <>
-        <div className={styles.pageHead}>
-          <h1>{ta("title")}</h1>
-          <p>{ta("subtitle")}</p>
-        </div>
+        <BackHead href="/dashboard">
+          <div className={styles.pageHead}>
+            <h1>{ta("title")}</h1>
+            <p>{ta("subtitle")}</p>
+          </div>
+        </BackHead>
         <p className={styles.noWorkouts}>{ta("loadFailed")}</p>
       </>
     );
@@ -151,14 +154,16 @@ export default async function AnalytikaPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className={styles.pageHead}>
-        <h1>
-          {ta("title")} {rows.length > 0 && <InfoTip title={ta("howTitle")}>{ta("howText")}</InfoTip>}
-        </h1>
-        <p>
-          {activeClients.length === 0 ? ta("noClients") : ta("sorted", { count: activeClients.length })}
-        </p>
-      </div>
+      <BackHead href="/dashboard">
+        <div className={styles.pageHead}>
+          <h1>
+            {ta("title")} {rows.length > 0 && <InfoTip title={ta("howTitle")}>{ta("howText")}</InfoTip>}
+          </h1>
+          <p>
+            {activeClients.length === 0 ? ta("noClients") : ta("sorted", { count: activeClients.length })}
+          </p>
+        </div>
+      </BackHead>
 
       {rows.length > 0 && (
         <>

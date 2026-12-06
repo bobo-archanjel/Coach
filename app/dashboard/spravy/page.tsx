@@ -6,7 +6,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { ChatThread } from "@/app/components/ChatThread";
 import { sendTrainerMessageAction, markTrainerChatSeenAction } from "../klienti/actions";
 import { SpravyView } from "./SpravyView";
-import { ThreadSwipeBack } from "./ThreadSwipeBack";
+import { ThreadBack, ThreadSwipeBack } from "./ThreadSwipeBack";
 import styles from "@/app/dashboard/dashboard.module.css";
 
 /* /dashboard/spravy — centrálna schránka správ (Track "Klient" bod 2, follow-up
@@ -168,12 +168,17 @@ export default async function SpravyPage({
                 </div>
               </div>
 
-              {/* Späť na zoznam (mobil): potiahnutím zľava doprava alebo ťuknutím na
-                  Správy v spodnej lište — bez tlačidla, otvorený chat je len chat. */}
+              {/* Späť na zoznam (mobil): šípka pri mene, potiahnutie zľava doprava alebo
+                  ťuknutie na Správy v spodnej lište. */}
               <ThreadSwipeBack className={`${styles.card} ${styles.cardFlatMobile} ${styles.inboxThread}`}>
                 {selectedClientId && selectedName ? (
                   <>
-                    <h3>{selectedName}</h3>
+                    <div className={styles.inboxThreadHead}>
+                      <span className={styles.inboxThreadBack}>
+                        <ThreadBack />
+                      </span>
+                      <h3>{selectedName}</h3>
+                    </div>
                     <ChatThread
                       // key: nové vlákno = nový mount → posun na pole na písanie (revealComposer)
                       // aj prázdny rozpísaný text, nie ten z predchádzajúceho klienta

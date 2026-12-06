@@ -1,13 +1,27 @@
-.overlay {
-  /* `absolute` v rámci `.content`/`.column` (obe majú `position: relative`) —
-     prekryje LEN obsahovú oblasť, nie sidebar/nav, ktorý ostáva reálny a
-     viditeľný počas navigácie (je rovnaký na každej stránke, netreba ho skeletonovať). */
+/* obal obsahu stránky — skeleton pri pomalej navigácii nahradí len obsah, menu ostáva */
+.stage {
+  position: relative;
+}
+/* opacity, nie display: výška stránky ani pozícia posunu sa nezmenia */
+.stage[data-loading] > :not(.skeleton) {
+  opacity: 0;
+  pointer-events: none;
+}
+.skeleton {
+  position: absolute;
+  left: 0;
+  right: 0;
+  max-height: 100dvh;
+  padding-bottom: 32px; /* tieň poslednej karty */
+  overflow-x: visible;
+  overflow-y: clip;
+}
+/* okamžitá odozva v menu: podklad položky, kým sa cieľ načítava (rodič má position: relative) */
+.pending {
   position: absolute;
   inset: 0;
-  z-index: 30;
-  /* pozadie dizajnu v6 (teplé svetlo) zarovnané s oknom ako fixná vrstva .root::before */
-  background: var(--v6-backdrop, var(--ink));
-  background-attachment: fixed;
-  overflow: auto;
-  /* Bez animácie vstupu — má sa objaviť OKAMŽITE, oneskorenie by porazilo zmysel. */
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent-soft);
+  pointer-events: none;
 }

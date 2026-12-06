@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient, getUser } from "@/lib/supabase/server";
@@ -23,10 +24,12 @@ export default async function VyzvyPage() {
   const [t, { state }] = await Promise.all([getTranslations("gamification.challenges"), getMyTrainerBilling(user.id)]);
 
   const head = (
-    <div className={styles.pageHead}>
-      <h1>{t("page.title")}</h1>
-      <p>{t("page.subtitle")}</p>
-    </div>
+    <BackHead href="/dashboard">
+      <div className={styles.pageHead}>
+        <h1>{t("page.title")}</h1>
+        <p>{t("page.subtitle")}</p>
+      </div>
+    </BackHead>
   );
 
   const supabase = await createClient();

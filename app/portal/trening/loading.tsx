@@ -1,5 +1,1 @@
-import { PortalRouteSkeleton } from "../RouteSkeletons";
-
-export default function Loading() {
-  return <PortalRouteSkeleton href="/portal/trening" />;
-}
+export { RouteLoading as default } from "@/app/portal/RouteSkeletons";
