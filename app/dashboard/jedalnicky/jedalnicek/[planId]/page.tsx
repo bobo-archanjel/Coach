@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { SwipeBack } from "@/app/components/SwipeBack";
 import { AppLink as Link } from "../../../../components/AppLink";
 import { notFound, redirect } from "next/navigation";
@@ -119,20 +120,22 @@ export default async function MealPlanDetailPage({ params }: { params: Promise<{
   }
 
   return (
-    // Späť na zoznam jedálničkov: na mobile potiahnutím zľava doprava (SwipeBack), na počítači bočné menu.
+    // Späť na zoznam jedálničkov: šípka pri nadpise, na mobile aj potiahnutím zľava doprava (SwipeBack).
     <SwipeBack href="/dashboard/jedalnicky">
       {/* Rovnaké rozloženie ako detail tréningového plánu: názov s ceruzkou + stav vpravo,
           pod tým súmerná mriežka akcií konceptu, menej časté akcie dole za čiarou. */}
-      <div className={styles.detailHead}>
-        <div className={styles.detailTitle}>
-          <PlanTitle planId={planId} name={plan.name} rename={renameMealPlanAction} />
-          <div className={styles.clientGoal}>
-            <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+      <BackHead href="/dashboard/jedalnicky">
+        <div className={styles.detailHead}>
+          <div className={styles.detailTitle}>
+            <PlanTitle planId={planId} name={plan.name} rename={renameMealPlanAction} />
+            <div className={styles.clientGoal}>
+              <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+            </div>
+            <PlanRecipients kind="meal" planId={planId} published={plan.published} recipients={recipients} />
           </div>
-          <PlanRecipients kind="meal" planId={planId} published={plan.published} recipients={recipients} />
+          <MealPublishBadge published={plan.published} visibleToClient={visibleToClient} />
         </div>
-        <MealPublishBadge published={plan.published} visibleToClient={visibleToClient} />
-      </div>
+      </BackHead>
 
       {/* Akcie konceptu (Zverejniť | Zmazať koncept) renderuje builder — potrebujú vedieť
           o neuložených zmenách. */}

@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { SwipeBack } from "@/app/components/SwipeBack";
@@ -28,11 +29,13 @@ export default async function LibraryRecipePage({ params }: { params: Promise<{ 
   const title = ok ? libraryTexts(ok.row, locale).name : t("title");
 
   return (
-    // späť do knižnice: na mobile potiahnutím zľava doprava
+    // späť do knižnice: šípka pri nadpise, na mobile aj potiahnutím zľava doprava
     <SwipeBack href="/dashboard/jedalnicky/recepty/kniznica">
-      <div className={styles.pageHead}>
-        <h1>{title}</h1>
-      </div>
+      <BackHead href="/dashboard/jedalnicky/recepty/kniznica">
+        <div className={styles.pageHead}>
+          <h1>{title}</h1>
+        </div>
+      </BackHead>
       <RecipesGate>
         {!ok && loaded.status === "notReady" ? (
           <p className={r.notice} role="status">

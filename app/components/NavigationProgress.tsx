@@ -1,14 +1,12 @@
 "use client";
 
-// FitPilot — feature/navod: okamžitá spätná väzba pri kliku v menu. Next.js
-// server-rendered `loading.tsx` sa nezobrazí skôr, než layout dokončí svoje
-// BLOKUJÚCE dáta (auth guard + profil + počty) — pri viacerých sekvenčných
-// Supabase dopytoch to znamená, že stará stránka ostane "zamrznutá" 1-2s pred
-// akoukoľvek zmenou. `useLinkStatus()` (Next 15.1+) vie o prebiehajúcej
-// navigácii OKAMŽITE, synchrónne pri kliku, nezávisle od servera — na tom
-// staviame globálny skeleton overlay, ktorý prekryje starú stránku HNEĎ.
+// Spätná väzba pri navigácii. Skeleton cieľa bežne ukáže `loading.tsx` (Next ho má
+// v produkcii prednačítaný, takže hneď po kliku). Tu sú dve poistky okolo neho:
+//  - položka menu sa zvýrazní okamžite (NavLinkPendingSignal highlight),
+//  - keď sa do SKELETON_DELAY_MS nič nezmení (neprednačítaný odkaz, zmena ?parametra),
+//    NavStage nahradí starý obsah skeletonom cieľa. Rýchla navigácia tak nebliká.
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLinkStatus } from "next/link";
 import styles from "./NavigationProgress.module.css";
 
@@ -54,8 +52,9 @@ export function NavigationProgressProvider({ children }: { children: ReactNode }
   );
 }
 
-/** Vlož ako dieťa `<Link>` (nie mimo neho — useLinkStatus číta kontext z Linku). */
-export function NavLinkPendingSignal({ id }: { id: string }) {
+/** Vlož ako dieťa `<Link>` (nie mimo neho — useLinkStatus číta kontext z Linku).
+ *  `highlight` = podklad položky počas načítavania (Link musí mať position: relative a isolation). */
+export function NavLinkPendingSignal({ id, highlight = false }: { id: string; highlight?: boolean }) {
   const { pending } = useLinkStatus();
   const ctx = useContext(NavPendingContext);
 
@@ -66,44 +65,60 @@ export function NavLinkPendingSignal({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, id]);
 
-  return null;
+  return highlight && pending ? <span className={styles.pending} aria-hidden="true" /> : null;
 }
 
+const SKELETON_DELAY_MS = 120;
+
 /**
- * Prekryje `children` (obsah stránky) skeletonom OKAMŽITE po kliku na nav odkaz.
- * `position:absolute; inset:0` sa počíta k PADDING BOXU najbližšieho pozicionovaného
- * predka — teda k jeho vonkajšiemu okraju VRÁTANE paddingu, kým skutočný obsah
- * (normálny flow) je o ten istý padding posunutý dovnútra. Preto dve nezávislé
- * korekcie (nájdené v reálnom použití — bez nich bol skeleton širší/vyššie než
- * skutočné karty):
- *  - `outerClassName` — trieda NA CELÝ overlay div, keď má pozicionovaný predok
- *    VLASTNÝ padding (napr. `.content` má `padding-block`, ktoré `.wrap` sám
- *    nenesie) — inak by skeleton začínal pred týmto paddingom, nie po ňom.
- *  - `insetClassName` — trieda na VNÚTORNÝ wrapper skeletonu, SKUTOČNÁ trieda
- *    kontajnera obsahu (`.wrap`/`.main`), nie duplikát jej hodnôt — zarovná
- *    max-width/horizontálny padding/centrovanie.
+ * Obal obsahu stránky. Počas pomalej navigácie skryje starý obsah a na jeho mieste ukáže
+ * skeleton cieľa — vždy vo viditeľnej časti okna, aj keď je stránka odskrolovaná.
+ * `resolveSkeleton` vráti null, keď sa má nechať starý obsah (prepnutie vlákna v Správach).
+ * `skeletonClassName` = trieda obalu obsahu, ak ho `children` nesú v sebe (portál: .v6Main).
  */
-export function NavSkeletonOverlay({
+export function NavStage({
   resolveSkeleton,
-  insetClassName,
-  outerClassName,
+  skeletonClassName = "",
+  children,
 }: {
-  /** Vyberie skeleton TVAROM podľa cieľového href — každá sekcia appky má iný
-   * layout (zoznam vs. formulár vs. 2-stĺpcový chat), skeleton musí sedieť s tým,
-   * čo sa naozaj načíta, nie byť jeden univerzálny tvar naprieč celou appkou.
-   * `null`/`undefined` = pre túto cieľovú stránku sa overlay nemá zobraziť vôbec
-   * (napr. Správy — inbox skeleton tam vyzeral rušivo, radšej žiadny). */
-  resolveSkeleton: (href: string | null) => ReactNode;
-  insetClassName?: string;
-  outerClassName?: string;
+  resolveSkeleton: (href: string) => ReactNode;
+  skeletonClassName?: string;
+  children: ReactNode;
 }) {
-  const ctx = useContext(NavPendingContext);
-  if (!ctx?.pending) return null;
-  const skeleton = resolveSkeleton(ctx.pendingHref);
-  if (!skeleton) return null;
+  const href = useContext(NavPendingContext)?.pendingHref ?? null;
+  const [shownHref, setShownHref] = useState<string | null>(null);
+  const [top, setTop] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!href) return;
+    const timer = setTimeout(() => setShownHref(href), SKELETON_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setShownHref(null);
+    };
+  }, [href]);
+
+  const skeleton = href && shownHref === href ? resolveSkeleton(href) : null;
+  const visible = Boolean(skeleton);
+
+  useLayoutEffect(() => {
+    if (!visible || !stage.current) return;
+    // odskrolovaná stránka: skeleton začne hore vo viditeľnej ploche (na mobile pod hlavičkou 60 px);
+    // odstup pod ňou nesie skeletonClassName, inak ho pridáme tu
+    const mobile = window.innerWidth <= 880;
+    const viewTop = (mobile ? 60 : 0) + (skeletonClassName ? 0 : mobile ? 28 : 40);
+    setTop(Math.max(0, viewTop - stage.current.getBoundingClientRect().top));
+  }, [visible, skeletonClassName]);
+
   return (
-    <div className={`${styles.overlay} ${outerClassName ?? ""}`} aria-hidden="true">
-      <div className={insetClassName}>{skeleton}</div>
+    <div ref={stage} className={styles.stage} data-loading={visible ? "" : undefined}>
+      {children}
+      {skeleton && (
+        <div className={styles.skeleton} style={{ top }}>
+          <div className={skeletonClassName}>{skeleton}</div>
+        </div>
+      )}
     </div>
   );
 }

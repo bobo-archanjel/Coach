@@ -13,7 +13,7 @@ import { OnboardingTour } from "../components/OnboardingTour";
 import { SectionGuide } from "../components/SectionGuide";
 import { NavigationProgressProvider } from "../components/NavigationProgress";
 import { DashboardNav } from "./DashboardNav";
-import { DashboardSkeletonOverlay } from "./DashboardSkeletonOverlay";
+import { DashboardStage } from "./RouteSkeletons";
 import { BillingProvider } from "./BillingContext";
 import { BillingBanner } from "./BillingBanner";
 import { getMyTrainerBilling } from "@/lib/billing/server";
@@ -128,11 +128,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <div className={styles.wrap}>
               <BillingProvider state={billing}>
                 {billing && <BillingBanner state={billing} />}
-                {children}
+                <DashboardStage>{children}</DashboardStage>
               </BillingProvider>
               {poweredBy && <BrandPoweredMobile text={poweredBy} />}
             </div>
-            <DashboardSkeletonOverlay />
           </main>
           <Suspense fallback={null}>
             <OnboardingTour steps={await tourStepsFor("trainer")} tourSeen={tourSeen} home="/dashboard" />

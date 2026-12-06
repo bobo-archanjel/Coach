@@ -75,6 +75,13 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-06** — **Menu s ikonami, rýchlosť, skeletony a šípka späť** (`feature/menu-rychlost-skeleton`, bez migrácie).
+  - **Menu trénera aj klienta:** jeden set čiarových ikon (`NavIcon`), aktívna položka je svetlá plocha s ikonou vo farbe akcentu, kliknutá položka sa zvýrazní hneď.
+  - **Rýchlosť:** funkcie na Verceli bežia v Dubline (`dub1` vo `vercel.json`), vedľa databázy v Írsku — predtým vo Washingtone.
+  - **Skeletony:** jeden zdroj na časť appky (`RouteSkeletons.tsx`) pre `loading.tsx` aj pomalú navigáciu (`NavStage`). Majú tvar cieľovej stránky, vidno ich aj po odskrolovaní a má ich každá podstránka.
+  - **Šípka späť** (`Back.tsx`) pri nadpise podstránok: klient, plán, report, jedálniček, recept, výzvy, analytika, predplatné, záujemca; v portáli Profil, Úspechy a oba buildery; v Správach na mobile pri mene klienta. Potiahnutie na mobile ostáva.
+  - **Oprava:** rýchle otvorenie, zavretie a znovuotvorenie buildera v portáli už nezasekne ďalší klik v menu (zoznam cvikov a potravín sa načíta najviac jednou požiadavkou naraz).
+
 - **2026-12-06** — **Tréningy: opravy z QA + hľadanie klientov za lupou** (`feature/treningy-qa-opravy`, **migrácia `0100_treningy_qa_opravy.sql`**).
   - Odchod klienta od trénera (`leave_trainer`) sa správa ako odstránenie z portfólia: zverejnené plány a jedálničky ostanú klientovi ako vlastné, koncepty a trénerova agenda k nemu sa zmažú (aj jednorazová oprava starých dát).
   - `set_active_plan` prijme len plán, ktorý klient vidí (vlastný alebo zverejnený, nie kópiu úprav). Meškanie (zvonček, AI check-in) počíta len zverejnené plány — klient len s konceptom nemešká; onboarding krok „plán“ splní aj koncept.

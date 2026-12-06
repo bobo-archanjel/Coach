@@ -1,259 +1,316 @@
+"use client";
+
+/* Skeletony trénerskej časti podľa cieľovej adresy — jeden zdroj pre loading.tsx (RouteLoading)
+   aj pre NavStage v layoute. Pri zmene rozloženia stránky uprav aj jej skeleton tu. */
+import { usePathname, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { NavStage } from "../components/NavigationProgress";
+import { Bar, Box, Lines, Row, Skel, Title, times } from "../components/Skeleton";
+import k from "../components/Skeleton.module.css";
 import styles from "./dashboard.module.css";
-import builderStyles from "@/app/components/workoutBuilder.module.css";
 
-/**
- * Skeleton TVAROM podľa cieľovej stránky (pokračovanie feature/navod) — predtým
- * `NavSkeletonOverlay` ukazoval vždy rovnaký `DashboardSkeleton` (tvar Klientov)
- * bez ohľadu na to, kam sa naviguje, takže klik na "Tréningy" alebo "Nastavenia"
- * zobrazil skeleton, ktorý s reálnou stránkou vôbec netvarovo nesedel. Každá
- * funkcia nižšie zodpovedá presne jednej sekcii — kontajnery znovupoužívajú
- * SKUTOČNÉ CSS triedy tej sekcie (`.cardStack`, `.settingsGrid`, `.inboxGrid`,
- * `.builderGrid`) pre presné medzery/mriežku, len obsah vnútri je shimmer blok.
- */
+const Tabs = ({ max = "min(360px, 100%)", h = 50 }: { max?: number | string; h?: number }) => <Bar w={max} h={h} r={20} />;
 
-function B({ className }: { className: string }) {
-  return <div className={`${styles.skeletonBlock} ${className}`} />;
-}
-
-function Head() {
-  return <B className={styles.skeletonHead} />;
-}
-
-function CardSkeleton({ lines = 2 }: { lines?: number }) {
+/** Karta formulára: nadpis, polia, tlačidlo. */
+function FormCard({ fields = 2 }: { fields?: number }) {
   return (
-    <div className={styles.skeletonCardBlock}>
-      <B className={styles.skeletonCardTitle} />
-      {Array.from({ length: lines }).map((_, i) => (
-        <B key={i} className={i % 2 === 1 ? styles.skeletonLineShort : styles.skeletonLine} />
+    <Box gap={14}>
+      <Bar w={170} h={18} />
+      {times(fields, (i) => (
+        <Bar key={i} h={46} r={16} />
       ))}
-    </div>
+      <Bar w={150} h={44} />
+    </Box>
   );
 }
 
-function ListRows({ count = 4 }: { count?: number }) {
-  return (
-    <div className={styles.skeletonListBlock}>
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={styles.skeletonListRow}>
-          <div className={styles.skeletonListText}>
-            <B className={styles.skeletonLine} />
-            <B className={styles.skeletonLineShort} />
-          </div>
-          <B className={styles.skeletonChip} />
-        </div>
-      ))}
-    </div>
-  );
-}
+const ListCard = ({ rows = 3 }: { rows?: number }) => (
+  <Box gap={16}>
+    <Bar w={150} h={18} />
+    {times(rows, (i) => (
+      <Row key={i}>
+        <Lines />
+        <Bar w={70} h={24} />
+      </Row>
+    ))}
+  </Box>
+);
 
-/**
- * /dashboard — Klienti. Volá sa ako OBYČAJNÁ funkcia z klientského
- * NavSkeletonOverlay (viď DashboardSkeletonOverlay.tsx) — nemôže teda delegovať
- * na `DashboardSkeleton` (async Server Component), tvar je tu preto zopakovaný.
- */
-function KlientiSkeleton() {
+function Clients() {
   return (
-    <div className={styles.skeletonWrap} aria-hidden="true">
-      <Head />
-      <div className={styles.skeletonFormBlock}>
-        <B className={styles.skeletonFormLabel} />
-        <B className={styles.skeletonFormInput} />
-        <B className={styles.skeletonFormButton} />
-      </div>
-      <ListRows />
-    </div>
-  );
-}
-
-/** /dashboard/treningy — 2 formuláre (nový plán, AI generátor) + zoznam plánov + knižnica. */
-function TreningySkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <Head />
-      <div style={{ marginBottom: 20 }}>
-        <CardSkeleton lines={3} />
-      </div>
-      <div style={{ marginBottom: 20 }}>
-        <CardSkeleton lines={3} />
-      </div>
-      <div style={{ marginBottom: 28 }}>
-        <ListRows count={3} />
-      </div>
-      <CardSkeleton lines={2} />
-    </div>
-  );
-}
-
-/** /dashboard/jedalnicky — formulár nového jedálnička + zoznam jedálničkov. */
-function JedalnickyListSkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <Head />
-      <div style={{ marginBottom: 20 }}>
-        <CardSkeleton lines={3} />
-      </div>
-      <ListRows count={4} />
-    </div>
-  );
-}
-
-/** /dashboard/kalendar — formulár nového termínu + karty zoskupené podľa dňa. */
-function KalendarSkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <Head />
-      <div style={{ marginBottom: 20 }}>
-        <CardSkeleton lines={3} />
-      </div>
-      <div className={styles.cardStack}>
-        <CardSkeleton lines={2} />
-        <CardSkeleton lines={2} />
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/sablony — 2 karty (tréningové/jedálničkové šablóny), filtre + riadky. */
-function SablonySkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <Head />
-      <div className={styles.cardStack}>
-        <div className={styles.skeletonCardBlock}>
-          <B className={styles.skeletonCardTitle} />
-          <div className={styles.skeletonPillRow}>
-            <B className={styles.skeletonPill} />
-            <B className={styles.skeletonPill} />
-            <B className={styles.skeletonPill} />
-          </div>
-          <ListRows count={2} />
-        </div>
-        <CardSkeleton lines={2} />
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/nastavenia — mriežka menších kariet (profil, notifikácie, AI náklady, fakturácia, návod). */
-function NastaveniaSkeleton() {
-  return (
-    <div className={`${styles.skeletonWrap} ${styles.settingsPage}`}>
-      <Head />
-      {/* záložky hore ako pri detaile klienta */}
-      <div className={styles.clientDetail}>
-        <B className={`${styles.skeletonTabs} ${styles.clientTabsWide}`} />
-        <div className={styles.settingsGrid}>
-          {[0, 1, 2].map((i) => (
-            <CardSkeleton key={i} lines={2} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/klienti/[id] — hlavička + záložky sekcií hore + karty pod nimi (späť = potiahnutie). */
-function KlientDetailSkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <div className={styles.skeletonDetailHead}>
-        <B className={styles.skeletonDetailTitle} />
-        <B className={styles.skeletonLineShort} />
-      </div>
-      <div className={styles.clientDetail}>
-        <B className={styles.skeletonTabs} />
-        <div className={styles.cardStack}>
-          <CardSkeleton lines={3} />
-          <ListRows count={3} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/treningy/[planId] — hlavička + builder v stĺpci ako u klienta (späť = potiahnutie)
-    (cviky dňa hore, knižnica pod nimi; app/components/workoutBuilder.module.css). */
-function PlanBuilderSkeleton() {
-  return (
-    <div className={`${styles.skeletonWrap} ${styles.planPage}`}>
-      <div className={styles.skeletonDetailHead}>
-        <B className={styles.skeletonDetailTitle} />
-        <B className={styles.skeletonLineShort} />
-      </div>
-      <div className={builderStyles.builderGrid}>
-        <div className={styles.skeletonCardBlock}>
-          <B className={styles.skeletonCardTitle} />
-          <B className={styles.skeletonLine} />
-          <B className={styles.skeletonCardTitle} />
-          <B className={styles.skeletonLine} />
-        </div>
-        <div className={styles.skeletonCardBlock}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <B key={i} className={styles.skeletonLine} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/jedalnicky/[clientId] a /dashboard/jedalnicky/jedalnicek/[planId] — hlavička + karta so zoznamom. */
-function JedalnicekDetailSkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <div className={styles.skeletonDetailHead}>
-        <B className={styles.skeletonDetailTitle} />
-        <B className={styles.skeletonLineShort} />
-      </div>
-      <div style={{ marginTop: 20 }}>
-        <div className={styles.skeletonCardBlock}>
-          <B className={styles.skeletonCardTitle} />
-          <ListRows count={3} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** /dashboard/analytika — riadok 4 štatistík + 2 panely + zoznam klientov. */
-function AnalytikaSkeleton() {
-  return (
-    <div className={styles.skeletonWrap}>
-      <Head />
-      <div className={styles.portfolioHealth}>
-        {[0, 1, 2, 3].map((i) => (
-          <B key={i} className={styles.skeletonStat} />
+    <Skel>
+      <Title w={140} mb={28} />
+      <Bar w={150} h={44} style={{ marginBottom: 20 }} />
+      <Row gap={8} style={{ marginBottom: 14, overflow: "hidden" }}>
+        {[92, 100, 124].map((w) => (
+          <Bar key={w} w={w} h={38} />
+        ))}
+      </Row>
+      <div className={k.grid}>
+        {times(6, (i) => (
+          <Box key={i} gap={18}>
+            <Row>
+              <Bar w={46} h={46} />
+              <Lines w="70%" w2="45%" />
+            </Row>
+            <Row gap={20}>
+              {times(3, (j) => (
+                <Lines key={j} w="60%" w2="90%" />
+              ))}
+            </Row>
+            <Bar h={8} />
+            <Bar w="55%" h={11} />
+          </Box>
         ))}
       </div>
-      <div className={styles.cardStack} style={{ marginBottom: 20 }}>
-        <CardSkeleton lines={3} />
-        <CardSkeleton lines={3} />
-      </div>
-      <ListRows count={3} />
-    </div>
+    </Skel>
   );
 }
 
-export function DashboardRouteSkeleton({ href }: { href: string | null }) {
-  const path = href ?? "";
+const ClientDetail = () => (
+  <Skel gap={16}>
+    <Title back w={200} sub={false} mb={12} />
+    <Tabs max="min(560px, 100%)" />
+    <Box r={22} pad={16}>
+      <Bar w="60%" h={14} />
+    </Box>
+    <FormCard fields={0} />
+    <ListCard rows={4} />
+  </Skel>
+);
 
-  // Detail pod sekciou (má UUID/ID navyše za prefixom) sa rozlíši od zoznamu
-  // podľa presnej zhody s NAV_ITEMS href — rovnaký princíp ako `match()` v
-  // DashboardNav.tsx, len navyše rozlišuje zoznam od detailu v tej istej sekcii.
-  if (path.startsWith("/dashboard/treningy")) {
-    return path === "/dashboard/treningy" ? <TreningySkeleton /> : <PlanBuilderSkeleton />;
+const Plans = () => (
+  <Skel gap={20}>
+    <Title w={180} mb={8} />
+    <FormCard />
+    <FormCard fields={3} />
+  </Skel>
+);
+
+const MealPlans = () => (
+  <Skel gap={18}>
+    <Title w={200} mb={10} />
+    <Tabs />
+    <FormCard />
+    <FormCard fields={3} />
+  </Skel>
+);
+
+/** Tréningový plán aj jedálniček: názov, akcie konceptu, dni, karty položiek. */
+const Builder = ({ narrow = false }: { narrow?: boolean }) => (
+  <Skel gap={16} className={narrow ? styles.planPage : ""}>
+    <Title back w="min(320px, 75%)" mb={4} />
+    <Row>
+      <Bar w="calc(50% - 6px)" h={44} />
+      <Bar w="calc(50% - 6px)" h={44} />
+    </Row>
+    <Tabs max="100%" h={46} />
+    {times(3, (i) => (
+      <Box key={i}>
+        <Row>
+          <Bar w={30} h={30} />
+          <Bar w="45%" h={16} />
+        </Row>
+        <Bar w={90} h={24} />
+        <Bar w={70} h={11} />
+      </Box>
+    ))}
+  </Skel>
+);
+
+const Recipes = () => (
+  <Skel gap={18}>
+    <Title w={200} mb={10} />
+    <Tabs />
+    <Tabs max="min(320px, 100%)" h={44} />
+    <div className={k.grid}>
+      {times(6, (i) => (
+        <Box key={i} r={20} pad={10}>
+          <Row>
+            <Bar w={84} h={84} r={10} />
+            <Lines w="80%" w2="50%" />
+          </Row>
+        </Box>
+      ))}
+    </div>
+  </Skel>
+);
+
+/** Recept: fotka, text a suroviny. */
+const Recipe = () => (
+  <Skel gap={20}>
+    <Title back w="min(320px, 75%)" sub={false} mb={8} />
+    <Box>
+      <Bar h={200} r={16} />
+      <Bar w="60%" h={16} />
+      <Bar w="85%" />
+    </Box>
+    <ListCard rows={4} />
+  </Skel>
+);
+
+const Inbox = ({ thread }: { thread: boolean }) => (
+  <Skel>
+    <div className={thread ? k.hideThread : undefined}>
+      <Title w={140} mb={28} />
+      <Bar w={200} h={44} style={{ marginBottom: 20 }} />
+    </div>
+    <div className={k.inbox} data-thread={thread ? "" : undefined}>
+      <Box gap={18}>
+        {times(5, (i) => (
+          <Row key={i}>
+            <Lines w="50%" w2="80%" />
+            <Bar w={40} h={11} />
+          </Row>
+        ))}
+      </Box>
+      <Box gap={14} style={{ minHeight: 480 }}>
+        <Bar w={150} h={18} />
+        <Bar w="55%" h={44} r={20} />
+        <Bar w="45%" h={44} r={20} style={{ alignSelf: "flex-end" }} />
+        <Bar w="60%" h={64} r={20} />
+        <Bar h={50} style={{ marginTop: "auto" }} />
+      </Box>
+    </div>
+  </Skel>
+);
+
+const Calendar = () => (
+  <Skel gap={12}>
+    <Title w={170} sub={false} mb={16} />
+    <Row style={{ justifyContent: "space-between" }}>
+      <Bar w={150} h={22} />
+      <Bar w={96} h={40} />
+    </Row>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
+      {times(35, (i) => (
+        <Bar key={i} h={52} r={14} />
+      ))}
+    </div>
+  </Skel>
+);
+
+const Templates = () => (
+  <Skel gap={14}>
+    <Title w={160} sub={false} mb={14} />
+    <Tabs max="min(420px, 100%)" />
+    {times(4, (i) => (
+      <Box key={i} r={22}>
+        <Row>
+          <Lines />
+          <Bar w={84} h={34} />
+        </Row>
+      </Box>
+    ))}
+  </Skel>
+);
+
+const Settings = () => (
+  <Skel gap={16} className={styles.settingsPage}>
+    <Title w={190} mb={12} />
+    <Tabs max="100%" />
+    <FormCard />
+    <FormCard fields={1} />
+  </Skel>
+);
+
+const Subscription = () => (
+  <Skel gap={16}>
+    <Title back w={190} mb={12} />
+    <Box>
+      <Lines w={180} w2={240} />
+    </Box>
+    <div className={k.grid}>
+      {times(3, (i) => (
+        <Box key={i} gap={14}>
+          <Bar w={110} h={18} />
+          {times(5, (j) => (
+            <Bar key={j} w={j % 2 ? "65%" : "85%"} />
+          ))}
+          <Bar w={120} h={24} />
+          <Bar h={44} />
+        </Box>
+      ))}
+    </div>
+  </Skel>
+);
+
+const Analytics = () => (
+  <Skel gap={18}>
+    <Title back w={170} mb={10} />
+    <div className={styles.portfolioHealth} style={{ marginBottom: 0 }}>
+      {times(4, (i) => (
+        <Box key={i} r={18} pad={14} style={{ flex: "1 1 110px" }}>
+          <Lines w={30} w2={70} />
+        </Box>
+      ))}
+    </div>
+    <ListCard rows={2} />
+    <ListCard rows={3} />
+  </Skel>
+);
+
+/** Nadpis a karty pod sebou: výzvy, záujemca, report plánu, jedálničky klienta. */
+const Cards = () => (
+  <Skel gap={16}>
+    <Title back w="min(260px, 70%)" mb={12} />
+    <ListCard rows={3} />
+    <ListCard rows={3} />
+  </Skel>
+);
+
+/** `thread` = Správy s otvoreným vláknom (?client=). */
+export function dashboardSkeleton(pathname: string, thread = false): ReactNode {
+  const [, , section = "", a, b] = pathname.split("/");
+  switch (section) {
+    case "":
+      return <Clients />;
+    case "klienti":
+      return <ClientDetail />;
+    case "treningy":
+      return !a ? <Plans /> : b === "report" ? <Cards /> : <Builder narrow />;
+    case "jedalnicky":
+      if (!a) return <MealPlans />;
+      if (a === "jedalnicek") return <Builder />;
+      if (a !== "recepty") return <Cards />;
+      // /recepty a /recepty/kniznica = zoznam; hlbšie = jeden recept
+      return !b || pathname.endsWith("/kniznica") ? <Recipes /> : <Recipe />;
+    case "spravy":
+      return <Inbox thread={thread} />;
+    case "kalendar":
+      return <Calendar />;
+    case "sablony":
+      return <Templates />;
+    // zoznam záujemcov je záložka Nastavení (stránka tam presmeruje)
+    case "nastavenia":
+    case "zaujemcovia":
+      return a ? <Cards /> : <Settings />;
+    case "predplatne":
+      return <Subscription />;
+    case "analytika":
+      return <Analytics />;
+    default:
+      return <Cards />;
   }
-  if (path.startsWith("/dashboard/jedalnicky")) {
-    return path === "/dashboard/jedalnicky" ? <JedalnickyListSkeleton /> : <JedalnicekDetailSkeleton />;
-  }
-  if (path.startsWith("/dashboard/kalendar")) return <KalendarSkeleton />;
-  if (path.startsWith("/dashboard/sablony")) return <SablonySkeleton />;
-  // Správy — inbox skeleton (zoznam vlákien + prázdne vlákno) tu vyzeral rušivo
-  // (napr. keď je otvorené konkrétne vlákno, karta vpravo by bola len prázdny
-  // shimmer box) — bez overlay tu radšej žiadny, nech skočí rovno na obsah.
-  if (path.startsWith("/dashboard/spravy")) return null;
-  if (path.startsWith("/dashboard/nastavenia")) return <NastaveniaSkeleton />;
-  if (path.startsWith("/dashboard/analytika")) return <AnalytikaSkeleton />;
-  if (path.startsWith("/dashboard/klienti")) return <KlientDetailSkeleton />;
-  return <KlientiSkeleton />; // /dashboard a neznáme cesty
+}
+
+/** Obsah každého loading.tsx v /dashboard — tvar podľa adresy, na ktorú sa ide. */
+export function RouteLoading() {
+  return dashboardSkeleton(usePathname(), useSearchParams().has("client"));
+}
+
+export function DashboardStage({ children }: { children: ReactNode }) {
+  const current = usePathname();
+  return (
+    <NavStage
+      resolveSkeleton={(href) => {
+        const url = new URL(href, "http://x");
+        // prepnutie konverzácie: zoznam aj vlákno ostávajú, kým nepríde nové
+        if (url.pathname === current && current === "/dashboard/spravy") return null;
+        return dashboardSkeleton(url.pathname, url.searchParams.has("client"));
+      }}
+    >
+      {children}
+    </NavStage>
+  );
 }

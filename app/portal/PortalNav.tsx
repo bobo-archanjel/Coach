@@ -8,21 +8,21 @@ import { LogoMark } from "@/app/components/LogoMark";
 import { NavLinkPendingSignal } from "@/app/components/NavigationProgress";
 import { useLiveUnread } from "@/app/components/liveUnread";
 import { NotificationBellSlot } from "./NotificationBell";
-import { TodayIcon, TrainingIcon, FoodIcon, DiaryIcon, ChatIcon, AiIcon } from "@/app/portal/icons";
+import { NavIcon, type NavIconName } from "@/app/components/NavIcon";
 import s from "./portal.module.css";
 import { BrandLogo } from "@/app/components/BrandLogo";
 
 const BASE = "/portal";
 
 /** `tour` = kotva kroku onboarding návodu (lib/onboarding/tourSteps.ts, data-tour). */
-const NAV_ITEMS: { href: string; label: "today" | "training" | "nutrition" | "diary" | "chat" | "aiCoach"; Icon: (p: { className?: string }) => React.ReactElement; tour: string | null; match: (p: string) => boolean }[] = [
-  { href: BASE, label: "today", Icon: TodayIcon, tour: "nav-today", match: (p: string) => p === BASE },
-  { href: `${BASE}/trening`, label: "training", Icon: TrainingIcon, tour: "nav-trening", match: (p: string) => p.startsWith(`${BASE}/trening`) },
-  { href: `${BASE}/strava`, label: "nutrition", Icon: FoodIcon, tour: "nav-strava", match: (p: string) => p.startsWith(`${BASE}/strava`) },
-  { href: `${BASE}/dennik`, label: "diary", Icon: DiaryIcon, tour: "nav-dennik", match: (p: string) => p.startsWith(`${BASE}/dennik`) },
-  { href: `${BASE}/chat`, label: "chat", Icon: ChatIcon, tour: "nav-chat", match: (p: string) => p.startsWith(`${BASE}/chat`) },
+const NAV_ITEMS: { href: string; label: "today" | "training" | "nutrition" | "diary" | "chat" | "aiCoach"; icon: NavIconName; tour: string | null; match: (p: string) => boolean }[] = [
+  { href: BASE, label: "today", icon: "home", tour: "nav-today", match: (p: string) => p === BASE },
+  { href: `${BASE}/trening`, label: "training", icon: "dumbbell", tour: "nav-trening", match: (p: string) => p.startsWith(`${BASE}/trening`) },
+  { href: `${BASE}/strava`, label: "nutrition", icon: "utensils", tour: "nav-strava", match: (p: string) => p.startsWith(`${BASE}/strava`) },
+  { href: `${BASE}/dennik`, label: "diary", icon: "diary", tour: "nav-dennik", match: (p: string) => p.startsWith(`${BASE}/dennik`) },
+  { href: `${BASE}/chat`, label: "chat", icon: "message", tour: "nav-chat", match: (p: string) => p.startsWith(`${BASE}/chat`) },
   // AI Kouč len pre klientov s prideleným trénerom — viď aiKoucVisible nižšie.
-  { href: `${BASE}/ai-kouc`, label: "aiCoach", Icon: AiIcon, tour: "nav-ai", match: (p: string) => p.startsWith(`${BASE}/ai-kouc`) },
+  { href: `${BASE}/ai-kouc`, label: "aiCoach", icon: "coach", tour: "nav-ai", match: (p: string) => p.startsWith(`${BASE}/ai-kouc`) },
 ];
 
 /**
@@ -89,7 +89,7 @@ export function PortalNav({
         aria-label={t("clientLabel")}
         aria-hidden={keyboardOpen || undefined}
       >
-        {items.map(({ href, label, Icon, tour, match }) => {
+        {items.map(({ href, label, icon, tour, match }) => {
           const active = match(pathname);
           const showDot = href === `${BASE}/chat` && hasUnread && !active;
           return (
@@ -101,12 +101,12 @@ export function PortalNav({
               aria-current={active ? "page" : undefined}
             >
               <span className={s.v6NavIconWrap}>
-                <Icon className={s.v6NavIcon} />
+                <NavIcon name={icon} className={s.v6NavIcon} />
                 {showDot && <span className={s.v6NavDot} aria-hidden="true" />}
               </span>
               {t(label)}
               {showDot && <span className={s.srOnly}>{t("newMessage")}</span>}
-              <NavLinkPendingSignal id={href} />
+              <NavLinkPendingSignal id={href} highlight />
             </Link>
           );
         })}
@@ -121,6 +121,7 @@ export function PortalNav({
           {displayName?.trim().charAt(0).toUpperCase() || "?"}
         </span>
         <span className={s.v6SideName}>{displayName?.trim() || t("profile")}</span>
+        <NavLinkPendingSignal id={`${BASE}/profil`} />
       </Link>
     </aside>
   );

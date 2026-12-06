@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { SwipeBack } from "@/app/components/SwipeBack";
@@ -63,11 +64,13 @@ export default async function RecipeEditorPage({ params }: { params: Promise<{ r
   }
 
   return (
-    // späť na zoznam receptov: na mobile potiahnutím zľava doprava, na počítači odkaz hore
+    // späť na zoznam receptov: šípka pri nadpise, na mobile aj potiahnutím zľava doprava
     <SwipeBack href="/dashboard/jedalnicky/recepty">
-      <div className={styles.pageHead}>
-        <h1>{isNew ? t("editor.newTitle") : initial.name || t("title")}</h1>
-      </div>
+      <BackHead href="/dashboard/jedalnicky/recepty">
+        <div className={styles.pageHead}>
+          <h1>{isNew ? t("editor.newTitle") : initial.name || t("title")}</h1>
+        </div>
+      </BackHead>
       <RecipesGate>
         {loaded?.status === "notReady" ? (
           <p className={r.notice} role="status">
