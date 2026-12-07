@@ -583,6 +583,8 @@ export interface PortalChatMessage {
 }
 
 export interface PortalChatData {
+  /** tréner ukončil spoluprácu (0020) — chat funguje, no klient má vedieť, že tréner nemusí odpovedať */
+  cooperationEnded?: boolean;
   messages: PortalChatMessage[];
   /** null keď sa meno trénera nepodarilo zistiť — šablóny majú fallback text bez mena. */
   trainerName: string | null;

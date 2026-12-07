@@ -23,6 +23,7 @@ import dynamic from "next/dynamic";
 import styles from "./chat.module.css";
 import { announceChatSeen } from "./chatSeenEvent";
 import type { ExerciseDetail } from "@/lib/exercises";
+import { linkify } from "@/lib/linkify";
 
 // Modal (obrázky + kroky cvičenia) len na klik — vlastný chunk, nenafukuje
 // bundle chatu pre konverzácie bez jedinej zmienky o cviku.
@@ -304,6 +305,7 @@ const MessageList = memo(function MessageList({
         // čas len na poslednej bubline súvislej série od toho istého odosielateľa
         endOfTurn: !next || next.sender !== m.sender || days[i + 1] !== days[i],
         jumbo: m.sender !== "system" && isJumboEmoji(m.body),
+        parts: linkify(m.body),
       };
     });
   }, [rows, locale, todayWord, yesterdayWord]);
@@ -320,7 +322,7 @@ const MessageList = memo(function MessageList({
     );
   }
 
-  return view.map(({ m, day, newDay, turn, endOfTurn, jumbo }) => {
+  return view.map(({ m, day, newDay, turn, endOfTurn, jumbo, parts }) => {
     const mine = m.sender === mySide;
     const pendingRow = m._pending === true;
 
@@ -343,7 +345,15 @@ const MessageList = memo(function MessageList({
           className={`${styles.row} ${mine ? styles.mine : styles.theirs} ${turn && !newDay ? styles.turn : ""} ${pendingRow ? styles.pending : ""}`}
         >
           <div className={`${styles.bubble} ${jumbo ? styles.jumbo : ""}`}>
-            {m.body}
+            {parts.map((p, i) =>
+              p.href ? (
+                <a key={i} className={styles.link} href={p.href} target="_blank" rel="noopener noreferrer nofollow">
+                  {p.text}
+                </a>
+              ) : (
+                p.text
+              ),
+            )}
             {m.exerciseRefs && m.exerciseRefs.length > 0 && (
               <div className={styles.exerciseRefs}>
                 {m.exerciseRefs.map((ref) => (
@@ -367,7 +377,7 @@ const MessageList = memo(function MessageList({
             )}
           </div>
           {(endOfTurn || pendingRow) && (
-            <span className={styles.meta}>{pendingRow ? "odosielam…" : timeOf(m.createdAt)}</span>
+            <span className={styles.meta}>{pendingRow ? t("sending") : timeOf(m.createdAt)}</span>
           )}
         </div>
       </div>

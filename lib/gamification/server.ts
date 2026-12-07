@@ -99,6 +99,32 @@ export async function syncGamification(
   trigger: BadgeTrigger,
   opts: { logId?: string | null; report?: SyncReport } = {},
 ): Promise<number> {
+  // Tréning / jedlo je v tejto chvíli už uložené — na odznaky sa pri pomalej databáze nečaká donekonečna.
+  // Výpočet je idempotentný, čo sa nestihlo, dopočíta ďalší zápis.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<number>((resolve) => {
+    timer = setTimeout(() => {
+      console.error(`syncGamification: viac než ${SYNC_BUDGET_MS} ms, pokračujem bez nej`); // i18n-ignore — log servera
+      resolve(0);
+    }, SYNC_BUDGET_MS);
+  });
+  try {
+    return await Promise.race([syncAll(supabase, ctx, trigger, opts), timeout]);
+  } catch (err) {
+    console.error("syncGamification:", err instanceof Error ? err.message : err);
+    return 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+const SYNC_BUDGET_MS = 10_000;
+
+async function syncAll(
+  supabase: Sb,
+  ctx: SyncContext,
+  trigger: BadgeTrigger,
+  opts: { logId?: string | null; report?: SyncReport },
+): Promise<number> {
   let fresh = 0;
   const report: SyncReport = opts.report ?? emptyReport();
   try {

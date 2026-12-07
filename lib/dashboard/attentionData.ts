@@ -9,6 +9,7 @@ import { getLateStatusByClient } from "@/lib/dashboard/lateStatus";
 import { getFoodLogStatusByClient, NO_FOOD_LOG_THRESHOLD_DAYS } from "@/lib/dashboard/foodLogStatus";
 import { getHealthDigest } from "@/lib/dashboard/healthDigest";
 import { getActiveDismissals } from "@/lib/dashboard/dismissals";
+import { getSafetyAlerts } from "@/lib/dashboard/safetyAlerts";
 import { getTranslations } from "next-intl/server";
 import { describeAchievement, loadAchievementsFeed } from "@/lib/gamification/trainerFeed";
 import {
@@ -78,6 +79,7 @@ export async function loadAttention(): Promise<AttentionData | null> {
     digest,
     dismissed,
     tGam,
+    safetyAlerts,
   ] = await Promise.all([
     supabase
       .from("clients")
@@ -121,6 +123,7 @@ export async function loadAttention(): Promise<AttentionData | null> {
     getHealthDigest(supabase, user.id),
     getActiveDismissals(supabase, user.id),
     getTranslations("gamification"),
+    getSafetyAlerts(supabase, user.id),
   ]);
   if (clientsErr || unreadErr) return null;
 
@@ -177,6 +180,7 @@ export async function loadAttention(): Promise<AttentionData | null> {
 
   return applyDismissals(
     {
+      safety: safetyAlerts.map((a) => ({ ...a, name: nameOf.get(a.clientId) ?? "Klient" })), // i18n-ignore — rezerva, keď meno chýba
       noFoodLog,
       ownMacros,
       unread: unreadRows?.length ?? 0,

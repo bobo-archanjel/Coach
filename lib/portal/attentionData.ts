@@ -5,6 +5,7 @@
 
 import "server-only";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { trainerAllowsCoach } from "@/lib/billing/server";
 import { withColumnFallback } from "@/lib/columnFallback";
 import { getActivePortalDismissals } from "@/lib/portal/dismissals";
 import {
@@ -19,6 +20,9 @@ import {
   type AttentionComment,
   HIGH_FIVE_WINDOW_DAYS,
   planDismissKey,
+  planEditDismissKey,
+  aiCheckinDismissKey,
+  AI_CHECKIN_WINDOW_DAYS,
   APPOINTMENT_REMINDER_HOURS,
   NEW_PLAN_WINDOW_DAYS,
   type PortalAttentionData,
@@ -39,7 +43,7 @@ const PREVIEW_DATA: PortalAttentionData = {
   newPlans: [{ id: "p1", name: "Hypertrofia — 4 dni/týždeň", key: planDismissKey("p1") }],
   newMealPlans: [],
   appointments: [
-    { id: "a1", title: "Konzultácia", startsAt: new Date(Date.now() + 20 * 3_600_000).toISOString(), key: apptDismissKey("a1") },
+    { id: "a1", title: "Konzultácia", startsAt: new Date(Date.now() + 20 * 3_600_000).toISOString(), key: apptDismissKey("a1", "") },
   ],
 };
 // i18n-ignore-end
@@ -55,7 +59,7 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
 
   const { data: client, error: clientErr } = await supabase
     .from("clients")
-    .select("id, trainer_id")
+    .select("id, trainer_id, ended_at, last_proactive_checkin_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -67,27 +71,33 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
   const reminderUntilIso = new Date(Date.now() + APPOINTMENT_REMINDER_HOURS * 3_600_000).toISOString();
   const newPlanSinceIso = new Date(Date.now() - NEW_PLAN_WINDOW_DAYS * 86_400_000).toISOString();
 
+  const checkinAt = client.last_proactive_checkin_at as string | null;
+  const recentCheckin = !!checkinAt && !client.ended_at && Date.parse(checkinAt) >= Date.now() - AI_CHECKIN_WINDOW_DAYS * 86_400_000;
+
   // Klient bez trénera chat nemá (Chat ukáže „Zatiaľ bez trénera“) — systémové správy
   // (napr. GDPR zmazanie/zrušenie) by sa ukazovali ako „neprečítané správy od trénera“,
   // ktoré nemá kde prečítať. Počítajú sa len pri prepojenom trénerovi.
-  const noMessages = Promise.resolve({ count: 0, error: null });
-  const [{ count: unread, error: unreadErr }, plans, meals, appts, dismissed, fives, commentRows, macroRes] = await Promise.all([
+  const noMessages = Promise.resolve({ data: [] as { sender: string }[], count: 0, error: null });
+  const [{ data: unreadRows, count: unread, error: unreadErr }, plans, meals, appts, dismissed, fives, commentRows, macroRes, coachAllowed] = await Promise.all([
     client.trainer_id
       ? supabase
           .from("messages")
-          .select("id", { count: "exact", head: true })
+          .select("sender", { count: "exact" })
           .eq("client_id", client.id)
           .in("sender", ["trainer", "system"])
           .is("read_at", null)
+          .limit(1000)
       : noMessages,
-    supabase
-      .from("workout_plans")
-      .select("id, name")
-      .eq("client_id", client.id)
-      .eq("published", true)
-      .gte("created_at", newPlanSinceIso)
-      .order("created_at", { ascending: false })
-      .limit(PLAN_FETCH_LIMIT),
+    // tréningové plány: rovnaký princíp ako jedálničky nižšie (0102; pred migráciou created_at)
+    withColumnFallback(
+      ["id, name, created_at, published_at, content_updated_at", "id, name, created_at"],
+      (cols) => {
+        const q = supabase.from("workout_plans").select(cols).eq("client_id", client.id).eq("published", true);
+        return cols.includes("published_at")
+          ? q.or(`published_at.gte.${newPlanSinceIso},content_updated_at.gte.${newPlanSinceIso}`).order("published_at", { ascending: false }).limit(PLAN_FETCH_LIMIT)
+          : q.gte("created_at", newPlanSinceIso).order("created_at", { ascending: false }).limit(PLAN_FETCH_LIMIT);
+      },
+    ).then(({ res }) => res),
     // jedálničky: „nový“ = zverejnený v okne (published_at, 0101; pred migráciou created_at), „upravený“ =
     // content_updated_at v okne. Stĺpce 0101 pred migráciou chýbajú → fallback na created_at.
     withColumnFallback(
@@ -140,26 +150,23 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
           .gte("updated_at", newPlanSinceIso)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    // AI Kouč sa ozval v okne a klient ho má dostupného (tarifa trénera)
+    recentCheckin && client.trainer_id ? trainerAllowsCoach(client.trainer_id) : Promise.resolve(false),
   ]);
   if (unreadErr || plans.error || meals.error || appts.error) return null;
 
-  // „nový“ / „upravený“ jedálniček z jedného dopytu; zverejnený a hneď upravený ukáže len „nový“
-  const mealRows = (meals.data ?? []) as unknown as { id: string; name: string; created_at: string; published_at?: string | null; content_updated_at?: string | null }[];
   const sinceMs = Date.parse(newPlanSinceIso);
-  const newMealPlans = mealRows
-    .filter((p) => Date.parse(p.published_at ?? p.created_at) >= sinceMs)
-    .map((p) => ({ id: p.id, name: p.name, key: mealDismissKey(p.id) }));
-  const newMealIds = new Set(newMealPlans.filter((p) => !dismissed.has(p.key)).map((p) => p.id));
-  const editedMealPlans = mealRows
-    .filter((p) => p.content_updated_at && Date.parse(p.content_updated_at) >= sinceMs && !newMealIds.has(p.id))
-    .sort((a, b) => Date.parse(b.content_updated_at as string) - Date.parse(a.content_updated_at as string))
-    .map((p) => ({ id: p.id, name: p.name, key: mealEditDismissKey(p.id, p.content_updated_at as string) }));
+  const { fresh: newPlans, edited: editedPlans } = splitPlans(plans.data as unknown as PlanRow[] | null, sinceMs, dismissed, planDismissKey, planEditDismissKey);
+  const { fresh: newMealPlans, edited: editedMealPlans } = splitPlans(meals.data as unknown as PlanRow[] | null, sinceMs, dismissed, mealDismissKey, mealEditDismissKey);
   const macroRow = macroRes.error ? null : (macroRes.data as { calories_target: number | string; updated_at: string } | null);
 
   const view = applyPortalDismissals(
     {
       unread: unread ?? 0,
-      newPlans: (plans.data ?? []).map((p) => ({ id: p.id, name: p.name, key: planDismissKey(p.id) })),
+      unreadSystem: (unreadRows ?? []).filter((m) => m.sender === "system").length,
+      newPlans,
+      editedPlans,
+      aiCheckin: coachAllowed && checkinAt ? { key: aiCheckinDismissKey(checkinAt) } : null,
       newMealPlans,
       editedMealPlans,
       macro: macroRow ? { caloriesTarget: Number(macroRow.calories_target) || 0, key: macroDismissKey(macroRow.updated_at) } : null,
@@ -175,13 +182,35 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
         id: a.id,
         title: a.title,
         startsAt: a.starts_at,
-        key: apptDismissKey(a.id),
+        key: apptDismissKey(a.id, a.starts_at),
       })),
     },
     dismissed,
   );
   // skryté sa odfiltrovali PRED orezaním — viac než PLAN_SHOW_LIMIT skrytých plánov nezatieni nový
-  return { ...view, newPlans: view.newPlans.slice(0, PLAN_SHOW_LIMIT), newMealPlans: view.newMealPlans.slice(0, PLAN_SHOW_LIMIT), editedMealPlans: (view.editedMealPlans ?? []).slice(0, PLAN_SHOW_LIMIT) };
+  return { ...view, newPlans: view.newPlans.slice(0, PLAN_SHOW_LIMIT), editedPlans: (view.editedPlans ?? []).slice(0, PLAN_SHOW_LIMIT), newMealPlans: view.newMealPlans.slice(0, PLAN_SHOW_LIMIT), editedMealPlans: (view.editedMealPlans ?? []).slice(0, PLAN_SHOW_LIMIT) };
+}
+
+type PlanRow = { id: string; name: string; created_at: string; published_at?: string | null; content_updated_at?: string | null };
+
+/** „Nový“ a „upravený“ plán / jedálniček z jedného dopytu; zverejnený a hneď upravený ukáže len „nový“. */
+function splitPlans(
+  rows: PlanRow[] | null,
+  sinceMs: number,
+  dismissed: ReadonlySet<string>,
+  newKey: (id: string) => string,
+  editKey: (id: string, updatedAtIso: string) => string,
+) {
+  const all = rows ?? [];
+  const fresh = all
+    .filter((p) => Date.parse(p.published_at ?? p.created_at) >= sinceMs)
+    .map((p) => ({ id: p.id, name: p.name, key: newKey(p.id) }));
+  const freshIds = new Set(fresh.filter((p) => !dismissed.has(p.key)).map((p) => p.id));
+  const edited = all
+    .filter((p) => p.content_updated_at && Date.parse(p.content_updated_at) >= sinceMs && !freshIds.has(p.id))
+    .sort((a, b) => Date.parse(b.content_updated_at as string) - Date.parse(a.content_updated_at as string))
+    .map((p) => ({ id: p.id, name: p.name, key: editKey(p.id, p.content_updated_at as string) }));
+  return { fresh, edited };
 }
 
 type CommentRow = {

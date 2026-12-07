@@ -20,7 +20,7 @@
     "@vercel/speed-insights": "^2.1.0",
     "barcode-detector": "^3.2.2",
     "motion": "^13.2.0",
-    "next": "^15.1.0",
+    "next": "^15.5.29",
     "next-intl": "4.14.9",
     "nodemailer": "^10.6.1",
     "pdf-lib": "^1.17.1",
@@ -41,7 +41,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.17.0",
-    "eslint-config-next": "^15.1.0",
+    "eslint-config-next": "^15.5.29",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0"
   },

@@ -93,6 +93,25 @@ async function writeErr(error: { code?: string; message?: string }, ownEvent: bo
   return dbErr(error, "actions");
 }
 
+/** Oznámi klientovi presun / zrušenie termínu (správa v chate + zvonček, 0102). Chyba nikdy nezhodí zápis termínu. */
+async function notifyClient(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  clientId: string,
+  kind: "moved" | "cancelled",
+  title: string,
+  startsAt: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("notify_appointment_change", {
+    p_client_id: clientId,
+    p_kind: kind,
+    p_title: title,
+    p_starts_at: startsAt,
+  });
+  if (error) console.error("notify_appointment_change:", error.message);
+}
+
+const isFuture = (iso: string) => Date.parse(iso) > Date.now();
+
 export async function createAppointmentAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
   const blocked = await trainerBlock();
   if (blocked) return { error: blocked };
@@ -142,6 +161,14 @@ export async function updateAppointmentAction(_prevState: ActionState, formData:
   const checked = await validateAppointment(supabase, user.id, values);
   if ("error" in checked) return { error: checked.error, values };
 
+  // pôvodný stav — podľa neho sa klientovi oznámi presun (alebo zrušenie, keď termín dostal iný klient)
+  const { data: before } = await supabase
+    .from("appointments")
+    .select("client_id, title, starts_at")
+    .eq("id", appointmentId)
+    .eq("trainer_id", user.id)
+    .maybeSingle();
+
   const { data, error } = await supabase
     .from("appointments")
     .update(checked.row)
@@ -151,6 +178,13 @@ export async function updateAppointmentAction(_prevState: ActionState, formData:
     .maybeSingle();
   if (error) return { error: await writeErr(error, !checked.row.client_id), values };
   if (!data) return { error: await tErr("calendar.appointmentNotFound"), values };
+
+  const { row } = checked;
+  if (before?.client_id && before.client_id !== row.client_id) {
+    if (isFuture(before.starts_at)) await notifyClient(supabase, before.client_id, "cancelled", before.title, before.starts_at);
+  } else if (before?.client_id && Date.parse(before.starts_at) !== Date.parse(row.starts_at) && isFuture(row.starts_at)) {
+    await notifyClient(supabase, before.client_id, "moved", row.title, row.starts_at);
+  }
 
   revalidatePath("/dashboard/kalendar");
   return ok;
@@ -164,6 +198,16 @@ export async function deleteAppointmentAction(appointmentId: string): Promise<vo
   } = await supabase.auth.getUser();
   if (!user || !appointmentId) return;
 
-  const { error } = await supabase.from("appointments").delete().eq("id", appointmentId).eq("trainer_id", user.id);
-  if (!error) revalidatePath("/dashboard/kalendar");
+  const { data: deleted, error } = await supabase
+    .from("appointments")
+    .delete()
+    .eq("id", appointmentId)
+    .eq("trainer_id", user.id)
+    .select("client_id, title, starts_at")
+    .maybeSingle();
+  if (error) return;
+  if (deleted?.client_id && isFuture(deleted.starts_at)) {
+    await notifyClient(supabase, deleted.client_id, "cancelled", deleted.title, deleted.starts_at);
+  }
+  revalidatePath("/dashboard/kalendar");
 }

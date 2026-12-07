@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { getUserLocale } from "@/lib/i18n/server";
 import { MONTH_SHORT, WEEKDAY_SHORT } from "@/lib/i18n/dates";
+import { localizeSystemMessage } from "@/lib/i18n/systemMessages";
 import { tErr } from "@/lib/i18n/serverErrors";
 import { createClient, getMyClient, getProfile, getUser } from "@/lib/supabase/server";
 import { getGlobalExerciseRows } from "@/lib/exerciseLibrary";
@@ -1454,7 +1455,7 @@ export async function getPortalChat(): Promise<PortalChatResult> {
 
     const trainerName = firstNameOf((client.trainer as unknown as { full_name: string | null } | null)?.full_name);
 
-    const data: PortalChatData = { messages, trainerName };
+    const data: PortalChatData = { messages, trainerName, cooperationEnded: Boolean(client.ended_at) };
     return { state: "ok", data };
   } catch (err) {
     return { state: "error", message: err instanceof Error ? err.message : await tErr("portal.unknownLoad") };
@@ -1494,11 +1495,13 @@ export async function getPortalAiChat(): Promise<PortalAiChatResult> {
       .limit(300);
     if (msgErr) return { state: "error", message: await dbErr(msgErr, "data") };
 
+    const locale = await getUserLocale();
     const messages: PortalAiChatMessage[] = [...(rows ?? [])].reverse().map((m) => ({
       id: m.id,
       role: m.role as "user" | "assistant",
       // staršie odpovede sa uložili ešte s markdownom (pred stripMarkdown v chat.ts)
-      body: m.role === "assistant" ? stripMarkdown(m.content) : m.content,
+      // správa, ktorou sa Kouč ozval sám (cron, 0100), je v DB po slovensky — preloží sa pri čítaní
+      body: m.role === "assistant" ? localizeSystemMessage(stripMarkdown(m.content), locale) : m.content,
       createdAt: m.created_at,
       escalated: m.escalated ?? false,
       ...splitExerciseRefs(m.exercise_refs),

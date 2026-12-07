@@ -3,9 +3,9 @@
   "selectAll": "Vybrať všetkých ({count})",
   "bodyPlaceholder": "Text správy pre vybraných klientov…",
   "sending": "Odosielam…",
-  "sendTo": "Odoslať {count} klientom",
+  "sendTo": "Odoslať {count, plural, one {# klientovi} other {# klientom}}",
   "send": "Odoslať",
-  "sentTo": "Odoslané {count} klientom.",
+  "sentTo": "Odoslané {count, plural, one {# klientovi} other {# klientom}}.",
   "backToInbox": "← Späť na schránku",
   "bulk": "Hromadná správa",
   "title": "Správy",
@@ -22,5 +22,6 @@
   "placeholder": "Napíš správu…",
   "pickTitle": "Vyber konverzáciu",
   "pickText": "Klikni na klienta v zozname a otvor jeho vlákno.",
-  "you": "Ty: "
+  "you": "Ty: ",
+  "cooperationEnded": "Spolupráca s klientom je ukončená. Správy mu stále prídu, obnoviť ju môžeš v jeho detaile."
 }
