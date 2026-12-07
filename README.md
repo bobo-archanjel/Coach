@@ -75,6 +75,13 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-07** — **Jedálničky: opravy z QA + nové notifikácie výživy** (`feature/jedalnicky-qa-opravy`, **migrácia `0101_jedalnicky_qa_opravy.sql`**).
+  - Makro cieľ po odpojení a opätovnom pridaní klienta sa dá znova uložiť (aktuálny tréner prevezme osirelý riadok `nutrition_profiles`, formulár je predvyplnený); ručné makrá kontrolujú tarifu; po odpojení klient vidí „Pôvodne od trénera“.
+  - Tréner vidí záznamy jedla klienta až od spárovania (`clients.paired_at`). Účet po zmazaní na žiadosť klienta sa dovytvorí (portál ani Profil sa nezaseknú).
+  - Týždenný e-mail formátuje ICU plurály (predtým surový text). Recept v jedálničku nesie snapshot obsahu — karta u klienta sedí s gramážou aj po úprave receptu.
+  - Drobnosti: kcal v dialógu receptu = položka, PDF nákupný zoznam v ml, import receptu maže starú chybu, „1,5 porcie“, „Názov jedálnička“, tlačidlo poslať na mobile cez celý riadok.
+  - Zvonček klienta: nový jedálniček podľa `published_at` s odkazom `/portal/strava?plan=`, „Tréner upravil jedálniček“ (`content_updated_at`), „Tréner ti upravil makro cieľ“; skryté plány nezatienia nové. Zvonček trénera: „si nastavil/-a vlastné makrá“, „nezapisuje stravu“ (≥ 5 dní). Testy `zvoncek-strava`, `attention-strava`, `recept-snapshot-v-jedalnicku`, `jedalnicky-makra-po-odpojeni`.
+
 - **2026-12-07** — **QA agenti v repozitári** (`feature/qa-agents`, bez migrácie).
   - `.claude/agents/qa-trener.md` a `qa-klient.md` — párový QA test v reálnom prehliadači (tréner `/dashboard`, klient `/portal` na mobile), synchronizácia cez append-only `qa-results/<téma>-sync.md`, findingy v `qa-results/<téma>-findings-*.md` (gitignored). Kód appky nemenia.
   - `scripts/qa-env.sh up|down|status` — spustí 2× `next dev` (3010/3020, oddelený `QA_DIST_DIR`) + 2× browser server (4010/4020), server na :3000 nechá na pokoji a vráti `tsconfig.json`/`next-env.d.ts`. `QA_HEADED=1` = viditeľné okná.

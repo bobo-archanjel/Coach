@@ -12,6 +12,7 @@ import { applyManualMacros, calculateNutrition, validateManualMacros, validateNu
 import { loadStaples } from "@/lib/foodStaples";
 import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
 import { isPortionUnit, MAX_PORTION_GRAMS, portionGrams, type PortionUnit } from "@/lib/portions";
+import { isValidPlanServings, parseRecipeSnapshot } from "@/lib/recipes";
 import { deleteMealTemplate, saveOwnMealPlanAsTemplate } from "@/lib/templates";
 import type { MealPlanEntryData, PortalFoodOption } from "@/lib/portal/types";
 import {
@@ -34,6 +35,7 @@ const ok: MealActionState = { error: null };
 
 const FOOD_NAME_MAX = 120;
 const ENTRY_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export interface ClientMealDraft {
   name: string;
@@ -155,7 +157,18 @@ function cleanEntry(raw: MealPlanEntryData, food: FoodRow | undefined): MealPlan
     protein_100g: protein,
     carbs_100g: carbs,
     fat_100g: fat,
+    ...recipeFields(raw),
   };
+}
+
+/**
+ * Receptová položka (z jedálnička trénera / šablóny) ostáva receptovou aj po úprave klientom: recipe_id + porcie +
+ * snapshot obsahu (overený a orezaný ako pri trénerovi). Neplatné polia sa ticho zahodia — položka je potom obyčajná.
+ */
+function recipeFields(raw: MealPlanEntryData): Pick<MealPlanEntryData, "recipe_id" | "recipe_servings" | "recipe_snapshot"> {
+  if (typeof raw.recipe_id !== "string" || !UUID_RE.test(raw.recipe_id) || !isValidPlanServings(raw.recipe_servings)) return {};
+  const snap = parseRecipeSnapshot(raw.recipe_snapshot);
+  return { recipe_id: raw.recipe_id, recipe_servings: raw.recipe_servings, ...(snap ? { recipe_snapshot: snap } : {}) };
 }
 
 /**

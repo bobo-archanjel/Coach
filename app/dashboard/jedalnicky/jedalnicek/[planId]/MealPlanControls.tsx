@@ -136,7 +136,7 @@ export function MealPublishActions({
         </>
       ) : (
         <>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => void publish()} disabled={pending || saving}>
+          <button type="button" className={`btn btn-primary btn-sm ${styles.templateFull}`} onClick={() => void publish()} disabled={pending || saving}>
             {/* Krátko — dlhý text sa v polovičnej šírke na telefóne lámal („Uložiť a poslať"). */}
             {saving
               ? t("saving")
@@ -150,7 +150,7 @@ export function MealPublishActions({
                     ? t("saveAndSend")
                     : t("sendToClient")}
           </button>
-          <button type="button" className="btn btn-ghost btn-sm btn-danger" onClick={() => del.setConfirming(true)}>
+          <button type="button" className={`btn btn-ghost btn-sm btn-danger ${styles.templateFull}`} onClick={() => del.setConfirming(true)}>
             {t("deleteDraft")}
           </button>
         </>

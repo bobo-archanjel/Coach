@@ -75,7 +75,7 @@
     "notFound": "Jedálniček sa nenašiel.",
     "missingId": "Chýba ID jedálnička.",
     "nameRequired": "Zadaj názov jedálnička.",
-    "nameRequired2": "Zadaj názov jedálničku.",
+    "nameRequired2": "Zadaj názov jedálnička.",
     "chooseSex": "Vyber pohlavie.",
     "ownMacrosNotReady": "Makrá sa zatiaľ nedajú uložiť — funkcia ešte nie je pripravená. Skús to neskôr.",
     "ownMacrosMissing": "Vlastné makrá si zatiaľ nemáš čo prepnúť — najprv si ich nastav.",
@@ -128,7 +128,7 @@
     "mealCreateFailed": "Jedálniček sa nepodarilo vytvoriť.",
     "missingTemplate": "Chýba šablóna.",
     "draftFailed": "Koncept sa nepodarilo vytvoriť.",
-    "missingMealId": "Chýba ID jedálničku.",
+    "missingMealId": "Chýba ID jedálnička.",
     "onlyOwnMeal": "Tento jedálniček sa nedá uložiť ako šablóna."
   },
   "analytics": {

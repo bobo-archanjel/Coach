@@ -24,6 +24,15 @@ export const DISMISS_LATE_DAYS = 7;
 export const ONBOARDING_DISMISS_KEY = "onboarding";
 
 export const lateDismissKey = (clientId: string, since: string) => `late:${clientId}:${since}`;
+/** Klient nezapisuje stravu (≥ 5 dní): `since` = dátum posledného zápisu / pridelenia — nový zápis posunie kľúč, nové meškanie svieti znova. */
+export const noFoodLogDismissKey = (clientId: string, since: string) => `nolog:${clientId}:${since}`;
+/** Klient si nastavil / upravil vlastné makrá: kľúč nesie čas poslednej úpravy, takže nová úprava vyskočí znova. */
+export const ownMacrosDismissKey = (clientId: string, updatedAtIso: string) =>
+  `cmacro:${clientId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
+/** Vlastné makrá klienta sa vo zvončeku ukazujú len takto dlho od poslednej úpravy. */
+export const OWN_MACROS_WINDOW_DAYS = 14;
+/** Odkaz do výživy v detaile klienta (záložka Jedálničky). */
+export const clientNutritionHref = (clientId: string) => `/dashboard/klienti/${clientId}?sekcia=jedalnicky`;
 export const digestDismissKey = (weekStart: string) => `digest:${weekStart}`;
 export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
 /** Úspech klienta (rekord / odznak / splnená výzva) bez high five. Staré kľúče `chal:` ostávajú platné (KEY_PATTERN). */
@@ -36,7 +45,7 @@ export const HIGH_FIVE_SENT_EVENT = "fitpilot:high-five-sent";
 /** Termín sa ukáže vo zvončeku trénera (aj klienta) deň vopred — od tohto počtu hodín pred začiatkom. */
 export const APPOINTMENT_REMINDER_HOURS = 24;
 
-const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|appt:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|onboarding)$/;
+const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|nolog:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|cmacro:[\w-]{1,80}|appt:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|onboarding)$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -79,7 +88,20 @@ export interface AttentionAchievement {
   key: string;
 }
 
+/** Klient si nastavil / upravil vlastné makrá (client_macro_goals, 0089). */
+export interface AttentionOwnMacros {
+  id: string;
+  name: string;
+  caloriesTarget: number;
+  /** kľúč skrytia (ownMacrosDismissKey) */
+  key: string;
+}
+
 export interface AttentionData {
+  /** klienti s trénerovým jedálničkom/makrami, ktorí ≥ 5 dní nezapisujú stravu (voliteľné) */
+  noFoodLog?: AttentionLateClient[];
+  /** klienti, ktorí si nastavili vlastné makrá (voliteľné — chýba pred migráciou 0089) */
+  ownMacros?: AttentionOwnMacros[];
   /** noví záujemcovia z verejnej stránky (voliteľné — chýba pred migráciou 0083 / bez Business) */
   newLeads?: number;
   /** úspechy klientov bez high five (voliteľné — chýba pred migráciou 0078) */
@@ -105,6 +127,8 @@ export function applyDismissals(data: AttentionData, dismissed: ReadonlySet<stri
     appointments: data.appointments?.filter((a) => !dismissed.has(a.key)),
     achievements: data.achievements?.filter((c) => !dismissed.has(c.key)),
     late: data.late.filter((c) => !dismissed.has(c.key)),
+    noFoodLog: data.noFoodLog?.filter((c) => !dismissed.has(c.key)),
+    ownMacros: data.ownMacros?.filter((c) => !dismissed.has(c.key)),
     digest: data.digest && !dismissed.has(data.digest.key) ? data.digest : null,
   };
 }
@@ -120,7 +144,7 @@ export interface AttentionLink {
 }
 
 export interface AttentionItem {
-  id: "messages" | "appointments" | "late" | "digest" | "achievements" | "leads";
+  id: "messages" | "appointments" | "late" | "noFoodLog" | "ownMacros" | "digest" | "achievements" | "leads";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky, napr. konkrétni meškajúci klienti) */
@@ -136,12 +160,17 @@ export interface AttentionItem {
 /** Predvolený názov termínu v DB (kalendar/actions.ts, keď tréner názov nezadá) — nie text UI. */
 const DEFAULT_APPT_TITLE = "Termín"; // i18n-ignore
 
+/** „2 400“ — medzery po tisícoch podľa jazyka (nezalomiteľná medzera ako v Intl). */
+export function formatKcal(kcal: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale === "cs" ? "cs-CZ" : "sk-SK", { maximumFractionDigits: 0 }).format(kcal);
+}
+
 /** Koľko konkrétnych klientov sa vypíše pod položkou "meškajú"; zvyšok je "a ďalší N". */
 const MAX_LINKS = 4;
 
 /** Počet na odznaku zvončeka: neprečítané správy + blížiace sa termíny + meškajúci klienti + klienti so zhoršením. */
 export function attentionTotal(data: AttentionData): number {
-  return data.unread + (data.appointments?.length ?? 0) + data.late.length + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0);
+  return data.unread + (data.appointments?.length ?? 0) + data.late.length + (data.noFoodLog?.length ?? 0) + (data.ownMacros?.length ?? 0) + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0);
 }
 
 /**
@@ -264,6 +293,52 @@ export function buildAttentionItems(data: AttentionData, locale: Locale = "sk"):
       links,
       markRead: false,
       dismiss: { keys: data.late.map((c) => c.key), days: DISMISS_LATE_DAYS },
+    });
+  }
+
+  const noLog = data.noFoodLog ?? [];
+  if (noLog.length > 0) {
+    const shown = noLog.slice(0, MAX_LINKS);
+    const links: AttentionLink[] = shown.map((c) => ({
+      label: c.name,
+      meta: t("trainer.daysWithoutLog", { count: c.days }),
+      href: clientNutritionHref(c.id),
+      dismissKey: c.key,
+    }));
+    if (noLog.length > shown.length) {
+      links.push({ label: t("andMore", { count: noLog.length - shown.length }), meta: "", href: "/dashboard" });
+    }
+    items.push({
+      id: "noFoodLog",
+      tone: "alert",
+      title: t("trainer.noFoodLog", { count: noLog.length }),
+      href: null,
+      links,
+      markRead: false,
+      dismiss: { keys: noLog.map((c) => c.key), days: DISMISS_LATE_DAYS },
+    });
+  }
+
+  const macros = data.ownMacros ?? [];
+  if (macros.length > 0) {
+    const shown = macros.slice(0, MAX_LINKS);
+    const links: AttentionLink[] = shown.map((c) => ({
+      label: c.name,
+      meta: t("trainer.ownMacrosKcal", { kcal: formatKcal(c.caloriesTarget, locale) }),
+      href: clientNutritionHref(c.id),
+      dismissKey: c.key,
+    }));
+    if (macros.length > shown.length) {
+      links.push({ label: t("andMore", { count: macros.length - shown.length }), meta: "", href: "/dashboard" });
+    }
+    items.push({
+      id: "ownMacros",
+      tone: "watch",
+      title: t("trainer.ownMacros", { count: macros.length }),
+      href: null,
+      links,
+      markRead: false,
+      dismiss: { keys: macros.map((c) => c.key), days: null },
     });
   }
 

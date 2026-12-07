@@ -49,24 +49,25 @@ function macrosOf(e: MealPlanReportEntry) {
 }
 
 /**
- * Nákupný zoznam — gramáže rovnakej potraviny zlúčené naprieč VŠETKÝMI dňami plánu
- * (každý deň sa počíta raz). Kľúč je názov bez ohľadu na veľkosť písmen/medzery,
- * zobrazí sa prvý výskyt tak, ako ho tréner napísal.
+ * Nákupný zoznam — množstvá rovnakej potraviny zlúčené naprieč VŠETKÝMI dňami plánu
+ * (každý deň sa počíta raz). Kľúč je názov bez ohľadu na veľkosť písmen/medzery + základná jednotka potraviny
+ * (g/ml; mlieko v ml sa nesmie vypísať v gramoch), zobrazí sa prvý výskyt tak, ako ho tréner napísal.
  */
-export function buildShoppingList(days: MealPlanReportDay[]): { name: string; grams: number }[] {
-  const byKey = new Map<string, { name: string; grams: number }>();
+export function buildShoppingList(days: MealPlanReportDay[]): { name: string; grams: number; unit: "g" | "ml" }[] {
+  const byKey = new Map<string, { name: string; grams: number; unit: "g" | "ml" }>();
   for (const day of days) {
     for (const e of day.meals) {
       const name = (e.food_name ?? "").trim();
       const grams = num(e.grams);
       if (!name || grams <= 0) continue;
-      const key = name.toLocaleLowerCase("sk");
+      const unit: "g" | "ml" = e.portion_base === "ml" || e.portion_unit === "ml" ? "ml" : "g";
+      const key = `${name.toLocaleLowerCase("sk")}|${unit}`;
       const cur = byKey.get(key);
       if (cur) cur.grams += grams;
-      else byKey.set(key, { name, grams });
+      else byKey.set(key, { name, grams, unit });
     }
   }
-  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "sk"));
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "sk") || a.unit.localeCompare(b.unit));
 }
 
 export async function generateMealPlanPdf(input: MealPlanReportInput, locale: Locale = "sk", brand: PdfBrand | null = null): Promise<Uint8Array> {
@@ -147,7 +148,7 @@ export async function generateMealPlanPdf(input: MealPlanReportInput, locale: Lo
       aside: t("meal.items", { count: shopping.length }),
       subtitle: t("meal.shoppingHint"),
       columns: SHOPPING_COLUMNS,
-      rows: shopping.map((s) => ({ cells: [s.name, `${Math.round(s.grams)} g`] })),
+      rows: shopping.map((s) => ({ cells: [s.name, `${Math.round(s.grams)} ${s.unit}`] })),
     });
   }
 

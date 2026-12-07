@@ -8,11 +8,11 @@ import { AlertIcon, Notice } from "../Notice";
 /* /portal/strava — makro cieľ, aktívny jedálniček (od trénera alebo vlastný) a builder
    vlastného jedálnička (NutritionSection, getPortalNutrition). */
 
-export default async function StravaPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-  const { preview } = await searchParams;
+export default async function StravaPage({ searchParams }: { searchParams: Promise<{ preview?: string; plan?: string }> }) {
+  const { preview, plan } = await searchParams;
   const previewData = preview ? previewResult(preview) : null;
   const [result, tp, t] = await Promise.all([
-    previewData ?? getPortalNutrition(),
+    previewData ?? getPortalNutrition(plan),
     getTranslations("portal"),
     getTranslations("portal.nutrition"),
   ]);

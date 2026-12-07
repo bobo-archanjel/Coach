@@ -6,7 +6,7 @@ import { BuilderDialog } from "@/app/components/BuilderDialog";
 import { AppLink as Link } from "@/app/components/AppLink";
 import d from "@/app/components/builderDialog.module.css";
 import r from "../../recepty/recepty.module.css";
-import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
+import { MEAL_SLOT_ORDER, scaleFoodMacros, type MealSlot } from "@/lib/meals";
 import { MAX_PORTION_GRAMS } from "@/lib/portions";
 import { RECIPE_MAX_PLAN_SERVINGS } from "@/lib/recipes";
 import type { RecipeCardData } from "@/lib/recipesData";
@@ -52,7 +52,8 @@ export function AddRecipeDialog({
 
   const grams = picked ? Math.round(picked.perServing.grams * servings * 10) / 10 : 0;
   const tooHeavy = grams > MAX_PORTION_GRAMS;
-  const kcal = picked ? Math.round(picked.perServing.kcal * servings) : 0;
+  // rovnako ako uložená položka (makrá na 100 g × gramáž, zaokrúhlené raz na konci) — inak by dialóg ukázal o 1 kcal viac
+  const kcal = picked ? scaleFoodMacros(picked.per100g, grams).kcal : 0;
 
   return (
     <BuilderDialog title={t("title")} closeLabel={t("close")} onClose={onClose}>
