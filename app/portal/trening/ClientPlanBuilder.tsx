@@ -1,5 +1,6 @@
 "use client";
 
+import { BackHead } from "@/app/components/Back";
 import { SwipeBack } from "@/app/components/SwipeBack";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -452,37 +453,41 @@ export function ClientPlanBuilder({
   const positions = activeDay ? supersetPositions(activeDay.exercises) : [];
 
   return (
-    // Späť (zatvoriť builder bez uloženia): potiahnutie zľava doprava na mobile, späť v
-    // prehliadači alebo „Tréning“ v menu (TrainingSection, ?tvorba) — tlačidlo „Späť“ tu nie je.
+    // Späť (zatvoriť builder bez uloženia): šípka pri názve, potiahnutie zľava doprava na mobile,
+    // späť v prehliadači alebo „Tréning“ v menu (TrainingSection, ?tvorba).
     <SwipeBack onBack={onCancel}>
       <section aria-label={readOnly ? t("previewAria") : initial ? t("editAria") : t("newAria")} className={styles.trWrap}>
         {readOnly ? (
           <>
-            <div className={styles.trNameField}>
-              <span className={styles.panelLabel}>{t("planName")}</span>
-              {/* v náhľade nie je hlavička „Tréning“ — názov plánu je nadpis stránky */}
-            <h1 className={styles.trNameStatic}>{name}</h1>
-            </div>
+            <BackHead onClick={onCancel}>
+              <div className={styles.trNameField}>
+                <span className={styles.panelLabel}>{t("planName")}</span>
+                {/* v náhľade nie je hlavička „Tréning“ — názov plánu je nadpis stránky */}
+                <h1 className={styles.trNameStatic}>{name}</h1>
+              </div>
+            </BackHead>
             <ReviewOverview review={review} error={reviewError} onRetry={loadReview} />
           </>
         ) : (
-        <label className={styles.trNameField} data-tour="cbuilder-name">
-          <span className={styles.panelLabel}>{t("planName")}</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              // Hláška o chýbajúcom názve nemá visieť, keď ho klient už dopĺňa (QA 2026-09-23).
-              if (error === t("planNameRequired")) setError(null);
-            }}
-            placeholder={t("namePlaceholder")}
-            maxLength={60}
-            className={styles.trNameInput}
-            ref={nameRef}
-            aria-invalid={error === t("planNameRequired") || undefined}
-          />
-        </label>
+        <BackHead field onClick={onCancel}>
+          <label className={styles.trNameField} data-tour="cbuilder-name">
+            <span className={styles.panelLabel}>{t("planName")}</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                // Hláška o chýbajúcom názve nemá visieť, keď ho klient už dopĺňa (QA 2026-09-23).
+                if (error === t("planNameRequired")) setError(null);
+              }}
+              placeholder={t("namePlaceholder")}
+              maxLength={60}
+              className={styles.trNameInput}
+              ref={nameRef}
+              aria-invalid={error === t("planNameRequired") || undefined}
+            />
+          </label>
+        </BackHead>
         )}
 
         {/* Rozloženie ako u trénera: pod názvom Uložiť + Zmazať koncept (nový plán) /

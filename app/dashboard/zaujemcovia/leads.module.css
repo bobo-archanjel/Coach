@@ -114,12 +114,6 @@
 }
 
 /* ---------- detail ---------- */
-.back {
-  font-size: 13.5px;
-  font-weight: 650;
-  color: var(--accent-text);
-  text-decoration: none;
-}
 .detail > * {
   min-width: 0;
 }

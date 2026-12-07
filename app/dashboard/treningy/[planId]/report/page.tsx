@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { SwipeBack } from "@/app/components/SwipeBack";
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
@@ -48,30 +49,32 @@ export default async function PlanReportPage({ params }: { params: Promise<{ pla
   const allDone = planDays.length > 0 && doneCount === planDays.length;
 
   return (
-    // Späť na klienta: na mobile potiahnutím zľava doprava (SwipeBack), na počítači bočné menu / odkaz.
+    // Späť na klienta: šípka pri nadpise, na mobile aj potiahnutím zľava doprava (SwipeBack).
     <SwipeBack href={`/dashboard/klienti/${plan.client_id}`} className={styles.planPage}>
-      <div className={styles.detailHead}>
-        <div className={styles.detailTitle}>
-          <h1>{plan.name}</h1>
-          <div className={styles.clientGoal}>
-            <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+      <BackHead href={`/dashboard/klienti/${plan.client_id}`}>
+        <div className={styles.detailHead}>
+          <div className={styles.detailTitle}>
+            <h1>{plan.name}</h1>
+            <div className={styles.clientGoal}>
+              <Link href={`/dashboard/klienti/${plan.client_id}`}>{clientName}</Link>
+            </div>
+          </div>
+          <div className={styles.detailHeadStatus}>
+            {/* súborový download (Route Handler) — obyčajný <a>, nie klientska navigácia */}
+            <a href={`/api/export/plan/${planId}/report/pdf`} className={`${pa.action} ${pa.small} ${styles.reportExport}`}>
+              <ActionDownloadIcon />
+              {t("exportPdf")}
+            </a>
+            {allDone ? (
+              <span className={styles.planDoneBadge}>{t("doneBadge")}</span>
+            ) : (
+              <span className={`${styles.publishBadge} ${styles.publishBadgeDraft}`} data-testid="preview-progress">
+                {t("progressBadge", { done: doneCount, total: planDays.length })}
+              </span>
+            )}
           </div>
         </div>
-        <div className={styles.detailHeadStatus}>
-          {/* súborový download (Route Handler) — obyčajný <a>, nie klientska navigácia */}
-          <a href={`/api/export/plan/${planId}/report/pdf`} className={`${pa.action} ${pa.small} ${styles.reportExport}`}>
-            <ActionDownloadIcon />
-            {t("exportPdf")}
-          </a>
-          {allDone ? (
-            <span className={styles.planDoneBadge}>{t("doneBadge")}</span>
-          ) : (
-            <span className={`${styles.publishBadge} ${styles.publishBadgeDraft}`} data-testid="preview-progress">
-              {t("progressBadge", { done: doneCount, total: planDays.length })}
-            </span>
-          )}
-        </div>
-      </div>
+      </BackHead>
 
       {review ? (
         <PlanReviewPanel

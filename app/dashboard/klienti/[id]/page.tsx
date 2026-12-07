@@ -1,3 +1,4 @@
+import { BackHead } from "@/app/components/Back";
 import { SwipeBack } from "@/app/components/SwipeBack";
 import { getLocale, getTranslations } from "next-intl/server";
 import { intlLocale } from "@/lib/i18n/locales";
@@ -79,11 +80,13 @@ export default async function ClientDetailPage({
     const empty = preview === "progress_empty";
     return (
       <SwipeBack href="/dashboard">
-        <div className={styles.detailHead}>
-          <div>
-            <h1>{empty ? "Nový Norbert" : "Ján Novák"}</h1>
+        <BackHead href="/dashboard">
+          <div className={styles.detailHead}>
+            <div>
+              <h1>{empty ? "Nový Norbert" : "Ján Novák"}</h1>
+            </div>
           </div>
-        </div>
+        </BackHead>
         <ClientDetailTabs
           sections={[
             {
@@ -514,14 +517,16 @@ export default async function ClientDetailPage({
   ];
 
   return (
-    // Späť na zoznam klientov: na mobile potiahnutím zľava doprava (SwipeBack), na počítači bočné menu.
+    // Späť na zoznam klientov: šípka pri nadpise, na mobile aj potiahnutím zľava doprava (SwipeBack).
     <SwipeBack href="/dashboard">
-      <div className={styles.detailHead}>
-        <div>
-          <h1>{client.full_name}</h1>
-          {client.goal && <div className={styles.clientGoal}>{client.goal}</div>}
+      <BackHead href="/dashboard">
+        <div className={styles.detailHead}>
+          <div>
+            <h1>{client.full_name}</h1>
+            {client.goal && <div className={styles.clientGoal}>{client.goal}</div>}
+          </div>
         </div>
-      </div>
+      </BackHead>
 
       {/* key: odkaz na inú ?sekcia= (napr. z Analytiky) prepne záložku aj bez reloadu */}
       <ClientDetailTabs key={sekcia ?? ""} sections={sections} initialId={sekcia} />
