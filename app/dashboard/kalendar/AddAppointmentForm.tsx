@@ -55,7 +55,15 @@ export function AppointmentForm({
   // výber klientov (len nový termín) — mimo `key` formulára, po chybe validácie ostáva
   const [selected, setSelected] = useState<string[]>(defaultSelection);
 
+  // Stará serverová chyba sa skryje, keď človek upraví pole alebo spustí nové odoslanie;
+  // nový výsledok akcie ju zobrazí znova.
+  const [errorHidden, setErrorHidden] = useState(false);
+  useEffect(() => {
+    setErrorHidden(false);
+  }, [state]);
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    setErrorHidden(true);
     const data = new FormData(e.currentTarget);
     const empty = new Set(REQUIRED.filter((k) => !String(data.get(k) ?? "").trim()));
     setMissing(empty);
@@ -96,6 +104,7 @@ export function AppointmentForm({
       ref={formRef}
       action={formAction}
       onSubmit={onSubmit}
+      onChange={() => setErrorHidden(true)}
       noValidate
       className={styles.addClientForm}
     >
@@ -209,7 +218,7 @@ export function AppointmentForm({
           {t("fillRequired")}
         </p>
       ) : (
-        state.error && <p className={styles.noWorkouts}>{state.error}</p>
+        state.error && !pending && !errorHidden && <p className={styles.noWorkouts}>{state.error}</p>
       )}
     </form>
   );

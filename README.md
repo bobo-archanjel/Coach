@@ -75,6 +75,13 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-07** — **Klienti: opravy z QA + upozornenia trénerovi o klientoch** (`feature/klienti-qa-opravy`, **migrácia `0103_klienti_qa_opravy.sql`**).
+  - Merania: hodnota mimo rozsahu vráti chybu (predtým sa ticho orezala), druhé meranie v ten istý deň len doplní polia, hláška pri prázdnom formulári, klient meranie upraví aj zmaže. DB: CHECK rozsahy meraní, dĺžka mena (1–120) a cieľa (≤ 300), tréner nemení meno/cieľ klienta s účtom, klient bez trénera nepíše správy.
+  - Pridanie klienta bez účtu: hodnoty ostanú po chybe, limity dĺžky, popisky; pri limite klientov ostáva „+ Nová výzva“. Zoznam: filter padne na Všetci, odznaky na 320 px pod menom. Text ukončenia spolupráce pre klienta bez účtu bez zmienky o chate.
+  - Pozvánka: chyba pripojenia ostane s „Zavrieť“; `/pozvanka/<slug>` podľa prihláseného (hosť / klient bez trénera / s trénerom / tréner); `/prihlasenie` presmeruje prihláseného; text registrácie z pozvánky. Heslo nesmie obsahovať časti mena ani e-mailu.
+  - Portál po zmazaní dát hneď s kódom; serverové dátumy v Europe/Bratislava; termín bez starej chyby; syncChallenges loguje a opakuje.
+  - Zvonček trénera: „Nový klient“ (spárovanie do 7 dní), „ukončil/-a spoluprácu“ a „požiadal/-a o zmazanie dát“ (tabuľka `trainer_notifications`). Testy `klienti-qa-db`, `klienti-merania-validacia`, `klienti-formular-pridanie`, `pozvanka-prihlaseny`, `attention-klienti`.
+
 - **2026-12-07** — **Upozornenia a komunikácia: opravy z QA** (`feature/Fix`, **migrácia `0102_notifikacie_opravy.sql`**).
   - AI Kouč: krízový filter pozná bežné vety („nechce sa mi už žiť“, „ubližujem si“), „nechcem byť tučná“ už krízou nie je; druhá poistka v modeli (`[KRIZA]` → pevná odpoveď s tiesňovou linkou + upozornenie trénera).
   - Tréner vidí upozornenie AI na bolesť/krízu klienta vo zvončeku (prvé, naživo), pri Správach aj na karte klienta (`lib/dashboard/safetyAlerts.ts`).

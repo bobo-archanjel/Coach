@@ -14,6 +14,8 @@ export function InviteCard({ brandName }: { brandName: string | null }) {
   const [pending, startTransition] = useTransition();
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // definitívna chyba: kartu s chybou nechaj zobrazenú, kým ju človek nezavrie
+  const [final, setFinal] = useState(false);
 
   if (hidden) return null;
 
@@ -27,9 +29,10 @@ export function InviteCard({ brandName }: { brandName: string | null }) {
         return;
       }
       setError(result.message);
-      // definitívna chyba (iný tréner, neplatná pozvánka…) → cookie je zmazané, karta už nemá zmysel
+      // definitívna chyba (iný tréner, neplatná pozvánka…) → karta s chybou ostane, kým ju človek
+      // nezavrie (zavretie zmaže cookie a obnoví stránku), inak by zmizla skôr, než sa chyba dá prečítať
       if (result.code !== "rate_limited" && result.code !== "failed" && result.code !== "not_signed_in") {
-        router.refresh();
+        setFinal(true);
       }
     });
   }
@@ -47,19 +50,27 @@ export function InviteCard({ brandName }: { brandName: string | null }) {
       <p className={styles.inviteCardTitle}>
         {brandName ? t("heading", { brand: brandName }) : t("headingNoName")}
       </p>
-      <p className={styles.inviteCardText}>{t("text")}</p>
+      {!final && <p className={styles.inviteCardText}>{t("text")}</p>}
       {error && (
         <p className={styles.inviteCardError} role="alert">
           {error}
         </p>
       )}
       <div className={styles.inviteCardActions}>
-        <button type="button" className="btn btn-primary" onClick={join} disabled={pending} data-testid="invite-join">
-          {pending ? t("joining") : t("join")}
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={decline} disabled={pending} data-testid="invite-decline">
-          {t("decline")}
-        </button>
+        {final ? (
+          <button type="button" className="btn btn-primary" onClick={decline} data-testid="invite-close">
+            {t("close")}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn btn-primary" onClick={join} disabled={pending} data-testid="invite-join">
+              {pending ? t("joining") : t("join")}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={decline} disabled={pending} data-testid="invite-decline">
+              {t("decline")}
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

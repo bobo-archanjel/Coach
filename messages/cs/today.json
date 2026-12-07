@@ -79,7 +79,12 @@
     "saving": "Ukládám…",
     "save": "Uložit měření",
     "cancel": "Zrušit",
-    "add": "+ Zapsat měření"
+    "add": "+ Zapsat měření",
+    "edit": "Upravit",
+    "delete": "Smazat",
+    "deleteConfirm": "Smazat měření z {date}?",
+    "editing": "Úprava měření",
+    "atLeastOne": "Zadej alespoň jednu hodnotu."
   },
   "progress": {
     "title": "Progres",

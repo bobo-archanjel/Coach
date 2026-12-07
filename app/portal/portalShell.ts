@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { needsTermsConsent } from "@/lib/legal/terms";
 import { trainerAllowsCoach } from "@/lib/billing/server";
 import { loadBrandingForTrainer } from "@/lib/branding/server";
-import { createClient, getMyClient, getProfile, getUser } from "@/lib/supabase/server";
+import { createClient, getMyClientEnsured, getProfile, getUser } from "@/lib/supabase/server";
 
 /**
  * Auth guard + údaje navigácie portálu (layout /portal).
@@ -49,7 +49,7 @@ export async function loadPortalShell(): Promise<PortalShell> {
       .in("sender", ["trainer", "system"])
       .is("read_at", null),
     // AI Kouč len pre klientov s prideleným trénerom (dohodnuté v Kroku 4b).
-    getMyClient(user.id),
+    getMyClientEnsured(user.id),
   ]);
 
   if (profile?.role === "trainer") {
@@ -59,12 +59,7 @@ export async function loadPortalShell(): Promise<PortalShell> {
   if (profile && needsTermsConsent(profile.terms_version)) {
     redirect("/prihlasenie/suhlas");
   }
-  // Klient bez riadku v clients (napr. po zmazaní na jeho žiadosť, purge_deleted_clients) — hneď mu ho
-  // dovytvor (nový riadok + kód, idempotentné), nech je portál použiteľný aj bez akcie, ktorá ho vytvára.
-  // Aktuálny render ešte vidí null (memoizovaný dopyt), ďalšia navigácia už riadok má.
-  if (!clientRow && profile?.role === "client") {
-    await supabase.rpc("ensure_self_client");
-  }
+  // Klient bez riadku v clients (napr. po purge) dostane nový už v getMyClientEnsured — aj prvý render ho vidí.
   const trainerId = clientRow?.trainer_id ?? null;
   // AI Kouč je funkcia tarify trénera (Pro/Business) — bez nej sa záložka skryje. Súbežne sa zahrieva značka trénera
   // (layout ju hneď potom potrebuje; request-cache + zdieľaný riadok predplatného = žiadny ďalší round-trip v layoute).

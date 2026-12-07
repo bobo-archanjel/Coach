@@ -74,7 +74,7 @@ export default async function PredplatnePage({ searchParams }: { searchParams: P
   const [{ state }, prices] = await Promise.all([getMyTrainerBilling(user.id), loadPrices(locale)]);
   const stripeReady = isStripeConfigured();
   const fmtDate = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "numeric", year: "numeric" }) : "";
+    iso ? new Date(iso).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" }) : "";
 
   const statusKey = state.comped ? "comped" : (state.status ?? "none");
   const limitLabel =

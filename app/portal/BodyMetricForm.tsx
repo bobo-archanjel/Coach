@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import { startTransition, useActionState, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type FormEvent } from "react";
-import { addOwnBodyMetricAction } from "./actions";
+import { addOwnBodyMetricAction, deleteOwnBodyMetricAction } from "./actions";
 import type { BodyMetricEntry } from "@/lib/dashboard/bodyMetrics";
 import styles from "./portal.module.css";
 
@@ -52,6 +52,10 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
   const [state, formAction, pending] = useActionState(addOwnBodyMetricAction, initialState);
   const [open, setOpen] = useState(false);
   const [showMeasurements, setShowMeasurements] = useState(false);
+  // úprava existujúceho merania: formulár sa predvyplní hodnotami toho dňa a uloženie ich prepíše (replace=1)
+  const [editing, setEditing] = useState<BodyMetricEntry | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Okamžite zobrazí zapísané meranie v histórii, bez čakania na round-trip +
   // revalidatePath. Server má na `measured_on` upsert (rovnaký deň = úprava,
@@ -72,7 +76,30 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
     if (state === initialState || state.error) return;
     setOpen(false);
     setShowMeasurements(false);
+    setEditing(null);
+    setLocalError(null);
   }, [state]);
+
+  function startEdit(e: BodyMetricEntry) {
+    setEditing(e);
+    setShowMeasurements(EXTRA_FIELDS.some(({ key }) => e[key] != null));
+    setLocalError(null);
+    setOpen(true);
+  }
+
+  function closeForm() {
+    setOpen(false);
+    setEditing(null);
+    setLocalError(null);
+  }
+
+  async function handleDelete(e: BodyMetricEntry) {
+    if (!window.confirm(t("deleteConfirm", { date: dateLabel(e.measuredOn, locale as Locale) }))) return;
+    setDeleting(true);
+    const res = await deleteOwnBodyMetricAction(e.measuredOn);
+    setDeleting(false);
+    setLocalError(res.error);
+  }
 
   function num(fd: FormData, key: string): number | null {
     const raw = fd.get(key);
@@ -102,10 +129,26 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
       entry.armCm == null &&
       entry.thighCm == null
     ) {
-      return; // rovnaká validácia ako server — nech optimistic vrstva nepridá prázdny riadok
+      // rovnaká validácia ako server — nech optimistic vrstva nepridá prázdny riadok, ale klient vidí prečo
+      setLocalError(t("atLeastOne"));
+      return;
     }
+    setLocalError(null);
+    // rovnaký deň bez úpravy = doplnenie (server mení len zadané stĺpce) — optimistický riadok to musí zrkadliť
+    const prev = editing ? null : history.find((h) => h.measuredOn === entry.measuredOn);
+    const shown: BodyMetricEntry = prev
+      ? {
+          ...entry,
+          weightKg: entry.weightKg ?? prev.weightKg,
+          waistCm: entry.waistCm ?? prev.waistCm,
+          chestCm: entry.chestCm ?? prev.chestCm,
+          hipsCm: entry.hipsCm ?? prev.hipsCm,
+          armCm: entry.armCm ?? prev.armCm,
+          thighCm: entry.thighCm ?? prev.thighCm,
+        }
+      : entry;
     startTransition(() => {
-      addOptimisticEntry(entry);
+      addOptimisticEntry(shown);
       formAction(fd);
     });
   }
@@ -141,14 +184,16 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
   return (
     <>
       {open ? (
-        <form onSubmit={handleSubmit} className={styles.addPanel}>
-          <span className={styles.addPanelLabel}>{t("newMeasurement")}</span>
+        <form key={editing?.measuredOn ?? "new"} onSubmit={handleSubmit} className={styles.addPanel}>
+          <span className={styles.addPanelLabel}>{editing ? t("editing") : t("newMeasurement")}</span>
+          {editing && <input type="hidden" name="replace" value="1" />}
 
           <div className={styles.metricRow}>
-            <input type="date" name="measured_on" defaultValue={today} max={today} disabled={pending} className={styles.metricInput} />
+            <input type="date" name="measured_on" defaultValue={editing?.measuredOn ?? today} max={today} readOnly={!!editing} disabled={pending} className={styles.metricInput} />
             <div className={styles.metricField}>
               <input
                 name="weight_kg"
+                defaultValue={editing?.weightKg ?? undefined}
                 type="number"
                 inputMode="decimal"
                 step="0.1"
@@ -166,11 +211,11 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
             </button>
           ) : (
             <div className={styles.metricRowWrap}>
-              <input name="waist_cm" type="number" inputMode="decimal" step="0.1" placeholder={t("waistCm")} disabled={pending} className={styles.metricInputSm} />
-              <input name="chest_cm" type="number" inputMode="decimal" step="0.1" placeholder={t("chestCm")} disabled={pending} className={styles.metricInputSm} />
-              <input name="hips_cm" type="number" inputMode="decimal" step="0.1" placeholder={t("hipsCm")} disabled={pending} className={styles.metricInputSm} />
-              <input name="arm_cm" type="number" inputMode="decimal" step="0.1" placeholder={t("armCm")} disabled={pending} className={styles.metricInputSm} />
-              <input name="thigh_cm" type="number" inputMode="decimal" step="0.1" placeholder={t("thighCm")} disabled={pending} className={styles.metricInputSm} />
+              <input name="waist_cm" defaultValue={editing?.waistCm ?? undefined} type="number" inputMode="decimal" step="0.1" placeholder={t("waistCm")} disabled={pending} className={styles.metricInputSm} />
+              <input name="chest_cm" defaultValue={editing?.chestCm ?? undefined} type="number" inputMode="decimal" step="0.1" placeholder={t("chestCm")} disabled={pending} className={styles.metricInputSm} />
+              <input name="hips_cm" defaultValue={editing?.hipsCm ?? undefined} type="number" inputMode="decimal" step="0.1" placeholder={t("hipsCm")} disabled={pending} className={styles.metricInputSm} />
+              <input name="arm_cm" defaultValue={editing?.armCm ?? undefined} type="number" inputMode="decimal" step="0.1" placeholder={t("armCm")} disabled={pending} className={styles.metricInputSm} />
+              <input name="thigh_cm" defaultValue={editing?.thighCm ?? undefined} type="number" inputMode="decimal" step="0.1" placeholder={t("thighCm")} disabled={pending} className={styles.metricInputSm} />
             </div>
           )}
 
@@ -178,17 +223,18 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
             <button type="submit" className="btn btn-primary btn-sm" disabled={pending}>
               {pending ? t("saving") : t("save")}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} disabled={pending}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={closeForm} disabled={pending}>
               {t("cancel")}
             </button>
           </div>
-          {state.error && <p className={styles.addError}>{state.error}</p>}
+          {(localError ?? state.error) && <p className={styles.addError}>{localError ?? state.error}</p>}
         </form>
       ) : (
         <button type="button" className="btn btn-ghost btn-sm" style={{ width: "100%", justifyContent: "center" }} onClick={() => setOpen(true)}>
           {t("add")}
         </button>
       )}
+      {!open && localError && <p className={styles.addError}>{localError}</p>}
 
       {recent.length > 0 && (
         <div className={styles.metricHistory}>
@@ -208,6 +254,14 @@ export function BodyMetricForm({ today, history }: { today: string; history: Bod
                     <span className={styles.metricHistoryWeight}>{e.weightKg != null ? `${kg(e.weightKg)} kg` : "—"}</span>
                   </div>
                   {extras && <p className={styles.metricHistoryExtra}>{extras}</p>}
+                  <div className={styles.metricRowActions}>
+                    <button type="button" className="btn btn-ghost btn-sm" data-testid="metric-edit" onClick={() => startEdit(e)} disabled={pending || deleting}>
+                      {t("edit")}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" data-testid="metric-delete" onClick={() => handleDelete(e)} disabled={pending || deleting}>
+                      {t("delete")}
+                    </button>
+                  </div>
                 </div>
               );
             })}

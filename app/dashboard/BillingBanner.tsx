@@ -31,7 +31,7 @@ export async function BillingBanner({ state }: { state: BillingState }) {
     title = t("banner.title.scheduledOverLimit");
     text = t("banner.scheduledOverLimit", {
       plan: sc.tier === "starter" && sc.clientLimit !== null ? `${t(`tiers.${sc.tier}`)} ${sc.clientLimit}` : t(`tiers.${sc.tier}`),
-      date: new Date(sc.at).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "numeric", year: "numeric" }),
+      date: new Date(sc.at).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" }),
       count: state.clientCount,
       limit: sc.clientLimit ?? 0,
     });

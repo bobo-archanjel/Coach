@@ -23,3 +23,13 @@ export function formatApptWhen(startsAt: string, locale: Locale): string {
     timeZone: "Europe/Bratislava",
   });
 }
+
+/** „13. 11.“ (s rokom „13. 11. 2026“) — kalendárny deň v zóne Europe/Bratislava, v jazyku používateľa. */
+export function formatBellDate(iso: string, locale: Locale, withYear = false): string {
+  return new Date(iso).toLocaleDateString(intlLocale(locale), {
+    day: "numeric",
+    month: "numeric",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "Europe/Bratislava",
+  });
+}

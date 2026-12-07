@@ -16,7 +16,7 @@
 // (mark_messages_read), inak by sa odznaky rozišli s realitou.
 
 import type { HealthBucket } from "./healthDigest";
-import { bellTranslator, formatApptWhen } from "@/lib/i18n/bell";
+import { bellTranslator, formatApptWhen, formatBellDate } from "@/lib/i18n/bell";
 import type { Locale } from "@/lib/i18n/locales";
 
 /** Na koľko dní sa skryje meškajúci klient, kým sa upozornenie nevráti. */
@@ -37,6 +37,18 @@ export const clientNutritionHref = (clientId: string) => `/dashboard/klienti/${c
 export const safetyDismissKey = (messageId: string) => `alert:${messageId}`;
 /** Nevidené upozornenie AI sa ukazuje takto dlho. */
 export const SAFETY_WINDOW_DAYS = 30;
+/** Nový klient (spárovanie kódom / pozvánkou): kľúč nesie čas spárovania, takže opätovné pridanie po odpojení vyskočí znova. */
+export const newClientDismissKey = (clientId: string, pairedAtIso: string) =>
+  `newc:${clientId}-${Math.floor(Date.parse(pairedAtIso) / 1000) || 0}`;
+/** Nový klient sa vo zvončeku ukazuje len takto dlho od spárovania. */
+export const NEW_CLIENT_WINDOW_DAYS = 7;
+/** Klient ukončil spoluprácu / požiadal o zmazanie dát (trainer_notifications, 0102): kľúč = id upozornenia. */
+export const clientLeftDismissKey = (notificationId: string) => `left:${notificationId}`;
+export const deletionRequestDismissKey = (notificationId: string) => `delreq:${notificationId}`;
+/** Upozornenia z trainer_notifications sa ukazujú takto dlho. */
+export const TRAINER_NOTIFICATION_WINDOW_DAYS = 30;
+/** Dĺžka lehoty od žiadosti o zmazanie dát po skutočné zmazanie (rovnako ako /dashboard a portál). */
+export const DELETION_GRACE_DAYS = 30;
 export const digestDismissKey = (weekStart: string) => `digest:${weekStart}`;
 export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
 /** Úspech klienta (rekord / odznak / splnená výzva) bez high five. Staré kľúče `chal:` ostávajú platné (KEY_PATTERN). */
@@ -49,7 +61,7 @@ export const HIGH_FIVE_SENT_EVENT = "fitpilot:high-five-sent";
 /** Termín sa ukáže vo zvončeku trénera (aj klienta) deň vopred — od tohto počtu hodín pred začiatkom. */
 export const APPOINTMENT_REMINDER_HOURS = 24;
 
-const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|nolog:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|cmacro:[\w-]{1,80}|appt:[\w-]{1,64}|alert:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|onboarding)$/;
+const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|nolog:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|cmacro:[\w-]{1,80}|appt:[\w-]{1,64}|alert:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|newc:[\w-]{1,80}|left:[\w-]{1,64}|delreq:[\w-]{1,64}|onboarding)$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -111,7 +123,44 @@ export interface AttentionSafety {
   key: string;
 }
 
+/** Nový klient spárovaný v posledných dňoch (clients.paired_at). */
+export interface AttentionNewClient {
+  id: string;
+  name: string;
+  pairedAt: string;
+  /** kľúč skrytia (newClientDismissKey) */
+  key: string;
+}
+
+/** Klient, ktorý sa odpojil (trainer_notifications.kind = client_left). */
+export interface AttentionClientLeft {
+  /** id upozornenia */
+  id: string;
+  name: string;
+  at: string;
+  /** kľúč skrytia (clientLeftDismissKey) */
+  key: string;
+}
+
+/** Klient požiadal o zmazanie dát a zmazanie ešte čaká (kind = client_deletion_requested). */
+export interface AttentionDeletionRequest {
+  /** id upozornenia */
+  id: string;
+  clientId: string;
+  name: string;
+  /** kedy sa dáta zmažú (ISO) */
+  purgeAt: string;
+  /** kľúč skrytia (deletionRequestDismissKey) */
+  key: string;
+}
+
 export interface AttentionData {
+  /** noví klienti (spárovaní za posledných 7 dní, majú účet) (voliteľné) */
+  newClients?: AttentionNewClient[];
+  /** klienti, ktorí sa odpojili (voliteľné — chýba pred migráciou 0102) */
+  left?: AttentionClientLeft[];
+  /** žiadosti klientov o zmazanie dát (voliteľné — chýba pred migráciou 0102) */
+  deletionRequests?: AttentionDeletionRequest[];
   /** nevidené upozornenia AI na bolesť / krízu klienta (voliteľné) */
   safety?: AttentionSafety[];
   /** klienti s trénerovým jedálničkom/makrami, ktorí ≥ 5 dní nezapisujú stravu (voliteľné) */
@@ -146,6 +195,9 @@ export function applyDismissals(data: AttentionData, dismissed: ReadonlySet<stri
     late: data.late.filter((c) => !dismissed.has(c.key)),
     noFoodLog: data.noFoodLog?.filter((c) => !dismissed.has(c.key)),
     ownMacros: data.ownMacros?.filter((c) => !dismissed.has(c.key)),
+    newClients: data.newClients?.filter((c) => !dismissed.has(c.key)),
+    left: data.left?.filter((c) => !dismissed.has(c.key)),
+    deletionRequests: data.deletionRequests?.filter((c) => !dismissed.has(c.key)),
     digest: data.digest && !dismissed.has(data.digest.key) ? data.digest : null,
   };
 }
@@ -161,7 +213,7 @@ export interface AttentionLink {
 }
 
 export interface AttentionItem {
-  id: "safety" | "messages" | "appointments" | "late" | "noFoodLog" | "ownMacros" | "digest" | "achievements" | "leads";
+  id: "safety" | "messages" | "appointments" | "late" | "noFoodLog" | "ownMacros" | "digest" | "achievements" | "leads" | "deletionRequests" | "left" | "newClients";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky, napr. konkrétni meškajúci klienti) */
@@ -187,7 +239,7 @@ const MAX_LINKS = 4;
 
 /** Počet na odznaku zvončeka: neprečítané správy + blížiace sa termíny + meškajúci klienti + klienti so zhoršením. */
 export function attentionTotal(data: AttentionData): number {
-  return data.unread + (data.safety?.length ?? 0) + (data.appointments?.length ?? 0) + data.late.length + (data.noFoodLog?.length ?? 0) + (data.ownMacros?.length ?? 0) + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0);
+  return data.unread + (data.safety?.length ?? 0) + (data.appointments?.length ?? 0) + data.late.length + (data.noFoodLog?.length ?? 0) + (data.ownMacros?.length ?? 0) + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0) + (data.newClients?.length ?? 0) + (data.left?.length ?? 0) + (data.deletionRequests?.length ?? 0);
 }
 
 /** Odznaky „Správy“ v menu a pri klientoch: neprečítané správy + nevidené upozornenia AI. */
@@ -367,6 +419,78 @@ export function buildAttentionItems(data: AttentionData, locale: Locale = "sk"):
       links,
       markRead: false,
       dismiss: { keys: noLog.map((c) => c.key), days: DISMISS_LATE_DAYS },
+    });
+  }
+
+  // klient požiadal o zmazanie dát — tréner sa o tom dozvie, kým sa dáta nezmažú
+  const delReqs = data.deletionRequests ?? [];
+  if (delReqs.length > 0) {
+    const shown = delReqs.slice(0, MAX_LINKS);
+    const links: AttentionLink[] = shown.map((c) => ({
+      label: c.name,
+      meta: t("trainer.deletionRequestedUntil", { date: formatBellDate(c.purgeAt, locale, true) }),
+      href: `/dashboard/klienti/${c.clientId}`,
+      dismissKey: c.key,
+    }));
+    if (delReqs.length > shown.length) {
+      links.push({ label: t("andMore", { count: delReqs.length - shown.length }), meta: "", href: "/dashboard" });
+    }
+    items.push({
+      id: "deletionRequests",
+      tone: "alert",
+      title: t("trainer.deletionRequests", { count: delReqs.length }),
+      href: null,
+      links,
+      markRead: false,
+      dismiss: { keys: delReqs.map((c) => c.key), days: null },
+    });
+  }
+
+  // klient sa odpojil — detail už nie je dostupný, odkaz vedie na zoznam klientov
+  const left = data.left ?? [];
+  if (left.length > 0) {
+    const shown = left.slice(0, MAX_LINKS);
+    const links: AttentionLink[] = shown.map((c) => ({
+      label: c.name,
+      meta: t("trainer.clientLeftMeta", { date: formatBellDate(c.at, locale) }),
+      href: "/dashboard",
+      dismissKey: c.key,
+    }));
+    if (left.length > shown.length) {
+      links.push({ label: t("andMore", { count: left.length - shown.length }), meta: "", href: "/dashboard" });
+    }
+    items.push({
+      id: "left",
+      tone: "watch",
+      title: t("trainer.clientLeft", { count: left.length }),
+      href: null,
+      links,
+      markRead: false,
+      dismiss: { keys: left.map((c) => c.key), days: null },
+    });
+  }
+
+  // nový klient — otvorením jeho detailu sa upozornenie skryje (default správanie odkazu)
+  const fresh = data.newClients ?? [];
+  if (fresh.length > 0) {
+    const shown = fresh.slice(0, MAX_LINKS);
+    const links: AttentionLink[] = shown.map((c) => ({
+      label: c.name,
+      meta: t("trainer.newClientMeta", { date: formatBellDate(c.pairedAt, locale) }),
+      href: `/dashboard/klienti/${c.id}`,
+      dismissKey: c.key,
+    }));
+    if (fresh.length > shown.length) {
+      links.push({ label: t("andMore", { count: fresh.length - shown.length }), meta: "", href: "/dashboard" });
+    }
+    items.push({
+      id: "newClients",
+      tone: "watch",
+      title: t("trainer.newClients", { count: fresh.length }),
+      href: null,
+      links,
+      markRead: false,
+      dismiss: { keys: fresh.map((c) => c.key), days: null },
     });
   }
 

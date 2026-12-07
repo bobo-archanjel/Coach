@@ -20,6 +20,12 @@ import {
   lateDismissKey,
   noFoodLogDismissKey,
   ownMacrosDismissKey,
+  newClientDismissKey,
+  clientLeftDismissKey,
+  deletionRequestDismissKey,
+  NEW_CLIENT_WINDOW_DAYS,
+  TRAINER_NOTIFICATION_WINDOW_DAYS,
+  DELETION_GRACE_DAYS,
   OWN_MACROS_WINDOW_DAYS,
   achievementDismissKey,
   ACHIEVEMENT_WINDOW_DAYS,
@@ -76,6 +82,7 @@ export async function loadAttention(): Promise<AttentionData | null> {
     achievementRows,
     { count: leadsCount, error: leadsErr },
     { data: ownMacroRows, error: ownMacroErr },
+    { data: notifRows, error: notifErr },
     digest,
     dismissed,
     tGam,
@@ -83,7 +90,7 @@ export async function loadAttention(): Promise<AttentionData | null> {
   ] = await Promise.all([
     supabase
       .from("clients")
-      .select("id, full_name, ended_at, deletion_requested_at")
+      .select("id, full_name, ended_at, deletion_requested_at, paired_at, user_id")
       .eq("trainer_id", user.id)
       .then(async ({ data: clients, error }) => {
         const active = (clients ?? []).filter((c) => !c.ended_at && !c.deletion_requested_at);
@@ -119,6 +126,15 @@ export async function loadAttention(): Promise<AttentionData | null> {
       .eq("active", true)
       .gte("updated_at", new Date(Date.now() - OWN_MACROS_WINDOW_DAYS * 86_400_000).toISOString())
       .order("updated_at", { ascending: false })
+      .limit(50),
+    // klient sa odpojil / požiadal o zmazanie dát (0103, RLS: len vlastné) — pred migráciou dopyt zlyhá
+    // (PGRST205 / „relation does not exist“) a len sa vynechá
+    supabase
+      .from("trainer_notifications")
+      .select("id, kind, client_id, client_name, created_at")
+      .eq("trainer_id", user.id)
+      .gte("created_at", new Date(Date.now() - TRAINER_NOTIFICATION_WINDOW_DAYS * 86_400_000).toISOString())
+      .order("created_at", { ascending: false })
       .limit(50),
     getHealthDigest(supabase, user.id),
     getActiveDismissals(supabase, user.id),
@@ -178,8 +194,52 @@ export async function loadAttention(): Promise<AttentionData | null> {
           key: ownMacrosDismissKey(r.client_id as string, r.updated_at as string),
         }));
 
+  // noví klienti: spárovaní za posledných 7 dní, majú vlastný účet (kód / pozvánka; ručne pridaný klient bez účtu
+  // nie). Kód aj pozvánka dajú rovnakú systémovú správu, takže ich nerozlíšime — skryje sa otvorením detailu klienta.
+  const newSince = Date.now() - NEW_CLIENT_WINDOW_DAYS * 86_400_000;
+  const newClients = active
+    .filter((c) => c.user_id && c.paired_at && Date.parse(c.paired_at as string) >= newSince)
+    .sort((a, b) => Date.parse(b.paired_at as string) - Date.parse(a.paired_at as string))
+    .map((c) => ({
+      id: c.id,
+      name: c.full_name as string,
+      pairedAt: c.paired_at as string,
+      key: newClientDismissKey(c.id, c.paired_at as string),
+    }));
+
+  // upozornenia z trainer_notifications (chýbajúca tabuľka = prázdno)
+  const notifs = notifErr ? [] : (notifRows ?? []);
+  const left = notifs
+    .filter((n) => n.kind === "client_left")
+    .map((n) => ({
+      id: n.id as string,
+      name: (n.client_name as string) || "Klient", // i18n-ignore — rezerva, keď meno chýba
+      at: n.created_at as string,
+      key: clientLeftDismissKey(n.id as string),
+    }));
+  // žiadosť o zmazanie: len kým je klient stále tohto trénera a zmazanie čaká (zrušenie ju zruší); najnovšia na klienta
+  const clientById = new Map(clients.map((c) => [c.id, c]));
+  const seenDel = new Set<string>();
+  const deletionRequests = [];
+  for (const n of notifs) {
+    if (n.kind !== "client_deletion_requested" || !n.client_id || seenDel.has(n.client_id as string)) continue;
+    const c = clientById.get(n.client_id as string);
+    if (!c?.deletion_requested_at) continue;
+    seenDel.add(n.client_id as string);
+    deletionRequests.push({
+      id: n.id as string,
+      clientId: c.id,
+      name: c.full_name as string,
+      purgeAt: new Date(Date.parse(c.deletion_requested_at as string) + DELETION_GRACE_DAYS * 86_400_000).toISOString(),
+      key: deletionRequestDismissKey(n.id as string),
+    });
+  }
+
   return applyDismissals(
     {
+      newClients,
+      left,
+      deletionRequests,
       safety: safetyAlerts.map((a) => ({ ...a, name: nameOf.get(a.clientId) ?? "Klient" })), // i18n-ignore — rezerva, keď meno chýba
       noFoodLog,
       ownMacros,

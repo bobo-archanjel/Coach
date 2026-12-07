@@ -2816,6 +2816,16 @@
   padding: 8px 20px;
   font-size: 14px;
 }
+.metricRowActions {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.metricRowActions > button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
 .metricField {
   display: flex;
   align-items: center;
