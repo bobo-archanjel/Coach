@@ -13,7 +13,7 @@ import { resolveActivePlanId } from "@/lib/portal/activePlan";
 import { MACRO_COLS, isMissingMacroTable, loadMacroTarget, pickMacroTarget, type MacroRow, type OwnMacroRow } from "@/lib/macroTarget";
 import { bratislavaToUtcIso, dateKeyInTz, timeInTz } from "@/lib/calendar/month";
 import { MEAL_SLOT_ORDER, scaleFoodMacros, sumMacros, type MealSlot } from "@/lib/meals";
-import { parseIngredients, splitSteps, type RecipeRow } from "@/lib/recipes";
+import { parseIngredients, parseRecipeSnapshot, splitSteps, type RecipeRow, type RecipeSnapshot } from "@/lib/recipes";
 import { signRecipeImages } from "@/lib/recipesServer";
 import { parseImageCredit } from "@/lib/recipeImages";
 import {
@@ -972,11 +972,38 @@ type MealEntryRow = {
   fat_100g?: number;
   recipe_id?: string | null;
   recipe_servings?: number | null;
+  recipe_snapshot?: unknown;
 };
 
 type MealDayRow = { id: string; name: string; meals: unknown; day_number?: number };
 
 const mealRows = (meals: unknown) => (Array.isArray(meals) ? meals : []) as MealEntryRow[];
+
+const snapshotField = (raw: unknown): { recipe_snapshot?: RecipeSnapshot } => {
+  const snap = parseRecipeSnapshot(raw);
+  return snap ? { recipe_snapshot: snap } : {};
+};
+
+/** Karta receptu zo snapshotu v položke (suroviny za `snap.servings` porcií; fotka podpísaná podľa `urls`). */
+function snapshotToPortalRecipe(id: string, snap: RecipeSnapshot, urls: Map<string, string>): PortalRecipe {
+  return {
+    id,
+    name: snap.name,
+    servings: snap.servings,
+    prepMinutes: snap.prep_minutes,
+    description: snap.description,
+    steps: snap.steps,
+    ingredients: snap.ingredients.map((i) => ({
+      name: i.name,
+      grams: i.grams,
+      portionUnit: i.portion_unit ?? null,
+      portionQty: i.portion_qty ?? null,
+      portionBase: i.portion_base ?? null,
+    })),
+    imageUrl: snap.image_path ? (urls.get(snap.image_path) ?? null) : null,
+    imageCredit: snap.image_path && urls.has(snap.image_path) ? parseImageCredit(snap.image_credit) : null,
+  };
+}
 
 /** Položka jedálnička pre builder klienta (úprava vlastného jedálnička / šablóny). */
 function toEditableEntry(e: MealEntryRow, i: number): MealPlanEntryData {
@@ -993,6 +1020,10 @@ function toEditableEntry(e: MealEntryRow, i: number): MealPlanEntryData {
     protein_100g: Number(e.protein_100g) || 0,
     carbs_100g: Number(e.carbs_100g) || 0,
     fat_100g: Number(e.fat_100g) || 0,
+    // recept (marker „Recept“, porcie, snapshot obsahu) sa pri úprave klientom nestratí
+    ...(typeof e.recipe_id === "string" && e.recipe_id && typeof e.recipe_servings === "number"
+      ? { recipe_id: e.recipe_id, recipe_servings: e.recipe_servings, ...snapshotField(e.recipe_snapshot) }
+      : {}),
   };
 }
 
@@ -1022,7 +1053,7 @@ const EMPTY_NUTRITION: PortalNutritionData = {
  * aktívnom vlastnom idú aj surové dni pre „Upraviť“. Klient bez riadku `clients`
  * dostane prázdne dáta — riadok sa založí až uložením vlastného jedálnička.
  */
-export async function getPortalNutrition(): Promise<PortalNutritionResult> {
+export async function getPortalNutrition(viewPlanId?: string | null): Promise<PortalNutritionResult> {
   const L = await portalLabels();
   try {
     const supabase = await createClient();
@@ -1057,7 +1088,7 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
     ] = await Promise.all([
       supabase
         .from("nutrition_profiles")
-        .select(`${MACRO_COLS}, sex, age, weight_kg, height_cm, activity_level, goal`)
+        .select(`${MACRO_COLS}, trainer_id, sex, age, weight_kg, height_cm, activity_level, goal`)
         .eq("client_id", client.id)
         .maybeSingle(),
       // Dni jedálničkov embedom (predtým ďalší round-trip až po pláne). Koncept vidí len
@@ -1085,10 +1116,20 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
     if (tplErr) console.error("getPortalNutrition templates:", tplErr.message);
 
     const own = ownRes.error ? null : (ownRes.data as unknown as (OwnMacroRow & MacroInputRow) | null);
-    const trainerRow = profile as unknown as (MacroRow & Partial<MacroInputRow>) | null;
+    const trainerRow = profile as unknown as (MacroRow & Partial<MacroInputRow> & { trainer_id?: string | null }) | null;
     const picked = pickMacroTarget(own, trainerRow);
     const macroGoal: PortalMacroGoal | null = picked
-      ? { source: picked.source, bmr: picked.bmr, tdee: picked.tdee, caloriesTarget: picked.caloriesTarget, proteinG: picked.proteinG, carbsG: picked.carbsG, fatG: picked.fatG }
+      ? {
+          source: picked.source,
+          // trénerov cieľ po odpojení (trainer_id null, 0089) — klient ho ďalej používa, ale už nie je „od trénera“
+          formerTrainer: picked.source === "trainer" && trainerRow?.trainer_id == null,
+          bmr: picked.bmr,
+          tdee: picked.tdee,
+          caloriesTarget: picked.caloriesTarget,
+          proteinG: picked.proteinG,
+          carbsG: picked.carbsG,
+          fatG: picked.fatG,
+        }
       : null;
     const macroSetup: PortalMacroSetup = {
       own: own ? { ...toMacroValues(own), active: own.active, inputs: toMacroInputs(own) } : null,
@@ -1102,7 +1143,10 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
 
     const planList = (planRows ?? []) as { id: string; name: string; trainer_id: string | null; meal_days: MealDayRow[] | null }[];
     const activeChoice = activeErr ? null : ((activeRow as { active_meal_plan_id?: string | null } | null)?.active_meal_plan_id ?? null);
-    const activeId = resolveActivePlanId(activeChoice, planList);
+    // `?plan=<id>` z odkazu zvončeka (viď NutritionSection) — zobrazí tento zverejnený jedálniček, aktívny sa NEMENÍ
+    // (rovnako ako ?plan= v Tréningu); neznámy / cudzí / nezverejnený id sa ticho ignoruje.
+    const viewId = viewPlanId && planList.some((p) => p.id === viewPlanId) ? viewPlanId : null;
+    const activeId = viewId ?? resolveActivePlanId(activeChoice, planList);
     const plan = planList.find((p) => p.id === activeId) ?? null;
 
     const plans: PortalMealPlanOption[] = planList.map((p) => ({
@@ -1117,6 +1161,8 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
 
     if (plan) {
       const dayRows = plan.meal_days ?? [];
+      // snapshoty receptov v položkách: fotky sa podpisujú naraz (zmazaná fotka = bez URL, karta ju ticho vynechá)
+      const snapUrls = await signRecipeImages(dayRows.flatMap((d) => mealRows(d.meals).map((e) => parseRecipeSnapshot(e.recipe_snapshot)?.image_path)));
 
       mealDays = dayRows.map((d) => {
         const entries = mealRows(d.meals);
@@ -1149,6 +1195,10 @@ export async function getPortalNutrition(): Promise<PortalNutritionResult> {
               ? {
                   recipeId: entry.recipe_id,
                   recipeServings: typeof entry.recipe_servings === "number" ? entry.recipe_servings : null,
+                  recipeCard: (() => {
+                    const snap = parseRecipeSnapshot(entry.recipe_snapshot);
+                    return snap ? snapshotToPortalRecipe(entry.recipe_id as string, snap, snapUrls) : null;
+                  })(),
                   slot,
                   macros100g: {
                     kcal: Number(entry.kcal_100g) || 0,
@@ -1201,7 +1251,8 @@ async function loadPlanRecipes(
   days: PortalMealDay[],
   trainerId: string | null,
 ): Promise<Record<string, PortalRecipe>> {
-  const ids = [...new Set(days.flatMap((d) => d.groups.flatMap((g) => g.entries.flatMap((e) => (e.recipeId ? [e.recipeId] : [])))))];
+  // položky so snapshotom (recipeCard) živý recept nepotrebujú — ostáva len pre staré položky bez snapshotu
+  const ids = [...new Set(days.flatMap((d) => d.groups.flatMap((g) => g.entries.flatMap((e) => (e.recipeId && !e.recipeCard ? [e.recipeId] : [])))))];
   if (ids.length === 0 || !trainerId) return {};
   try {
     // image_credit (0096) — pred migráciou stĺpec neexistuje, vtedy sa načíta bez neho

@@ -28,7 +28,7 @@
     "linked": "Propojen/a s trenérem",
     "leaveNamed": "Odpojit se od trenéra {name}?",
     "leave": "Odpojit se od trenéra?",
-    "leaveText": "Tvé tréninky, měření a deník zůstávají — trenér k nim už nebude mít přístup.",
+    "leaveText": "Tvé tréninky, jídelníčky, makro cíl, měření a deník zůstávají — trenér k nim už nebude mít přístup.",
     "leaving": "Odpojuji…",
     "yesLeave": "Ano, odpojit",
     "cancel": "Zrušit",

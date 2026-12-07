@@ -25,7 +25,7 @@
     "emptyText": "Pridaj prvý recept, vyber si hotový z knižnice FitPilot alebo naimportuj recept z textu či odkazu.",
     "noResults": "Žiadny recept nevyhovuje hľadaniu.",
     "perServing": "{kcal} kcal / porcia",
-    "servings": "{count, plural, one {# porcia} few {# porcie} other {# porcií}}",
+    "servings": "{count, plural, one {# porcia} few {# porcie} many {# porcie} other {# porcií}}",
     "minutes": "{n} min",
     "shared": "Zdieľaný s klientmi",
     "noPhoto": "Bez fotky",
@@ -117,7 +117,7 @@
   "card": {
     "open": "Zobraziť recept",
     "close": "Zavrieť",
-    "inPlan": "V jedálničku: {count, plural, one {# porcia} few {# porcie} other {# porcií}}",
+    "inPlan": "V jedálničku: {count, plural, one {# porcia} few {# porcie} many {# porcie} other {# porcií}}",
     "ingredients": "Suroviny",
     "steps": "Postup",
     "macros": "Makrá v jedálničku",
@@ -178,7 +178,7 @@
     "perServing": "Na 1 porciu",
     "addHint": "Recept sa skopíruje medzi tvoje recepty a môžeš ho upraviť. Originál v knižnici sa nemení.",
     "prep": "Príprava {n} min",
-    "servingsLine": "{count, plural, one {# porcia} few {# porcie} other {# porcií}}"
+    "servingsLine": "{count, plural, one {# porcia} few {# porcie} many {# porcie} other {# porcií}}"
   },
   "import": {
     "button": "Importovať recept",
@@ -240,8 +240,8 @@
       "servings": "Počet porcií",
       "servingsMinus": "Menej porcií",
       "servingsPlus": "Viac porcií",
-      "servingsValue": "{count, plural, one {# porcia} few {# porcie} other {# porcií}}",
-      "perServingBase": "Recept je na {count, plural, one {# porciu} few {# porcie} other {# porcií}}",
+      "servingsValue": "{count, plural, one {# porcia} few {# porcie} many {# porcie} other {# porcií}}",
+      "perServingBase": "Recept je na {count, plural, one {# porciu} few {# porcie} many {# porcie} other {# porcií}}",
       "macros": "Makrá pre zvolené porcie",
       "mealSlot": "Jedlo dňa"
     }

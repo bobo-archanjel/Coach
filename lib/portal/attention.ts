@@ -14,17 +14,23 @@
 // (mark_messages_read), rovnako ako na strane trénera.
 
 import { bellTranslator, formatApptWhen } from "@/lib/i18n/bell";
+import { formatKcal } from "@/lib/dashboard/attention";
 import type { Locale } from "@/lib/i18n/locales";
 
 export const planDismissKey = (planId: string) => `plan:${planId}`;
 export const mealDismissKey = (planId: string) => `meal:${planId}`;
 export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
+/** Tréner upravil už zverejnený jedálniček (0101 content_updated_at): kľúč nesie čas úpravy → ďalšia úprava vyskočí znova. */
+export const mealEditDismissKey = (planId: string, updatedAtIso: string) =>
+  `mealup:${planId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
+/** Tréner upravil klientov makro cieľ (nutrition_profiles.updated_at): kľúč nesie čas úpravy. */
+export const macroDismissKey = (updatedAtIso: string) => `macro:${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
 export const highFiveDismissKey = (highFiveId: string) => `hf:${highFiveId}`;
 /** Komentár trénera k tréningu (0092): kľúč nesie čas poslednej úpravy, takže upravený komentár vyskočí znova. */
 export const commentDismissKey = (logId: string, updatedAtIso: string) =>
   `wc:${logId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
 
-const KEY_PATTERN = /^(plan|meal|appt|hf|wc):[\w-]{1,80}$/;
+const KEY_PATTERN = /^(plan|meal|mealup|macro|appt|hf|wc):[\w-]{1,80}$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidClientDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -36,8 +42,8 @@ export const APPOINTMENT_REMINDER_HOURS = 24; // deň vopred (rovnako ako u tré
  * Plán/jedálniček sa počíta ako "nový" len do tohto počtu dní od vytvorenia —
  * BEZ tohto okna by pri prvom nasadení tejto featury vyskočili ako "nové"
  * VŠETKY historické plány klienta naraz (nájdené pri reálnom teste, zvonček
- * ukázal "9+" a desiatky položiek). `created_at` je najlepšia dostupná aproximácia
- * — `workout_plans`/`meal_plans` nemajú samostatný `published_at` stĺpec.
+ * ukázal "9+" a desiatky položiek). Tréningové plány: `created_at` (nemajú published_at);
+ * jedálničky: `meal_plans.published_at` (0101), pred migráciou `created_at`.
  */
 export const NEW_PLAN_WINDOW_DAYS = 14;
 /** Na koľko dní sa skryje pripomienka termínu, kým sa nevráti (termín medzitým neprejde). */
@@ -46,6 +52,12 @@ export const DISMISS_APPOINTMENT_DAYS = 2;
 export interface AttentionNewPlan {
   id: string;
   name: string;
+  key: string;
+}
+
+/** Trénerova úprava makro cieľa klienta. */
+export interface AttentionMacro {
+  caloriesTarget: number;
   key: string;
 }
 
@@ -85,6 +97,10 @@ export interface PortalAttentionData {
   unread: number;
   newPlans: AttentionNewPlan[];
   newMealPlans: AttentionNewPlan[];
+  /** už zverejnené jedálničky, ktoré tréner upravil (0101; voliteľné — chýba pred migráciou) */
+  editedMealPlans?: AttentionNewPlan[];
+  /** tréner upravil makro cieľ (voliteľné) */
+  macro?: AttentionMacro | null;
   /** termín(y) do APPOINTMENT_REMINDER_HOURS hodín, najbližší prvý */
   appointments: AttentionAppointment[];
   /** high five od trénera za rekord/odznak (voliteľné — chýba pred migráciou 0078) */
@@ -102,6 +118,8 @@ export function applyPortalDismissals(
     unread: data.unread,
     newPlans: data.newPlans.filter((p) => !dismissed.has(p.key)),
     newMealPlans: data.newMealPlans.filter((p) => !dismissed.has(p.key)),
+    editedMealPlans: (data.editedMealPlans ?? []).filter((p) => !dismissed.has(p.key)),
+    macro: data.macro && !dismissed.has(data.macro.key) ? data.macro : null,
     appointments: data.appointments.filter((a) => !dismissed.has(a.key)),
     highFives: (data.highFives ?? []).filter((h) => !dismissed.has(h.key)),
     comments: (data.comments ?? []).filter((c) => !dismissed.has(c.key)),
@@ -116,7 +134,7 @@ export interface PortalAttentionLink {
 }
 
 export interface PortalAttentionItem {
-  id: "messages" | "plans" | "meals" | "appointments" | "highFives" | "comments";
+  id: "messages" | "plans" | "meals" | "mealEdits" | "macro" | "appointments" | "highFives" | "comments";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky) */
@@ -132,9 +150,12 @@ export interface PortalAttentionItem {
 /** Odkaz na konkrétny plán v sekcii Tréning — rozbalí ho a posunie sa naň (TrainingSection). */
 export const portalPlanHref = (planId: string) => `/portal/trening?plan=${encodeURIComponent(planId)}`;
 
+/** Odkaz na konkrétny jedálniček v Strave — zobrazí ho (aktívny jedálniček sa nemení), ako ?plan= v Tréningu. */
+export const portalMealPlanHref = (planId: string) => `/portal/strava?plan=${encodeURIComponent(planId)}`;
+
 /** Počet na odznaku zvončeka: neprečítané správy + nové plány/jedálničky + blížiace sa termíny. */
 export function portalAttentionTotal(data: PortalAttentionData): number {
-  return data.unread + data.newPlans.length + data.newMealPlans.length + data.appointments.length + (data.highFives?.length ?? 0) + (data.comments?.length ?? 0);
+  return data.unread + data.newPlans.length + data.newMealPlans.length + (data.editedMealPlans?.length ?? 0) + (data.macro ? 1 : 0) + data.appointments.length + (data.highFives?.length ?? 0) + (data.comments?.length ?? 0);
 }
 
 /**
@@ -241,13 +262,40 @@ export function buildPortalAttentionItems(data: PortalAttentionData, locale: Loc
         data.newMealPlans.length === 1
           ? t("client.newMealPlan", { name: data.newMealPlans[0].name })
           : t("client.newMealPlans", { count: data.newMealPlans.length }),
-      href: data.newMealPlans.length === 1 ? "/portal/strava" : null,
+      href: data.newMealPlans.length === 1 ? portalMealPlanHref(data.newMealPlans[0].id) : null,
       links:
         data.newMealPlans.length === 1
           ? []
-          : data.newMealPlans.map((p) => ({ label: p.name, meta: "", href: "/portal/strava", dismissKey: p.key })),
+          : data.newMealPlans.map((p) => ({ label: p.name, meta: "", href: portalMealPlanHref(p.id), dismissKey: p.key })),
       markRead: false,
       dismiss: { keys: data.newMealPlans.map((p) => p.key), days: null },
+      dismissOnOpen: true,
+    });
+  }
+
+  const edited = data.editedMealPlans ?? [];
+  if (edited.length > 0) {
+    items.push({
+      id: "mealEdits",
+      tone: "watch",
+      title: edited.length === 1 ? t("client.mealPlanEdited", { name: edited[0].name }) : t("client.mealPlansEdited", { count: edited.length }),
+      href: edited.length === 1 ? portalMealPlanHref(edited[0].id) : null,
+      links: edited.length === 1 ? [] : edited.map((p) => ({ label: p.name, meta: "", href: portalMealPlanHref(p.id), dismissKey: p.key })),
+      markRead: false,
+      dismiss: { keys: edited.map((p) => p.key), days: null },
+      dismissOnOpen: true,
+    });
+  }
+
+  if (data.macro) {
+    items.push({
+      id: "macro",
+      tone: "watch",
+      title: t("client.macroChanged", { kcal: formatKcal(data.macro.caloriesTarget, locale) }),
+      href: "/portal/strava",
+      links: [],
+      markRead: false,
+      dismiss: { keys: [data.macro.key], days: null },
       dismissOnOpen: true,
     });
   }

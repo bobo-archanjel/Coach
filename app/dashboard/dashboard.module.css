@@ -1653,6 +1653,10 @@ select.addClientInputSm {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Hlavné tlačidlo („Uložiť a poslať 2 klientom“) a „Zmazať koncept“ cez celý riadok — v polovici šírky sa text orezával. */
+  .templateGrid > .templateFull {
+    grid-column: 1 / -1;
+  }
   .templateGrid > select {
     padding: 8px 34px 8px 14px;
     background-position: right 12px center;

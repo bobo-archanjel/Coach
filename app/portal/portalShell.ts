@@ -59,6 +59,12 @@ export async function loadPortalShell(): Promise<PortalShell> {
   if (profile && needsTermsConsent(profile.terms_version)) {
     redirect("/prihlasenie/suhlas");
   }
+  // Klient bez riadku v clients (napr. po zmazaní na jeho žiadosť, purge_deleted_clients) — hneď mu ho
+  // dovytvor (nový riadok + kód, idempotentné), nech je portál použiteľný aj bez akcie, ktorá ho vytvára.
+  // Aktuálny render ešte vidí null (memoizovaný dopyt), ďalšia navigácia už riadok má.
+  if (!clientRow && profile?.role === "client") {
+    await supabase.rpc("ensure_self_client");
+  }
   const trainerId = clientRow?.trainer_id ?? null;
   // AI Kouč je funkcia tarify trénera (Pro/Business) — bez nej sa záložka skryje. Súbežne sa zahrieva značka trénera
   // (layout ju hneď potom potrebuje; request-cache + zdieľaný riadok predplatného = žiadny ďalší round-trip v layoute).

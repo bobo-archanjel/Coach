@@ -27,6 +27,10 @@
     "digest": "{count, plural, one {# klient klesl} few {# klienti klesli} other {# klientů kleslo}} ze „{from}“ do „{to}“ tento týden",
     "achievements": "{count, plural, one {# úspěch klienta bez high five} few {# úspěchy klientů bez high five} other {# úspěchů klientů bez high five}}",
     "ownEvent": "Vlastní událost",
+    "noFoodLog": "{count, plural, one {# klient nezapisuje stravu} few {# klienti nezapisují stravu} other {# klientů nezapisuje stravu}}",
+    "daysWithoutLog": "{count, plural, one {# den} few {# dny} other {# dní}} bez zápisu jídla",
+    "ownMacros": "{count, plural, one {# klient si nastavil/-a vlastní makra} few {# klienti si nastavili vlastní makra} other {# klientů si nastavilo vlastní makra}}",
+    "ownMacrosKcal": "{kcal} kcal",
     "newLeads": "{count, plural, one {# nový zájemce} few {# noví zájemci} other {# nových zájemců}} z veřejné stránky"
   },
   "client": {
@@ -35,6 +39,9 @@
     "newPlans": "{count, plural, one {# nový tréninkový plán} few {# nové tréninkové plány} other {# nových tréninkových plánů}}",
     "newMealPlan": "Nový jídelníček: {name}",
     "newMealPlans": "{count, plural, one {# nový jídelníček} few {# nové jídelníčky} other {# nových jídelníčků}}",
+    "mealPlanEdited": "Trenér upravil jídelníček: {name}",
+    "mealPlansEdited": "{count, plural, one {Trenér upravil # jídelníček} few {Trenér upravil # jídelníčky} other {Trenér upravil # jídelníčků}}",
+    "macroChanged": "Trenér ti upravil makro cíl: {kcal} kcal",
     "highFivePr": "🙌 Tvůj trenér ti dal high five za rekord: {exercise}",
     "highFiveBadge": "🙌 Tvůj trenér ti dal high five za nový odznak",
     "highFives": "{count, plural, one {# high five} few {# high five} other {# high five}} od trenéra",

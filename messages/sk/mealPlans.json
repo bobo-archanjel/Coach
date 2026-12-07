@@ -5,7 +5,7 @@
   "create": {
     "noClients": "Najprv pridaj klienta na stránke Klienti.",
     "formLabel": "Nový jedálniček",
-    "namePlaceholder": "Názov jedálničku (napr. Nabieranie — jeseň)",
+    "namePlaceholder": "Názov jedálnička (napr. Nabieranie — jeseň)",
     "creating": "Vytváram…",
     "createFor": "Vytvoriť jedálniček pre {count, plural, one {# klienta} other {# klientov}}",
     "create": "Vytvoriť jedálniček",
