@@ -75,6 +75,11 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-07** — **QA agenti v repozitári** (`feature/qa-agents`, bez migrácie).
+  - `.claude/agents/qa-trener.md` a `qa-klient.md` — párový QA test v reálnom prehliadači (tréner `/dashboard`, klient `/portal` na mobile), synchronizácia cez append-only `qa-results/<téma>-sync.md`, findingy v `qa-results/<téma>-findings-*.md` (gitignored). Kód appky nemenia.
+  - `scripts/qa-env.sh up|down|status` — spustí 2× `next dev` (3010/3020, oddelený `QA_DIST_DIR`) + 2× browser server (4010/4020), server na :3000 nechá na pokoji a vráti `tsconfig.json`/`next-env.d.ts`. `QA_HEADED=1` = viditeľné okná.
+  - Prihlasovacie údaje QA účtov sú len v `.env.local` (`E2E_TRAINER_*`, `E2E_CLIENT_*`), nie v gite.
+
 - **2026-12-06** — **Tréningy: opravy z QA + hľadanie klientov za lupou** (`feature/treningy-qa-opravy`, **migrácia `0100_treningy_qa_opravy.sql`**).
   - Odchod klienta od trénera (`leave_trainer`) sa správa ako odstránenie z portfólia: zverejnené plány a jedálničky ostanú klientovi ako vlastné, koncepty a trénerova agenda k nemu sa zmažú (aj jednorazová oprava starých dát).
   - `set_active_plan` prijme len plán, ktorý klient vidí (vlastný alebo zverejnený, nie kópiu úprav). Meškanie (zvonček, AI check-in) počíta len zverejnené plány — klient len s konceptom nemešká; onboarding krok „plán“ splní aj koncept.
