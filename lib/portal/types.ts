@@ -346,6 +346,8 @@ export interface PortalMacroValues {
 /** Efektívny makro cieľ klienta — vlastný (aktívny), inak trénerov (lib/macroTarget.ts). */
 export interface PortalMacroGoal extends PortalMacroValues {
   source: "client" | "trainer";
+  /** cieľ pôvodne od trénera, ktorý už klienta nemá (trainer_id null po odpojení) — badge „Pôvodne od trénera“ */
+  formerTrainer?: boolean;
 }
 
 /** Vstupy výpočtu makier (rovnaké ako u trénera: lib/nutrition.ts NutritionInput). */
@@ -382,6 +384,8 @@ export interface PortalMealEntry {
   /** položka z receptu (0094) — ťuknutím sa otvorí karta receptu; makrá sú snapshot z jedálnička */
   recipeId?: string | null;
   recipeServings?: number | null;
+  /** obsah receptu zmrazený v položke pri pridaní do jedálnička (so signed URL fotky) — má prednosť pred živým receptom */
+  recipeCard?: PortalRecipe | null;
   /** jedlo dňa položky (pre zápis do denníka) a makrá na 100 g — len pri receptovej položke */
   slot?: MealSlot;
   macros100g?: { kcal: number; protein: number; carbs: number; fat: number };
@@ -442,6 +446,10 @@ export interface MealPlanEntryData {
   protein_100g: number;
   carbs_100g: number;
   fat_100g: number;
+  /** položka z receptu (0094) — pri úprave klientom sa zachová, aby karta receptu ostala pri položke */
+  recipe_id?: string;
+  recipe_servings?: number;
+  recipe_snapshot?: import("@/lib/recipes").RecipeSnapshot;
 }
 
 /** Deň jedálnička pre builder klienta; `id` null = nový (zo šablóny / ešte neuložený). */

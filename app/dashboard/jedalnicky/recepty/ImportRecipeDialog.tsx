@@ -67,7 +67,11 @@ export function ImportRecipeButton({ className = "btn btn-ghost btn-sm" }: { cla
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} data-testid="recipe-import-open" data-tour="recipe-import">
+      <button type="button" className={className} onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        data-testid="recipe-import-open" data-tour="recipe-import">
         {t("button")}
       </button>
       {open && (
@@ -81,10 +85,16 @@ export function ImportRecipeButton({ className = "btn btn-ghost btn-sm" }: { cla
           >
             <p className={r.hint}>{t("intro")}</p>
             <div className={r.importTabs} role="group" aria-label={t("tabsAria")}>
-              <button type="button" className={`${r.chip} ${mode === "text" ? r.chipActive : ""}`} aria-pressed={mode === "text"} onClick={() => setMode("text")} disabled={pending}>
+              <button type="button" className={`${r.chip} ${mode === "text" ? r.chipActive : ""}`} aria-pressed={mode === "text"} onClick={() => {
+                  setMode("text");
+                  setError(null);
+                }} disabled={pending}>
                 {t("tabText")}
               </button>
-              <button type="button" className={`${r.chip} ${mode === "url" ? r.chipActive : ""}`} aria-pressed={mode === "url"} onClick={() => setMode("url")} disabled={pending} data-testid="import-tab-url">
+              <button type="button" className={`${r.chip} ${mode === "url" ? r.chipActive : ""}`} aria-pressed={mode === "url"} onClick={() => {
+                  setMode("url");
+                  setError(null);
+                }} disabled={pending} data-testid="import-tab-url">
                 {t("tabUrl")}
               </button>
             </div>
@@ -99,7 +109,10 @@ export function ImportRecipeButton({ className = "btn btn-ghost btn-sm" }: { cla
                   className={r.textarea}
                   style={{ minHeight: 180 }}
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setError(null);
+                  }}
                   placeholder={t("textPlaceholder")}
                   maxLength={IMPORT_TEXT_RAW_MAX}
                   disabled={pending}
@@ -117,7 +130,12 @@ export function ImportRecipeButton({ className = "btn btn-ghost btn-sm" }: { cla
                   inputMode="url"
                   autoComplete="off"
                   value={url}
-                  onChange={(e) => setUrl(e.target.value)}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    setError(null);
+                  }}
+                  // natívna validácia URL zablokuje odoslanie ešte pred submit() — stará chyba by inak ostala visieť
+                  onInvalid={() => setError(null)}
                   placeholder={t("urlPlaceholder")}
                   maxLength={2000}
                   disabled={pending}

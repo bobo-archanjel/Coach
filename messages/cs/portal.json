@@ -15,6 +15,7 @@
     "noGoal": "Zatím nemáš cíl maker — nastav si ho.",
     "setMacros": "Nastavit makra",
     "sourceTrainer": "Od trenéra",
+    "sourceFormerTrainer": "Původně od trenéra",
     "sourceOwn": "Vlastní makra",
     "macroDialog": {
       "title": "Nastavit makra",

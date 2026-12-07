@@ -293,6 +293,24 @@ test.describe("týždenný e-mail", () => {
     expect(cs.subject).toContain("Tvůj týden");
   });
 
+  test("nesplnený cieľ: ICU plurál sa vykreslí správne (sk, cs), bez surových zátvoriek", () => {
+    const expected: Record<"sk" | "cs", Record<number, string>> = {
+      sk: { 1: "0 z 1 tréningu", 2: "0 z 2 tréningov", 3: "0 z 3 tréningov", 5: "0 z 5 tréningov" },
+      cs: { 1: "0 z 1 tréninku", 2: "0 z 2 tréninků", 3: "0 z 3 tréninků", 5: "0 z 5 tréninků" },
+    };
+    for (const locale of ["sk", "cs"] as const) {
+      for (const target of [1, 2, 3, 5]) {
+        const s = buildWeeklySummary({ weekStart: "2026-11-16", logsWeek: [], logsPrev: [], foodDates: [], proteinDays: 0, proteinTarget: null, workoutTarget: target, prs: [], badgeIds: [], challengeNames: [], streakWeeks: 0 });
+        const r = renderWeeklyMail({ locale, brand: defaultMailBrand(SITE), summary: s, nudge: false, firstName: "Jana", appUrl: `${SITE}/portal`, unsubscribeUrl: unsub });
+        for (const out of [r.html, r.text]) {
+          expect(out).not.toContain("plural");
+          expect(out).not.toMatch(/[{}]/);
+        }
+        expect(r.text).toContain(expected[locale][target]);
+      }
+    }
+  });
+
   test("povzbudenie (týždeň bez aktivity) nemá čísla ani výčitky", () => {
     const empty = buildWeeklySummary({ weekStart: "2026-11-16", logsWeek: [], logsPrev: [], foodDates: [], proteinDays: 0, proteinTarget: null, workoutTarget: 2, prs: [], badgeIds: [], challengeNames: [], streakWeeks: 0 });
     expect(empty.hasActivity).toBe(false);

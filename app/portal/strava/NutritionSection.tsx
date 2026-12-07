@@ -177,6 +177,15 @@ export function NutritionSection({
   // ?tvorba zmizlo (späť v prehliadači / potiahnutie / „Strava“ v menu) → zatvoriť builder.
   const searchParams = useSearchParams();
   const hasBuilderParam = searchParams.has(BUILDER_PARAM);
+  // ?plan=<id> z odkazu zvončeka: server už vykreslil ten jedálniček (aktívny sa nemení); z adresy ho zložíme,
+  // aby neprežil prepnutie jedálnička v okne „Jedálničky“ ani obnovenie stránky.
+  const hasPlanParam = searchParams.has("plan");
+  useEffect(() => {
+    if (!hasPlanParam) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("plan");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [hasPlanParam]);
   const hadBuilderParam = useRef(hasBuilderParam);
   useEffect(() => {
     if (hadBuilderParam.current && !hasBuilderParam) closeBuilder();
@@ -248,7 +257,7 @@ export function NutritionSection({
             <p className={styles.panelLabel}>{t("macroGoal")}</p>
             {macroGoal && (
               <span className={styles.macroSource} data-testid="macro-source">
-                {macroGoal.source === "client" ? t("sourceOwn") : t("sourceTrainer")}
+                {macroGoal.source === "client" ? t("sourceOwn") : macroGoal.formerTrainer ? t("sourceFormerTrainer") : t("sourceTrainer")}
               </span>
             )}
           </div>
@@ -286,7 +295,7 @@ export function NutritionSection({
       </div>
 
       {openRecipe?.recipeId && (
-        <RecipeCardDialog entry={openRecipe} recipe={data.recipes?.[openRecipe.recipeId] ?? null} onClose={() => setOpenRecipe(null)} />
+        <RecipeCardDialog entry={openRecipe} recipe={openRecipe.recipeCard ?? data.recipes?.[openRecipe.recipeId] ?? null} onClose={() => setOpenRecipe(null)} />
       )}
       {macroOpen && <MacroGoalDialog setup={data.macroSetup} currentSource={macroGoal?.source ?? null} onClose={() => setMacroOpen(false)} />}
 

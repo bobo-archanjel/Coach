@@ -108,8 +108,20 @@ test.describe("PDF exporty — generovanie (bez servera)", () => {
       { name: "Ut", meals: [meal(" ryža ", "obed", 100), meal("", "obed", 50)] },
     ]);
     expect(list).toEqual([
-      { name: "Losos", grams: 150 },
-      { name: "Ryža", grams: 300 },
+      { name: "Losos", grams: 150, unit: "g" },
+      { name: "Ryža", grams: 300, unit: "g" },
+    ]);
+  });
+
+  test("nákupný zoznam: potravina v ml ostáva v ml (nie v g) a nezlúči sa s rovnomennou v g", () => {
+    const ml = (name: string, grams: number) => ({ ...meal(name, "ranajky", grams), portion_unit: "ml", portion_qty: grams, portion_base: "ml" });
+    const list = buildShoppingList([
+      { name: "Po", meals: [ml("Mlieko plnotučné", 250), meal("Ryža", "obed", 100)] },
+      { name: "Ut", meals: [ml("Mlieko plnotučné", 200)] },
+    ]);
+    expect(list).toEqual([
+      { name: "Mlieko plnotučné", grams: 450, unit: "ml" },
+      { name: "Ryža", grams: 100, unit: "g" },
     ]);
   });
 

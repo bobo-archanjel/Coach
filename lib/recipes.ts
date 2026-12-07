@@ -298,6 +298,99 @@ export function validateRecipeInput(raw: {
   };
 }
 
+// ---------- snapshot obsahu receptu v položke jedálnička ----------
+
+/**
+ * Obsah receptu zmrazený v čase pridania do jedálnička (tvar v `meal_days.meals[].recipe_snapshot`). Karta receptu u klienta
+ * sa vykresľuje z neho, takže suroviny a postup sedia s gramážou a makrami položky aj po neskoršej úprave receptu.
+ * Obrázok je len cesta v buckete (URL sa podpisuje pri čítaní).
+ */
+export interface RecipeSnapshot {
+  name: string;
+  /** počet porcií, na ktoré je recept napísaný (suroviny sú za toľko porcií) */
+  servings: number;
+  prep_minutes: number | null;
+  description: string | null;
+  steps: string[];
+  ingredients: { name: string; grams: number; portion_unit?: PortionUnit; portion_qty?: number; portion_base?: BaseUnit }[];
+  image_path: string | null;
+  /** zdroj fotky (JSONB ako v tabuľke recipes, číta sa cez parseImageCredit) */
+  image_credit?: unknown;
+}
+
+const SNAPSHOT_IMAGE_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$|^static:recipes\/library\/[a-z0-9-]{1,80}\.webp$/;
+
+const trimTo = (v: unknown, max: number) => (typeof v === "string" ? [...v.trim()].slice(0, max).join("") : "");
+
+/** Snapshot z riadku receptu v DB (server ho robí pri pridaní položky do jedálnička). */
+export function buildRecipeSnapshot(recipe: {
+  name: string;
+  servings: number;
+  description?: string | null;
+  instructions?: string | null;
+  prep_minutes?: number | null;
+  image_path?: string | null;
+  image_credit?: unknown;
+  ingredients: unknown;
+}): RecipeSnapshot {
+  return {
+    name: recipe.name,
+    servings: recipe.servings,
+    prep_minutes: recipe.prep_minutes ?? null,
+    description: recipe.description ?? null,
+    steps: splitSteps(recipe.instructions),
+    ingredients: parseIngredients(recipe.ingredients).map((i) => ({
+      name: i.food_name,
+      grams: i.grams,
+      ...(i.portion_unit && i.portion_qty ? { portion_unit: i.portion_unit, portion_qty: i.portion_qty, portion_base: i.portion_base ?? ("g" as const) } : {}),
+    })),
+    image_path: recipe.image_path ?? null,
+    ...(recipe.image_credit ? { image_credit: recipe.image_credit } : {}),
+  };
+}
+
+/**
+ * Overí a oreže snapshot z JSONB / z prehliadača (limity ako pri recepte); neplatný tvar → null. Nikdy nehádže —
+ * zlý snapshot len znamená, že karta sa vráti k živému receptu.
+ */
+export function parseRecipeSnapshot(raw: unknown): RecipeSnapshot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const name = trimTo(o.name, RECIPE_NAME_MAX);
+  if (!name || !isNum(o.servings) || o.servings <= 0 || o.servings > RECIPE_MAX_SERVINGS) return null;
+  if (!Array.isArray(o.ingredients) || o.ingredients.length === 0) return null;
+  const ingredients: RecipeSnapshot["ingredients"] = [];
+  for (const e of o.ingredients.slice(0, RECIPE_MAX_INGREDIENTS)) {
+    if (!e || typeof e !== "object") continue;
+    const i = e as Record<string, unknown>;
+    const iname = trimTo(i.name, RECIPE_NAME_MAX);
+    if (!iname || !isNum(i.grams) || i.grams <= 0 || i.grams > MAX_PORTION_GRAMS * RECIPE_MAX_SERVINGS) continue;
+    ingredients.push({
+      name: iname,
+      grams: round1(i.grams),
+      ...(isPortionUnit(i.portion_unit) && isNum(i.portion_qty) && i.portion_qty > 0 && i.portion_qty <= 100000
+        ? { portion_unit: i.portion_unit, portion_qty: round2(i.portion_qty), portion_base: i.portion_base === "ml" ? ("ml" as const) : ("g" as const) }
+        : {}),
+    });
+  }
+  if (ingredients.length === 0) return null;
+  const steps = Array.isArray(o.steps) ? o.steps.map((s) => trimTo(s, RECIPE_STEP_MAX)).filter(Boolean).slice(0, RECIPE_MAX_STEPS) : [];
+  const description = trimTo(o.description, RECIPE_DESCRIPTION_MAX);
+  const prep = isNum(o.prep_minutes) && Number.isInteger(o.prep_minutes) && o.prep_minutes >= 1 && o.prep_minutes <= RECIPE_MAX_PREP_MINUTES ? o.prep_minutes : null;
+  const imagePath = typeof o.image_path === "string" && SNAPSHOT_IMAGE_RE.test(o.image_path) ? o.image_path : null;
+  const credit = imagePath && o.image_credit && typeof o.image_credit === "object" ? o.image_credit : undefined;
+  return {
+    name,
+    servings: o.servings,
+    prep_minutes: prep,
+    description: description || null,
+    steps,
+    ingredients,
+    image_path: imagePath,
+    ...(credit ? { image_credit: credit } : {}),
+  };
+}
+
 // ---------- fotky (bucket `recipes`) ----------
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

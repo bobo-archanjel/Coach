@@ -57,13 +57,14 @@ export async function loadProfilView(preview: string | undefined): Promise<Profi
 
       // Poistka: klient bez riadku/kódu (starší účet, alebo vytvorený mimo appky) —
       // dovytvor ho hneď, idempotentné (feature/registracia-update). Nový dopyt, nie
-      // cache — ten by vrátil stav spred RPC.
+      // cache — ten by vrátil stav spred RPC. Pozor: Next memoizuje identické GET fetch v rámci
+      // renderu, takže dopyt musí mať INÚ URL ako getMyClient (filter na id z RPC) — inak vráti
+      // pôvodné „null“ a po purge zmazanom riadku Profil večne ukazuje „Kód sa práve pripravuje“.
       if (!client || !client.invite_code) {
-        await supabase.rpc("ensure_self_client");
-        ({ data: client } = await supabase
-          .from("clients")
-          .select(MY_CLIENT_COLUMNS)
-          .eq("user_id", user.id)
+        const { data: ensuredId } = await supabase.rpc("ensure_self_client");
+        let query = supabase.from("clients").select(MY_CLIENT_COLUMNS).eq("user_id", user.id);
+        if (typeof ensuredId === "string") query = query.eq("id", ensuredId);
+        ({ data: client } = await query
           .order("created_at", { ascending: true })
           .limit(1)
           .maybeSingle());

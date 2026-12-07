@@ -5,11 +5,14 @@
 
 import "server-only";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { withColumnFallback } from "@/lib/columnFallback";
 import { getActivePortalDismissals } from "@/lib/portal/dismissals";
 import {
   applyPortalDismissals,
   apptDismissKey,
   mealDismissKey,
+  mealEditDismissKey,
+  macroDismissKey,
   highFiveDismissKey,
   commentDismissKey,
   COMMENT_WINDOW_DAYS,
@@ -20,6 +23,11 @@ import {
   NEW_PLAN_WINDOW_DAYS,
   type PortalAttentionData,
 } from "@/lib/portal/attention";
+
+/** Koľko plánov sa načíta pred odfiltrovaním skrytých — skrytých nesmie byť dosť na to, aby zatienili nový plán. */
+const PLAN_FETCH_LIMIT = 50;
+/** Koľko plánov sa nakoniec ukáže (po odfiltrovaní skrytých). */
+const PLAN_SHOW_LIMIT = 10;
 
 const DEV_NO_SESSION = process.env.NODE_ENV === "development";
 
@@ -63,7 +71,7 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
   // (napr. GDPR zmazanie/zrušenie) by sa ukazovali ako „neprečítané správy od trénera“,
   // ktoré nemá kde prečítať. Počítajú sa len pri prepojenom trénerovi.
   const noMessages = Promise.resolve({ count: 0, error: null });
-  const [{ count: unread, error: unreadErr }, plans, meals, appts, dismissed, fives, commentRows] = await Promise.all([
+  const [{ count: unread, error: unreadErr }, plans, meals, appts, dismissed, fives, commentRows, macroRes] = await Promise.all([
     client.trainer_id
       ? supabase
           .from("messages")
@@ -79,17 +87,24 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
       .eq("published", true)
       .gte("created_at", newPlanSinceIso)
       .order("created_at", { ascending: false })
-      .limit(10),
-    supabase
-      .from("meal_plans")
-      .select("id, name")
-      .eq("client_id", client.id)
-      .eq("published", true)
-      // vlastný jedálniček (0067, trainer_id null) si klient vytvoril sám — nie je „nový“ pre neho
-      .not("trainer_id", "is", null)
-      .gte("created_at", newPlanSinceIso)
-      .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(PLAN_FETCH_LIMIT),
+    // jedálničky: „nový“ = zverejnený v okne (published_at, 0101; pred migráciou created_at), „upravený“ =
+    // content_updated_at v okne. Stĺpce 0101 pred migráciou chýbajú → fallback na created_at.
+    withColumnFallback(
+      ["id, name, created_at, published_at, content_updated_at", "id, name, created_at"],
+      (cols) => {
+        const q = supabase
+          .from("meal_plans")
+          .select(cols)
+          .eq("client_id", client.id)
+          .eq("published", true)
+          // vlastný jedálniček (0067, trainer_id null) si klient vytvoril sám — nie je „nový“ pre neho
+          .not("trainer_id", "is", null);
+        return cols.includes("published_at")
+          ? q.or(`published_at.gte.${newPlanSinceIso},content_updated_at.gte.${newPlanSinceIso}`).order("published_at", { ascending: false }).limit(PLAN_FETCH_LIMIT)
+          : q.gte("created_at", newPlanSinceIso).order("created_at", { ascending: false }).limit(PLAN_FETCH_LIMIT);
+      },
+    ).then(({ res }) => res),
     supabase
       .from("appointments")
       .select("id, title, starts_at")
@@ -115,14 +130,39 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
       .gte("updated_at", new Date(Date.now() - COMMENT_WINDOW_DAYS * 86_400_000).toISOString())
       .order("updated_at", { ascending: false })
       .limit(30),
+    // makro cieľ od trénera: len riadok, ktorý patrí AKTUÁLNEMU trénerovi, upravený v okne
+    client.trainer_id
+      ? supabase
+          .from("nutrition_profiles")
+          .select("calories_target, updated_at")
+          .eq("client_id", client.id)
+          .eq("trainer_id", client.trainer_id)
+          .gte("updated_at", newPlanSinceIso)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (unreadErr || plans.error || meals.error || appts.error) return null;
 
-  return applyPortalDismissals(
+  // „nový“ / „upravený“ jedálniček z jedného dopytu; zverejnený a hneď upravený ukáže len „nový“
+  const mealRows = (meals.data ?? []) as unknown as { id: string; name: string; created_at: string; published_at?: string | null; content_updated_at?: string | null }[];
+  const sinceMs = Date.parse(newPlanSinceIso);
+  const newMealPlans = mealRows
+    .filter((p) => Date.parse(p.published_at ?? p.created_at) >= sinceMs)
+    .map((p) => ({ id: p.id, name: p.name, key: mealDismissKey(p.id) }));
+  const newMealIds = new Set(newMealPlans.filter((p) => !dismissed.has(p.key)).map((p) => p.id));
+  const editedMealPlans = mealRows
+    .filter((p) => p.content_updated_at && Date.parse(p.content_updated_at) >= sinceMs && !newMealIds.has(p.id))
+    .sort((a, b) => Date.parse(b.content_updated_at as string) - Date.parse(a.content_updated_at as string))
+    .map((p) => ({ id: p.id, name: p.name, key: mealEditDismissKey(p.id, p.content_updated_at as string) }));
+  const macroRow = macroRes.error ? null : (macroRes.data as { calories_target: number | string; updated_at: string } | null);
+
+  const view = applyPortalDismissals(
     {
       unread: unread ?? 0,
       newPlans: (plans.data ?? []).map((p) => ({ id: p.id, name: p.name, key: planDismissKey(p.id) })),
-      newMealPlans: (meals.data ?? []).map((p) => ({ id: p.id, name: p.name, key: mealDismissKey(p.id) })),
+      newMealPlans,
+      editedMealPlans,
+      macro: macroRow ? { caloriesTarget: Number(macroRow.calories_target) || 0, key: macroDismissKey(macroRow.updated_at) } : null,
       highFives: (fives.data ?? []).map((h) => {
         const a = (Array.isArray(h.client_achievements) ? h.client_achievements[0] : h.client_achievements) as
           | { kind: string; exercise_name: string | null }
@@ -140,6 +180,8 @@ export async function loadPortalAttention(): Promise<PortalAttentionData | null>
     },
     dismissed,
   );
+  // skryté sa odfiltrovali PRED orezaním — viac než PLAN_SHOW_LIMIT skrytých plánov nezatieni nový
+  return { ...view, newPlans: view.newPlans.slice(0, PLAN_SHOW_LIMIT), newMealPlans: view.newMealPlans.slice(0, PLAN_SHOW_LIMIT), editedMealPlans: (view.editedMealPlans ?? []).slice(0, PLAN_SHOW_LIMIT) };
 }
 
 type CommentRow = {
