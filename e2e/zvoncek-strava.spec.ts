@@ -209,7 +209,8 @@ test.describe("zvončeky výživy (reálna DB)", () => {
 
     const panel = await openBell(trainerPage, "/dashboard");
     await expect(panel.getByText("1 klient si nastavil/-a vlastné makrá")).toBeVisible();
-    const link = panel.getByRole("link", { name: clientName });
+    // čerstvo spárovaný testovací klient je vo zvončeku aj ako „nový klient“ — vyber odkaz na výživu
+    const link = panel.locator(`a[href$="?sekcia=jedalnicky"]`, { hasText: clientName });
     await expect(link).toHaveAttribute("href", `/dashboard/klienti/${clientId}?sekcia=jedalnicky`);
     await link.click();
     await trainerPage.waitForURL(/sekcia=jedalnicky/);
@@ -240,7 +241,8 @@ test.describe("zvončeky výživy (reálna DB)", () => {
     await expect(panel.getByRole("link", { name: clientName }).first()).toHaveAttribute("href", `/dashboard/klienti/${clientId}?sekcia=jedalnicky`);
 
     // skrytie (×) pretrvá po obnovení
-    await panel.getByRole("button", { name: new RegExp(`^Skryť ${clientName}`) }).click();
+    // noFoodLog je vo zvončeku pred „novým klientom“ s rovnakým menom
+    await panel.getByRole("button", { name: new RegExp(`^Skryť ${clientName}`) }).first().click();
     await trainerPage.reload();
     expect((await trainerBell()).noFoodLog).toEqual([]);
     const dismissal = await admin.from("notification_dismissals").select("key, dismissed_until").eq("trainer_id", trainerId).like("key", "nolog:%");

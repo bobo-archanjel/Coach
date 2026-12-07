@@ -226,21 +226,38 @@ export async function loadClientChallenges(supabase: Sb, clientId: string, train
  * (každé = oslava + upozornenie trénerovi cez client_achievements).
  */
 export async function syncChallenges(supabase: Sb, clientId: string, today: string): Promise<number> {
-  try {
+  // Chyba pri zápise sa už neprehltne ticho: zaloguje sa s kontextom a skúsi sa to ešte raz (pri záťaži
+  // sa dokončená výzva nepripísala až do ďalšej aktivity). Opakovanie je bezpečné — prechod completed_at
+  // sa podarí len raz a odznak chráni UNIQUE index; už pripísané dokončenia sa započítajú do `acc`.
+  const acc = { fresh: 0 };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await syncChallengesOnce(supabase, clientId, today, acc);
+      return acc.fresh;
+    } catch (err) {
+      console.error(`syncChallenges (klient ${clientId}, pokus ${attempt}/2):`, err instanceof Error ? err.message : err);
+    }
+  }
+  return acc.fresh;
+}
+
+async function syncChallengesOnce(supabase: Sb, clientId: string, today: string, acc: { fresh: number }): Promise<void> {
+  {
     const admin = tryCreateAdminClient();
-    if (!admin) return 0;
+    if (!admin) return;
     const { data, error } = await supabase
       .from("challenge_participants")
       .select(`completed_at, challenges!inner(${CH_COLS})`)
       .eq("client_id", clientId)
       .is("completed_at", null)
       .limit(40);
-    if (error || !data?.length) return 0;
+    if (error) throw new Error(`load participants: ${error.message}`);
+    if (!data?.length) return;
 
     const rows = ((data ?? []) as unknown as ParticipantRow[])
       .map((p) => (Array.isArray(p.challenges) ? p.challenges[0] : p.challenges))
       .filter((c): c is ChallengeRow => Boolean(c) && isChallengeMetric(c!.metric) && canComplete({ ...winOf(c!), status: c!.status }, today));
-    if (rows.length === 0) return 0;
+    if (rows.length === 0) return;
 
     // tarifa trénera (po jej strate sa výzvy nevyhodnocujú)
     const allowed = new Set<string>();
@@ -248,11 +265,11 @@ export async function syncChallenges(supabase: Sb, clientId: string, today: stri
       if (await trainerHasFeatureForClients(t, "challenges")) allowed.add(t);
     }
     const live = rows.filter((r) => allowed.has(r.trainer_id));
-    if (live.length === 0) return 0;
+    if (live.length === 0) return;
 
     const progress = await loadProgressData(supabase, [clientId], minSince(live), today, { entries: needsEntries(live) });
     const mine = progress?.get(clientId);
-    if (!mine) return 0;
+    if (!mine) return;
 
     const doneIds = newlyCompleted(
       live.map((c) => ({ id: c.id, ...winOf(c), metric: c.metric as ChallengeMetric, target: c.target, status: c.status })),
@@ -261,7 +278,6 @@ export async function syncChallenges(supabase: Sb, clientId: string, today: stri
       today,
     );
 
-    let fresh = 0;
     for (const id of doneIds) {
       const c = live.find((r) => r.id === id)!;
       const nowIso = new Date().toISOString();
@@ -273,7 +289,8 @@ export async function syncChallenges(supabase: Sb, clientId: string, today: stri
         .eq("client_id", clientId)
         .is("completed_at", null)
         .select("challenge_id");
-      if (upErr || !flipped?.length) continue;
+      if (upErr) throw new Error(`complete challenge ${id}: ${upErr.message}`);
+      if (!flipped?.length) continue;
       const { error: insErr } = await admin.from("client_achievements").insert({
         client_id: clientId,
         kind: "challenge",
@@ -281,13 +298,17 @@ export async function syncChallenges(supabase: Sb, clientId: string, today: stri
         meta: { challenge_id: id, challenge_name: c.name, metric: c.metric, target: c.target },
       });
       // 23505 = odznak už existuje (súbeh) — stále je to jedno dokončenie
-      if (insErr && insErr.code !== "23505") continue;
-      fresh++;
+      if (insErr && insErr.code !== "23505") {
+        // bez odznaku by výzva ostala „dokončená“ bez odmeny a retry by ju už nenašiel → vrátiť späť
+        await admin
+          .from("challenge_participants")
+          .update({ completed_at: null })
+          .eq("challenge_id", id)
+          .eq("client_id", clientId);
+        throw new Error(`achievement for challenge ${id}: ${insErr.message}`);
+      }
+      acc.fresh++;
     }
-    return fresh;
-  } catch (err) {
-    console.error("syncChallenges:", err instanceof Error ? err.message : err);
-    return 0;
   }
 }
 

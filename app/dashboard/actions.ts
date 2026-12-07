@@ -79,6 +79,8 @@ export async function addClientAction(
   if (!fullName) {
     return { error: await tErr("addClient.nameRequired") };
   }
+  if (fullName.length > 120) return { error: await tErr("addClient.nameTooLong") };
+  if (goal && goal.length > 300) return { error: await tErr("addClient.goalTooLong") };
 
   // Voliteľné základné údaje (0009_client_basics.sql); prázdne pole = null, nie 0.
   // Zadaná hodnota sa overí na rozsah (rovnaké hranice ako výživový profil).

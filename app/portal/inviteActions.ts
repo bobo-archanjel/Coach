@@ -6,7 +6,6 @@ import { getTranslations } from "next-intl/server";
 import { createClient, getUser } from "@/lib/supabase/server";
 import {
   INVITE_COOKIE,
-  clearsInviteCookie,
   isClaimSuccess,
   mapClaimInviteResult,
   parseInviteCookie,
@@ -32,8 +31,8 @@ const ERROR_KEY: Record<Exclude<ClaimInviteCode, "paired" | "already_paired">, s
 /**
  * Klient klikol „Pripojiť sa“ — spáruje sa s trénerom z cookie `fp_invite` cez RPC claim_invite
  * (0077). Odkaz sa berie VÝHRADNE z httpOnly cookie (nie z argumentu), takže sa nedá podstrčiť
- * cudzí odkaz; pairing sa deje len na tento explicitný krok. Cookie sa maže po úspechu aj po
- * definitívnej chybe; pri limite pokusov a výpadku ostáva, nech sa dá skúsiť znova.
+ * cudzí odkaz; pairing sa deje len na tento explicitný krok. Cookie sa maže po úspechu; po chybe
+ * ostáva (karta chybu ukáže, zmaže ho až „Zavrieť“ / „Nie, ďakujem“, inak by sa stránka prekreslila a karta zmizla).
  */
 export async function claimInviteAction(): Promise<ClaimInviteState> {
   const t = await getTranslations("branding.invitePairing");
@@ -60,9 +59,11 @@ export async function claimInviteAction(): Promise<ClaimInviteState> {
   if (error) console.error("claimInviteAction:", error.message);
   const code = mapClaimInviteResult(data, error?.message);
 
-  if (clearsInviteCookie(code)) store.delete(INVITE_COOKIE);
-
+  // Cookie sa maže len po úspechu. Zmazanie cookie v akcii totiž znovu vykreslí stránku
+  // a karta s chybou by zmizla skôr, než sa dá prečítať — pri definitívnej chybe ho zmaže
+  // až „Zavrieť“ (dismissInviteAction).
   if (isClaimSuccess(code)) {
+    store.delete(INVITE_COOKIE);
     revalidatePath("/portal", "layout");
     return { ok: true, code, message: t("success") };
   }

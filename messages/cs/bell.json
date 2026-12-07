@@ -34,6 +34,12 @@
     "newLeads": "{count, plural, one {# nový zájemce} few {# noví zájemci} other {# nových zájemců}} z veřejné stránky",
     "safety": "{count, plural, one {Klient možná potřebuje pomoc} few {# upozornění na zdraví klientů} other {# upozornění na zdraví klientů}}",
     "safetyCrisis": "možná krize — ozvi se mu hned",
+    "newClients": "{count, plural, one {# nový klient} few {# noví klienti} other {# nových klientů}}",
+    "newClientMeta": "spárován/-a {date}",
+    "clientLeft": "{count, plural, one {# klient ukončil/-a spolupráci} few {# klienti ukončili spolupráci} other {# klientů ukončilo spolupráci}}",
+    "clientLeftMeta": "odpojil/-a se {date}",
+    "deletionRequests": "{count, plural, one {# klient požádal/-a o smazání dat} few {# klienti požádali o smazání dat} other {# klientů požádalo o smazání dat}}",
+    "deletionRequestedUntil": "smažou se {date}",
     "safetyHealth": "bolest nebo zranění"
   },
   "client": {

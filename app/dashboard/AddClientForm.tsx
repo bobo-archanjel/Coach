@@ -46,11 +46,30 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
   const [manualState, manualAction, manualPending] = useActionState(addClientAction, initialState);
   const [codeState, codeAction, codePending] = useActionState(addClientByCodeAction, initialCodeState);
 
+  // Ručný formulár je kontrolovaný: React 19 po akcii resetuje nekontrolovaný formulár,
+  // takže po serverovej chybe (vek 9, váha 600…) by zmizlo aj meno a cieľ.
+  const emptyDraft = { full_name: "", goal: "", age: "", weight_kg: "", height_cm: "" };
+  const [draft, setDraft] = useState(emptyDraft);
+  const setField = (key: keyof typeof emptyDraft) => (e: { currentTarget: { value: string } }) => {
+    const value = e.currentTarget.value;
+    setDraft((d) => ({ ...d, [key]: value }));
+    setErrorHidden(true); // úprava poľa = stará chyba už neplatí
+  };
+  const [errorHidden, setErrorHidden] = useState(false);
+  // Nový výsledok akcie (aj tá istá chyba znova) chybu opäť zobrazí.
+  useEffect(() => {
+    setErrorHidden(false);
+  }, [manualState]);
+
   const prevManualPending = useRef(false);
 
   useEffect(() => {
-    if (prevManualPending.current && !manualPending && !manualState.error) setOpen(false);
+    if (prevManualPending.current && !manualPending && !manualState.error) {
+      setOpen(false);
+      setDraft(emptyDraft); // vyčisti len po úspechu
+    }
     prevManualPending.current = manualPending;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manualPending, manualState.error]);
 
   // Po úspešnom pridaní kódom vyčisti pole — tréner môže rovno pridať ďalšieho.
@@ -70,7 +89,20 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
   const codeDigitsLen = Math.max(0, codeValue.length - CODE_PREFIX.length);
 
   // tarifa / read-only nepustí ďalšieho klienta — namiesto formulára vysvetlenie + odkaz na Predplatné
-  if (!billing.canAddClient) return <ClientLimitNotice />;
+  // Tlačidlo na novú výzvu ostáva dostupné aj pri limite (výzvy nie sú obmedzené počtom klientov).
+  const challengeLink = (
+    <Link href="/dashboard/vyzvy#nova-vyzva" className="btn btn-ghost btn-sm" data-testid="new-challenge-link">
+      {t("newChallenge")}
+    </Link>
+  );
+  if (!billing.canAddClient) {
+    return (
+      <div className={styles.addClientButtons}>
+        <ClientLimitNotice />
+        {challengeLink}
+      </div>
+    );
+  }
 
   if (!open) {
     return (
@@ -79,9 +111,7 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
           {t("newClient")}
         </button>
         {/* druhé tlačidlo vedie priamo na formulár novej výzvy (sekcia Výzvy je na mobile bez položky v menu) */}
-        <Link href="/dashboard/vyzvy#nova-vyzva" className="btn btn-ghost btn-sm" data-testid="new-challenge-link">
-          {t("newChallenge")}
-        </Link>
+        {challengeLink}
       </div>
     );
   }
@@ -164,7 +194,9 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
         <form
           key="manual"
           action={manualAction}
+          noValidate // chyby hlási server v jazyku appky (bublina prehliadača je v jazyku prehliadača)
           onSubmit={(e) => {
+            setErrorHidden(true);
             if (!onOptimisticAdd) return;
             const fd = new FormData(e.currentTarget);
             const fullName = String(fd.get("full_name") ?? "").trim();
@@ -188,8 +220,8 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
           }}
         >
           <div className={styles.addClientFields}>
-            <input name="full_name" type="text" placeholder={t("fullName")} required disabled={manualPending} className={styles.addClientInput} />
-            <input name="goal" type="text" placeholder={t("goal")} disabled={manualPending} className={styles.addClientInput} />
+            <input name="full_name" type="text" placeholder={t("fullName")} aria-label={t("fullName")} maxLength={120} required value={draft.full_name} onChange={setField("full_name")} disabled={manualPending} className={styles.addClientInput} />
+            <input name="goal" type="text" placeholder={t("goal")} aria-label={t("goal")} maxLength={300} value={draft.goal} onChange={setField("goal")} disabled={manualPending} className={styles.addClientInput} />
           </div>
           {/* Viditeľné popisky nad poľami, nie placeholder: tri polia v riadku majú na
               mobile ~57–67px na text a „Výška (cm)" (85px pri 16px písme) sa orezávala.
@@ -197,15 +229,15 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
           <div className={styles.addClientFieldsRow}>
             <label className={styles.timeField}>
               <span className={styles.timeFieldLabel}>{t("age")}</span>
-              <input name="age" type="number" inputMode="numeric" min={1} max={119} disabled={manualPending} className={styles.addClientInputSm} />
+              <input name="age" type="number" inputMode="numeric" min={10} max={119} value={draft.age} onChange={setField("age")} disabled={manualPending} className={styles.addClientInputSm} />
             </label>
             <label className={styles.timeField}>
               <span className={styles.timeFieldLabel}>{t("weight")}</span>
-              <input name="weight_kg" type="number" inputMode="decimal" min={1} step="0.1" disabled={manualPending} className={styles.addClientInputSm} />
+              <input name="weight_kg" type="number" inputMode="decimal" min={1} step="0.1" value={draft.weight_kg} onChange={setField("weight_kg")} disabled={manualPending} className={styles.addClientInputSm} />
             </label>
             <label className={styles.timeField}>
               <span className={styles.timeFieldLabel}>{t("height")}</span>
-              <input name="height_cm" type="number" inputMode="decimal" min={1} step="0.1" disabled={manualPending} className={styles.addClientInputSm} />
+              <input name="height_cm" type="number" inputMode="decimal" min={1} step="0.1" value={draft.height_cm} onChange={setField("height_cm")} disabled={manualPending} className={styles.addClientInputSm} />
             </label>
           </div>
           <div className={styles.addClientFields}>
@@ -216,7 +248,7 @@ export function AddClientForm({ onOptimisticAdd }: { onOptimisticAdd?: (item: Ro
               {t("cancel")}
             </button>
           </div>
-          {manualState.error && <p className={styles.addClientError}>{manualState.error}</p>}
+          {manualState.error && !errorHidden && !manualPending && <p className={styles.addClientError}>{manualState.error}</p>}
         </form>
       )}
     </div>

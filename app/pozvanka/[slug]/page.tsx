@@ -7,6 +7,7 @@ import { V6_THEME_COOKIE, parseV6Theme, v6ThemeColor } from "@/app/v6design/them
 import tokens from "@/app/v6design/styles/tokens.module.css";
 import brand from "@/app/components/branding.module.css";
 import { LogoMark } from "@/app/components/LogoMark";
+import { getMyClient, getProfile, getUser } from "@/lib/supabase/server";
 import { loadBrandingByInviteSlug } from "@/lib/branding/server";
 import { brandStyle } from "@/lib/branding/theme";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
@@ -55,6 +56,21 @@ export default async function InvitePage({ params }: { params: Promise<{ slug: s
     cookies().then((c) => parseV6Theme(c.get(V6_THEME_COOKIE)?.value)),
   ]);
 
+  // Prihlásený človek nemá dostať „Vytvoriť účet“ (viedlo by na registráciu) — CTA podľa stavu.
+  type Viewer = "guest" | "clientFree" | "clientHasTrainer" | "trainer";
+  let viewer: Viewer = "guest";
+  const {
+    data: { user },
+  } = await getUser();
+  if (user) {
+    const { data: profile } = await getProfile(user.id);
+    if (profile?.role === "trainer") viewer = "trainer";
+    else if (profile?.role === "client") {
+      const { data: me } = await getMyClient(user.id);
+      viewer = me?.trainer_id ? "clientHasTrainer" : "clientFree";
+    }
+  }
+
   return (
     <div
       className={`${tokens.root} ${branding.theme ? brand.branded : ""}`}
@@ -78,16 +94,45 @@ export default async function InvitePage({ params }: { params: Promise<{ slug: s
             {branding.brandName ? ti("heading", { brand: branding.brandName }) : ti("headingNoName")}
           </h1>
           <p className={styles.welcome}>{branding.welcomeText || ti("defaultWelcome")}</p>
-          <Link href="/prihlasenie#register" className={styles.cta} data-testid="invite-cta">
-            {ti("cta")}
-          </Link>
-          <p className={styles.steps}>{ti("steps")}</p>
-          <p className={styles.loginRow}>
-            {ti("haveAccount")}{" "}
-            <Link href="/prihlasenie" className={styles.login}>
-              {ti("login")}
-            </Link>
-          </p>
+          {viewer === "guest" && (
+            <>
+              <Link href="/prihlasenie#register" className={styles.cta} data-testid="invite-cta">
+                {ti("cta")}
+              </Link>
+              <p className={styles.steps}>{ti("steps")}</p>
+              <p className={styles.loginRow}>
+                {ti("haveAccount")}{" "}
+                <Link href="/prihlasenie" className={styles.login}>
+                  {ti("login")}
+                </Link>
+              </p>
+            </>
+          )}
+          {viewer === "clientFree" && (
+            // pozvánka je v cookie (middleware) → karta „Pripojiť sa“ na domovskej obrazovke portálu
+            <>
+              <Link href="/portal" className={styles.cta} data-testid="invite-cta-join">
+                {ti("joinCta")}
+              </Link>
+              <p className={styles.steps}>{ti("joinHint")}</p>
+            </>
+          )}
+          {viewer === "clientHasTrainer" && (
+            <>
+              <p className={styles.steps} data-testid="invite-has-trainer">{ti("hasTrainer")}</p>
+              <Link href="/portal/profil" className={styles.cta} data-testid="invite-cta-profile">
+                {ti("hasTrainerLink")}
+              </Link>
+            </>
+          )}
+          {viewer === "trainer" && (
+            <>
+              <p className={styles.steps} data-testid="invite-is-trainer">{ti("isTrainer")}</p>
+              <Link href="/dashboard" className={styles.cta} data-testid="invite-cta-dashboard">
+                {ti("isTrainerLink")}
+              </Link>
+            </>
+          )}
           <p className={styles.powered}>{t("poweredBy")}</p>
         </div>
       </main>

@@ -3468,6 +3468,20 @@ select.addClientInputSm {
   justify-items: end;
   gap: 6px;
 }
+/* úzky displej: odznaky („spolupráca ukončená“, „Zmaže sa …“) nestláčajú meno — idú pod meno */
+@media (max-width: 480px) {
+  .ccHead {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .ccBadges {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+  }
+}
 .ccStats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3490,8 +3504,11 @@ select.addClientInputSm {
 }
 .ccStat dt {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--paper-faint);
@@ -3499,6 +3516,7 @@ select.addClientInputSm {
 }
 .ccStat dt svg {
   flex: none;
+  margin-top: 1px;
   color: var(--accent-text);
 }
 .ccStat dd {

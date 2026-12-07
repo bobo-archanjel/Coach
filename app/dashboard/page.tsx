@@ -68,7 +68,7 @@ const ENDED_LABEL = "spolupráca ukončená"; // i18n-ignore — len DEV náhľa
 /** Dátum, kedy sa klient natrvalo zmaže (deletion_requested_at + grace period), v jazyku používateľa. */
 function purgeDateLabel(requestedAt: string, locale: Locale = "sk"): string {
   const purgeDate = new Date(new Date(requestedAt).getTime() + DELETION_GRACE_DAYS * 86_400_000);
-  return purgeDate.toLocaleDateString(intlLocale(locale));
+  return purgeDate.toLocaleDateString(intlLocale(locale), { timeZone: "Europe/Bratislava" });
 }
 
 // i18n-ignore-start — DEV náhľady (vymyslené dáta)
