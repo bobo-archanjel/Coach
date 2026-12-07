@@ -1,6 +1,8 @@
 import { localizeSystemMessage } from "@/lib/i18n/systemMessages";
 import { getLocale, getTranslations } from "next-intl/server";
-import { intlLocale, type Locale } from "@/lib/i18n/locales";
+import type { Locale } from "@/lib/i18n/locales";
+import { zonedDate, zonedDayKey, zonedTime } from "@/lib/i18n/zonedTime";
+import { getSafetyAlerts } from "@/lib/dashboard/safetyAlerts";
 import { AppLink as Link } from "../../components/AppLink";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { ChatThread } from "@/app/components/ChatThread";
@@ -36,9 +38,8 @@ function previewOf(m: MessageRow, you: string, locale: Locale): string {
 function timeLabel(iso: string, locale: Locale): string {
   const d = new Date(iso);
   const now = new Date();
-  const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return d.toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
-  return d.toLocaleDateString(intlLocale(locale), { day: "numeric", month: "numeric" });
+  if (zonedDayKey(d) === zonedDayKey(now)) return zonedTime(d, locale);
+  return zonedDate(d, locale, { day: "numeric", month: "numeric" });
 }
 
 export default async function SpravyPage({
@@ -66,10 +67,10 @@ export default async function SpravyPage({
   // trénera, netreba čakať na ich ID. Náhľad = posledná správa každého klienta
   // embedom s limitom na rodiča — predtým 1000 celých správ a výber v JS, klient
   // mimo 1000 najnovších správ portfólia ukázal "Zatiaľ žiadna správa".
-  const [{ data: clients }, { data: msgRows }, { data: unreadRows }] = await Promise.all([
+  const [{ data: clients }, { data: msgRows }, { data: unreadRows }, safetyAlerts] = await Promise.all([
     supabase
       .from("clients")
-      .select("id, full_name, messages(id, client_id, sender, body, created_at)")
+      .select("id, full_name, ended_at, deletion_requested_at, messages(id, client_id, sender, body, created_at)")
       .eq("trainer_id", user.id)
       .order("full_name", { ascending: true })
       .order("created_at", { referencedTable: "messages", ascending: false })
@@ -85,6 +86,7 @@ export default async function SpravyPage({
           .limit(300)
       : Promise.resolve({ data: null }),
     supabase.from("messages").select("client_id").eq("sender", "client").is("read_at", null),
+    getSafetyAlerts(supabase, user.id),
   ]);
 
   const nameById = new Map((clients ?? []).map((c) => [c.id, c.full_name]));
@@ -96,6 +98,8 @@ export default async function SpravyPage({
     if (last) lastByClient.set(c.id, last);
   }
   for (const r of unreadRows ?? []) unreadByClient.set(r.client_id, (unreadByClient.get(r.client_id) ?? 0) + 1);
+  // upozornenie AI na bolesť / krízu klienta sa ráta ako neprečítaná správa
+  for (const a of safetyAlerts) unreadByClient.set(a.clientId, (unreadByClient.get(a.clientId) ?? 0) + 1);
 
   const threads = (clients ?? [])
     .map((c) => ({
@@ -119,6 +123,7 @@ export default async function SpravyPage({
       createdAt: m.created_at as string,
     }));
   }
+  const selectedEnded = (clients ?? []).some((c) => c.id === selectedClientId && c.ended_at && !c.deletion_requested_at);
   const selectedName = selectedClientId ? nameById.get(selectedClientId) : undefined;
 
   return (
@@ -137,7 +142,8 @@ export default async function SpravyPage({
         </div>
       ) : (
         <SpravyView
-          clients={(clients ?? []).map((c) => ({ id: c.id, full_name: c.full_name }))}
+          // hromadná správa len aktívnym klientom (bez ukončenej spolupráce a žiadosti o zmazanie)
+          clients={(clients ?? []).filter((c) => !c.ended_at && !c.deletion_requested_at).map((c) => ({ id: c.id, full_name: c.full_name }))}
           inboxContent={
             <div className={styles.inboxGrid} data-has-selection={selectedClientId ? "true" : "false"}>
               <div className={`${styles.card} ${styles.cardFlatMobile} ${styles.inboxList}`} data-tour="inbox-list">
@@ -179,6 +185,11 @@ export default async function SpravyPage({
                       </span>
                       <h3>{selectedName}</h3>
                     </div>
+                    {selectedEnded && (
+                      <p className={styles.threadEnded} role="status">
+                        {t("cooperationEnded")}
+                      </p>
+                    )}
                     <ChatThread
                       // key: nové vlákno = nový mount → posun na pole na písanie (revealComposer)
                       // aj prázdny rozpísaný text, nie ten z predchádzajúceho klienta

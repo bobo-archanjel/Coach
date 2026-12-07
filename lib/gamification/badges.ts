@@ -428,7 +428,10 @@ export function nextBadges(stats: BadgeStats, owned: ReadonlySet<string>, limit 
 
 /** Zjednodušený pohľad na jedno ID (pre kartu „Ešte N do …“): hodnota v zobrazovanej jednotke. */
 export function displayAmount(unit: ProgressUnit, amount: number): number {
-  return unit === "tons" ? Math.round((amount / 1000) * 10) / 10 : Math.round(amount);
+  if (unit !== "tons") return Math.round(amount);
+  const tons = Math.round((amount / 1000) * 10) / 10;
+  // chýba menej než 50 kg → 0,1 t, nie „Ešte 0 t“
+  return amount > 0 ? Math.max(tons, 0.1) : tons;
 }
 
 // ---------- najdlhšie série z histórie (pre odznaky; aktuálna séria je v streak.ts) ----------

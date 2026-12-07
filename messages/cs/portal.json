@@ -128,7 +128,8 @@
     "sub": "Zprávy s tvým trenérem",
     "emptyTitle": "Napiš trenérovi",
     "emptyText": "Otázka k plánu, pocit z tréninku, cokoli — trenér ti odpoví sem.",
-    "placeholder": "Zpráva pro trenéra…"
+    "placeholder": "Zpráva pro trenéra…",
+    "cooperationEnded": "Trenér ukončil spolupráci. Psát mu můžeš, ale nemusí ti odpovědět."
   },
   "aiCoach": {
     "loadFailed": "AI Kouče se nepodařilo načíst",

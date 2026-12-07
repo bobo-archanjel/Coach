@@ -33,6 +33,10 @@ export const ownMacrosDismissKey = (clientId: string, updatedAtIso: string) =>
 export const OWN_MACROS_WINDOW_DAYS = 14;
 /** Odkaz do výživy v detaile klienta (záložka Jedálničky). */
 export const clientNutritionHref = (clientId: string) => `/dashboard/klienti/${clientId}?sekcia=jedalnicky`;
+/** AI upozornila trénera na bolesť / krízu klienta (lib/dashboard/safetyAlerts.ts): kľúč = id správy. */
+export const safetyDismissKey = (messageId: string) => `alert:${messageId}`;
+/** Nevidené upozornenie AI sa ukazuje takto dlho. */
+export const SAFETY_WINDOW_DAYS = 30;
 export const digestDismissKey = (weekStart: string) => `digest:${weekStart}`;
 export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
 /** Úspech klienta (rekord / odznak / splnená výzva) bez high five. Staré kľúče `chal:` ostávajú platné (KEY_PATTERN). */
@@ -45,7 +49,7 @@ export const HIGH_FIVE_SENT_EVENT = "fitpilot:high-five-sent";
 /** Termín sa ukáže vo zvončeku trénera (aj klienta) deň vopred — od tohto počtu hodín pred začiatkom. */
 export const APPOINTMENT_REMINDER_HOURS = 24;
 
-const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|nolog:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|cmacro:[\w-]{1,80}|appt:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|onboarding)$/;
+const KEY_PATTERN = /^(late:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|digest:\d{4}-\d{2}-\d{2}|nolog:[\w-]{1,64}:\d{4}-\d{2}-\d{2}|cmacro:[\w-]{1,80}|appt:[\w-]{1,64}|alert:[\w-]{1,64}|chal:[\w-]{1,64}|ach:[\w-]{1,64}|onboarding)$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -97,7 +101,19 @@ export interface AttentionOwnMacros {
   key: string;
 }
 
+/** Upozornenie AI na bolesť / zranenie / krízu klienta. */
+export interface AttentionSafety {
+  id: string;
+  clientId: string;
+  name: string;
+  crisis: boolean;
+  /** kľúč skrytia (safetyDismissKey) */
+  key: string;
+}
+
 export interface AttentionData {
+  /** nevidené upozornenia AI na bolesť / krízu klienta (voliteľné) */
+  safety?: AttentionSafety[];
   /** klienti s trénerovým jedálničkom/makrami, ktorí ≥ 5 dní nezapisujú stravu (voliteľné) */
   noFoodLog?: AttentionLateClient[];
   /** klienti, ktorí si nastavili vlastné makrá (voliteľné — chýba pred migráciou 0089) */
@@ -121,6 +137,7 @@ export interface AttentionData {
 /** Odstráni skryté upozornenia — vstup pre odznak aj zoznam zvončeka. */
 export function applyDismissals(data: AttentionData, dismissed: ReadonlySet<string>): AttentionData {
   return {
+    safety: data.safety?.filter((s) => !dismissed.has(s.key)),
     unread: data.unread,
     newLeads: data.newLeads,
     unreadByClient: data.unreadByClient,
@@ -144,7 +161,7 @@ export interface AttentionLink {
 }
 
 export interface AttentionItem {
-  id: "messages" | "appointments" | "late" | "noFoodLog" | "ownMacros" | "digest" | "achievements" | "leads";
+  id: "safety" | "messages" | "appointments" | "late" | "noFoodLog" | "ownMacros" | "digest" | "achievements" | "leads";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky, napr. konkrétni meškajúci klienti) */
@@ -170,21 +187,55 @@ const MAX_LINKS = 4;
 
 /** Počet na odznaku zvončeka: neprečítané správy + blížiace sa termíny + meškajúci klienti + klienti so zhoršením. */
 export function attentionTotal(data: AttentionData): number {
-  return data.unread + (data.appointments?.length ?? 0) + data.late.length + (data.noFoodLog?.length ?? 0) + (data.ownMacros?.length ?? 0) + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0);
+  return data.unread + (data.safety?.length ?? 0) + (data.appointments?.length ?? 0) + data.late.length + (data.noFoodLog?.length ?? 0) + (data.ownMacros?.length ?? 0) + (data.digest?.count ?? 0) + (data.achievements?.length ?? 0) + (data.newLeads ?? 0);
+}
+
+/** Odznaky „Správy“ v menu a pri klientoch: neprečítané správy + nevidené upozornenia AI. */
+export function threadBadges(data: AttentionData): { total: number; byClient: { id: string; count: number }[] | null } {
+  const safety = data.safety ?? [];
+  const counts = new Map<string, number>();
+  // po „Označiť ako prečítané“ je unread 0, ale rozpis po klientoch môže byť ešte starý
+  if (data.unread > 0) for (const c of data.unreadByClient ?? []) counts.set(c.id, c.count);
+  for (const s of safety) counts.set(s.clientId, (counts.get(s.clientId) ?? 0) + 1);
+  return {
+    total: data.unread + safety.length,
+    byClient: data.unread > 0 && !data.unreadByClient ? null : [...counts].map(([id, count]) => ({ id, count })),
+  };
 }
 
 /**
- * Položky zvončeka v poradí naliehavosti: čakajúce správy (niekto čaká na
+ * Položky zvončeka v poradí naliehavosti: upozornenia AI na zdravie/krízu klienta, čakajúce správy (niekto čaká na
  * odpoveď a vybaví sa to za minútu), meškajúci klienti, týždenný digest.
  * Očakáva už odfiltrované skryté upozornenia (applyDismissals).
  */
 export function buildAttentionItems(data: AttentionData, locale: Locale = "sk"): AttentionItem[] {
   const items: AttentionItem[] = [];
   const t = bellTranslator(locale);
+  const threadHref = (clientId: string) => `/dashboard/spravy?client=${encodeURIComponent(clientId)}`;
+
+  // bolesť / zranenie / kríza klienta — vždy prvé, kríza navrchu a bez orezania na MAX_LINKS
+  const safety = [...(data.safety ?? [])].sort((a, b) => Number(b.crisis) - Number(a.crisis));
+  if (safety.length > 0) {
+    items.push({
+      id: "safety",
+      tone: "alert",
+      title: t("trainer.safety", { count: safety.length }),
+      href: null,
+      links: safety.map((s) => ({
+        label: s.name,
+        meta: s.crisis ? t("trainer.safetyCrisis") : t("trainer.safetyHealth"),
+        href: threadHref(s.clientId),
+        dismissKey: s.key,
+        // „videné“ zapíše až otvorené vlákno (markTrainerChatSeenAction), nie samotný klik
+        keepOnOpen: true,
+      })),
+      markRead: false,
+      dismiss: { keys: safety.map((s) => s.key), days: null },
+    });
+  }
 
   if (data.unread > 0) {
     const byClient = data.unreadByClient ?? [];
-    const threadHref = (clientId: string) => `/dashboard/spravy?client=${encodeURIComponent(clientId)}`;
     if (byClient.length === 1) {
       // jeden klient → jeho meno v nadpise a odkaz rovno do jeho vlákna
       items.push({

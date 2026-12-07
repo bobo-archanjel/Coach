@@ -4,6 +4,8 @@ import { MIN_VISIBLE_STREAK, type PortalStreaks } from "@/lib/portal/streak";
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
+import { zonedDate, zonedDayKey, zonedTime } from "@/lib/i18n/zonedTime";
+import { apptStamp } from "@/lib/portal/attention";
 import type { PortalData, TodaySession } from "@/lib/portal/types";
 import { previewResult } from "@/app/portal/preview";
 import { DoneWorkoutView } from "@/app/portal/DoneWorkoutView";
@@ -47,20 +49,20 @@ const cap = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
 function appointmentWhenLabel(startsAtIso: string, t: TodayT, locale: Locale): string {
   const start = new Date(startsAtIso);
   const now = new Date();
-  const sameDay = start.toDateString() === now.toDateString();
+  const sameDay = zonedDayKey(start) === zonedDayKey(now);
   const tomorrow = new Date(now.getTime() + 86_400_000);
-  const isTomorrow = start.toDateString() === tomorrow.toDateString();
-  const time = start.toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+  const isTomorrow = zonedDayKey(start) === zonedDayKey(tomorrow);
+  const time = zonedTime(start, locale);
   if (sameDay) return t("todayAt", { time });
   if (isTomorrow) return t("tomorrowAt", { time });
-  const dayLabel = start.toLocaleDateString(intlLocale(locale), { weekday: "long", day: "numeric", month: "numeric" });
+  const dayLabel = zonedDate(start, locale, { weekday: "long", day: "numeric", month: "numeric" });
   return t("dayAt", { day: dayLabel, time });
 }
 
 /** Dátum trvalého zmazania (deletion_requested_at + 30 dní grace period, 0018). */
 function purgeDateLabel(requestedAt: string, locale: Locale): string {
   const purgeDate = new Date(new Date(requestedAt).getTime() + 30 * 86_400_000);
-  return purgeDate.toLocaleDateString(intlLocale(locale));
+  return zonedDate(purgeDate, locale, {});
 }
 
 const CheckIcon = () => (
@@ -230,8 +232,8 @@ function Today({ data, preview = false, hiddenAppointmentId = "" }: { data: Port
       )}
 
       {/* najbližší termín — × ho skryje (termín ostáva v kalendári); skrytý = cookie s jeho id */}
-      {nextAppointment && nextAppointment.id !== hiddenAppointmentId && (
-        <AppointmentNotice appointmentId={nextAppointment.id} closeLabel={t("hideAppointment")}>
+      {nextAppointment && apptStamp(nextAppointment.id, nextAppointment.startsAt) !== hiddenAppointmentId && (
+        <AppointmentNotice appointmentId={apptStamp(nextAppointment.id, nextAppointment.startsAt)} closeLabel={t("hideAppointment")}>
           <span className={s.appointmentIcon} aria-hidden="true">
             <CalendarIcon />
           </span>

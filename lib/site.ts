@@ -18,5 +18,5 @@ export function trainerPublicUrl(handle: string, env: Record<string, string | un
 
 /** JSON → bezpečný obsah `<script type="application/ld+json">` (`<` sa escapuje, nejde ukončiť tag). */
 export function jsonLdString(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\u003c");
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }

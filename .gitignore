@@ -69,3 +69,6 @@ qa-results/
 
 # ZXing WASM pre skener čiarových kódov — kopíruje scripts/copy-zxing-wasm.mjs (postinstall/prebuild)
 /public/wasm/
+
+# súkromné podklady — repozitár je verejný
+/founder/

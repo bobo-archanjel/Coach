@@ -39,7 +39,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const { messages, trainerName } = result.data;
+  const { messages, trainerName, cooperationEnded } = result.data;
   // trainerName je null, keď sa meno nepodarilo zistiť — bez "Tréner tréner"
   const initial = trainerName?.trim().charAt(0).toUpperCase();
 
@@ -56,6 +56,11 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
           </div>
         </div>
       </div>
+      {cooperationEnded && (
+        <p className={s.chatEnded} role="status">
+          {t("cooperationEnded")}
+        </p>
+      )}
       <ChatThread
         messages={messages}
         mySide="client"

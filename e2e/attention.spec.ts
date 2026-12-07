@@ -1,3 +1,13 @@
+import { safetyDismissKey, threadBadges } from "../lib/dashboard/attention";
+import { zonedDayKey, zonedTime } from "../lib/i18n/zonedTime";
+import {
+  aiCheckinDismissKey,
+  apptDismissKey as portalApptKey,
+  buildPortalAttentionItems,
+  isValidClientDismissKey,
+  planEditDismissKey,
+  portalAttentionTotal,
+} from "../lib/portal/attention";
 import { test, expect } from "@playwright/test";
 import {
   applyDismissals,
@@ -214,4 +224,59 @@ test.describe("skrývanie", () => {
     expect(isValidDismissKey(42)).toBe(false);
     expect(isValidDismissKey(null)).toBe(false);
   });
+});
+
+// ---------- feature/Fix: upozornenia AI na bolesť / krízu klienta ----------
+test("upozornenie AI na krízu je vo zvončeku prvé, ráta sa do odznaku aj do „Správy“ a klik ho neskryje", () => {
+  const data: AttentionData = {
+    ...EMPTY,
+    unread: 2,
+    unreadByClient: [{ id: "c1", name: "Lucia K.", count: 2 }],
+    safety: [
+      { id: "m1", clientId: "c1", name: "Lucia K.", crisis: false, key: safetyDismissKey("m1") },
+      { id: "m2", clientId: "c2", name: "Ján N.", crisis: true, key: safetyDismissKey("m2") },
+    ],
+  };
+  const [first] = buildAttentionItems(data);
+  expect(first.id).toBe("safety");
+  expect(first.links.map((l) => [l.label, l.href, l.keepOnOpen])).toEqual([
+    ["Ján N.", "/dashboard/spravy?client=c2", true],
+    ["Lucia K.", "/dashboard/spravy?client=c1", true],
+  ]);
+  expect(attentionTotal(data)).toBe(4);
+  expect(threadBadges(data)).toEqual({ total: 4, byClient: [{ id: "c1", count: 3 }, { id: "c2", count: 1 }] });
+  // „Označiť ako prečítané“ správy vynuluje, upozornenia ostanú
+  expect(threadBadges({ ...data, unread: 0 })).toEqual({ total: 2, byClient: [{ id: "c1", count: 1 }, { id: "c2", count: 1 }] });
+  expect(applyDismissals(data, new Set(["alert:m2"])).safety?.map((s) => s.id)).toEqual(["m1"]);
+  expect(isValidDismissKey(safetyDismissKey("3f2b8c1e-0000-4000-8000-123456789abc"))).toBe(true);
+});
+
+test("klient: presunutý termín má nový kľúč skrytia; upravený plán a správa AI Kouča sú vo zvončeku", () => {
+  const id = "3f2b8c1e-0000-4000-8000-123456789abc";
+  const before = portalApptKey(id, "2026-12-12T09:00:00Z");
+  expect(before).not.toBe(portalApptKey(id, "2026-12-12T10:00:00Z"));
+  expect(before).toBe(portalApptKey(id, "2026-12-12T09:00:00+00:00"));
+  const data = {
+    unread: 0, newPlans: [], newMealPlans: [], appointments: [],
+    editedPlans: [{ id, name: "Sila", key: planEditDismissKey(id, "2026-12-07T09:00:00Z") }],
+    aiCheckin: { key: aiCheckinDismissKey("2026-12-07T09:00:00Z") },
+  };
+  expect(buildPortalAttentionItems(data).map((i) => i.id)).toEqual(["aiCheckin", "planEdits"]);
+  expect(portalAttentionTotal(data)).toBe(2);
+  for (const key of [before, data.editedPlans[0].key, data.aiCheckin.key]) expect(isValidClientDismissKey(key)).toBe(true);
+});
+
+test("neprečítané správy klienta: systémové nie sú „od trénera“", () => {
+  const title = (unread: number, unreadSystem?: number, locale: "sk" | "cs" = "sk") =>
+    buildPortalAttentionItems({ unread, unreadSystem, newPlans: [], newMealPlans: [], appointments: [] }, locale)[0].title;
+  expect(title(2)).toBe("2 neprečítané správy od trénera");
+  expect(title(1, 1)).toBe("1 neprečítané oznámenie z FitPilotu");
+  expect(title(5, 2)).toBe("5 neprečítaných správ");
+  expect(title(2, 2, "cs")).toBe("2 nepřečtená oznámení z FitPilotu");
+});
+
+test("čas zo servera je v zóne appky, nie v UTC", () => {
+  expect(zonedTime(new Date("2026-12-08T09:00:00Z"), "sk")).toBe("10:00");
+  expect(zonedTime(new Date("2026-07-08T08:00:00Z"), "sk")).toBe("10:00");
+  expect(zonedDayKey(new Date("2026-12-08T23:30:00Z"))).toBe("2026-12-09");
 });

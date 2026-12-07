@@ -31,10 +31,15 @@
     "daysWithoutLog": "{count, plural, one {# deň} few {# dni} other {# dní}} bez zápisu jedla",
     "ownMacros": "{count, plural, one {# klient si nastavil/-a vlastné makrá} few {# klienti si nastavili vlastné makrá} other {# klientov si nastavilo vlastné makrá}}",
     "ownMacrosKcal": "{kcal} kcal",
-    "newLeads": "{count, plural, one {# nový záujemca} few {# noví záujemcovia} other {# nových záujemcov}} z verejnej stránky"
+    "newLeads": "{count, plural, one {# nový záujemca} few {# noví záujemcovia} other {# nových záujemcov}} z verejnej stránky",
+    "safety": "{count, plural, one {Klient možno potrebuje pomoc} few {# upozornenia na zdravie klientov} other {# upozornení na zdravie klientov}}",
+    "safetyCrisis": "možná kríza — ozvi sa mu hneď",
+    "safetyHealth": "bolesť alebo zranenie"
   },
   "client": {
     "unreadFromTrainer": "{count, plural, one {# neprečítaná správa} few {# neprečítané správy} other {# neprečítaných správ}} od trénera",
+    "unreadSystem": "{count, plural, one {# neprečítané oznámenie} few {# neprečítané oznámenia} other {# neprečítaných oznámení}} z FitPilotu",
+    "unreadMixed": "{count, plural, one {# neprečítaná správa} few {# neprečítané správy} other {# neprečítaných správ}}",
     "newPlan": "Nový tréningový plán: {name}",
     "newPlans": "{count, plural, one {# nový tréningový plán} few {# nové tréningové plány} other {# nových tréningových plánov}}",
     "newMealPlan": "Nový jedálniček: {name}",
@@ -46,7 +51,10 @@
     "highFiveBadge": "🙌 Tvoj tréner ti dal high five za nový odznak",
     "highFives": "{count, plural, one {# high five} few {# high fivy} other {# high fivov}} od trénera",
     "workoutCommented": "Tréner okomentoval tvoj tréning {day}",
-    "workoutsCommented": "{count, plural, one {Tréner okomentoval # tvoj tréning} few {Tréner okomentoval # tvoje tréningy} other {Tréner okomentoval # tvojich tréningov}}"
+    "workoutsCommented": "{count, plural, one {Tréner okomentoval # tvoj tréning} few {Tréner okomentoval # tvoje tréningy} other {Tréner okomentoval # tvojich tréningov}}",
+    "planEdited": "Tréner upravil tréningový plán: {name}",
+    "plansEdited": "{count, plural, one {Tréner upravil # tréningový plán} few {Tréner upravil # tréningové plány} other {Tréner upravil # tréningových plánov}}",
+    "aiCheckin": "AI Kouč ti napísal — ako to ide s tréningom?"
   },
   "bucket": {
     "ok": "V poriadku",

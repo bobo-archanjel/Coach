@@ -13,8 +13,8 @@ const CloseIcon = () => (
 
 /**
  * Upozornenie „Najbližší termín“ na karte Dnes s × (feature/klient-termin-sablony) — termín
- * je aj v kalendári, upozornenie sa dá skryť. Skrytie platí pre tento termín (id); ďalší
- * termín sa ukáže znova. Obsah (text s názvom a časom) vykreslí server.
+ * je aj v kalendári, upozornenie sa dá skryť. Skrytie platí pre tento termín a čas
+ * (apptStamp); ďalší aj presunutý termín sa ukáže znova. Obsah (text s názvom a časom) vykreslí server.
  */
 export function AppointmentNotice({ appointmentId, closeLabel, children }: { appointmentId: string; closeLabel: string; children: ReactNode }) {
   const [hidden, setHidden] = useState(false);

@@ -21,6 +21,7 @@ import { BrandLogo } from "@/app/components/BrandLogo";
 import brand from "@/app/components/branding.module.css";
 import { PortalSplash, SPLASH_FLAG } from "./PortalSplash";
 import { PortalNav } from "./PortalNav";
+import { OfflineWorker } from "../components/OfflineWorker";
 import { PortalStage } from "./RouteSkeletons";
 import { NotificationBellSlot } from "./NotificationBell";
 import { AchievementHost } from "./AchievementHost";
@@ -123,6 +124,7 @@ export default async function PortalLayout({ children }: { children: React.React
       data-v6-root=""
       data-branded={branding ? "" : undefined}
     >
+      <OfflineWorker scope="/portal" />
       <link rel="manifest" href="/portal/manifest.webmanifest" crossOrigin="use-credentials" />
       {/* splash už ukázaný v tejto relácii → skryť ešte pred prvým vykreslením (bez zablikania pri znovunačítaní) */}
       <script

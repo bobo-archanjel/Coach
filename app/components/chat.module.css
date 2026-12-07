@@ -85,6 +85,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .mine .bubble {
   background: var(--accent-grad);
   border: 0;

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AppLink as Link } from "../components/AppLink";
 import { usePathname } from "next/navigation";
 import {
+  AI_COACH_HREF,
   applyPortalDismissals,
   portalAttentionTotal,
   buildPortalAttentionItems,
@@ -136,22 +137,38 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
     const onChatSeen = () => void refresh(0);
     window.addEventListener(CHAT_SEEN_EVENT, onChatSeen);
 
+    // späť online (výpadok siete) — zmeškané upozornenia hneď
+    window.addEventListener("online", onChatSeen);
+
     // Len správy OD trénera/systému — vlastné odoslané správy klienta upozornenia nemenia.
     let alive = true;
     let debounce: number | undefined;
     let removeChannel: (() => void) | null = null;
+    const soon = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => void refresh(0), REALTIME_DEBOUNCE_MS);
+    };
     void import("@/lib/supabase/client").then(async ({ createRealtimeClient }) => {
       if (!alive) return;
       const supabase = await createRealtimeClient();
       if (!alive) return;
       const channel = supabase
         .channel(`portal-bell-messages-${++channelSeq}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.trainer" }, () => {
-          window.clearTimeout(debounce);
-          debounce = window.setTimeout(() => void refresh(0), REALTIME_DEBOUNCE_MS);
-        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.trainer" }, soon)
+        // systémové správy: presunutý / zrušený termín, pozastavená spolupráca
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.system" }, soon)
         .subscribe();
-      removeChannel = () => void supabase.removeChannel(channel);
+      // Nový plán, jedálniček, termín, komentár, high five, makrá — jeden signálny riadok klienta (0102, RLS: len
+      // vlastný). Samostatný kanál: pred migráciou môže Realtime odber odmietnuť, nesmie tým zhodiť aj správy.
+      const signal = supabase
+        .channel(`portal-bell-signal-${channelSeq}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "client_attention_signal" }, soon)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "client_attention_signal" }, soon)
+        .subscribe();
+      removeChannel = () => {
+        void supabase.removeChannel(channel);
+        void supabase.removeChannel(signal);
+      };
     });
 
     return () => {
@@ -159,6 +176,7 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
       document.removeEventListener("visibilitychange", onFocus);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener(CHAT_SEEN_EVENT, onChatSeen);
+      window.removeEventListener("online", onChatSeen);
       window.clearInterval(interval);
       window.clearTimeout(debounce);
       removeChannel?.();
@@ -246,6 +264,15 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
     },
     [pathname, dismiss],
   );
+
+  // klient je v AI Koučovi (aj cez menu, nie cez zvonček) → jeho správu práve vidí
+  const checkinKey = data?.aiCheckin?.key;
+  const checkinSeen = useRef<string | null>(null); // jeden pokus na správu — chyba uloženia nesmie cyklovať
+  useEffect(() => {
+    if (!checkinKey || pathname !== AI_COACH_HREF || checkinSeen.current === checkinKey) return;
+    checkinSeen.current = checkinKey;
+    dismiss([checkinKey], null);
+  }, [checkinKey, pathname, dismiss]);
 
   const markRead = useCallback(() => {
     const fail = () => {

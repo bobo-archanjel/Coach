@@ -5585,3 +5585,16 @@ a.bellItemMain:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* chat: spolupráca je ukončená (feature/Fix) */
+.chatEnded {
+  flex: none;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--plate-yellow);
+  border-radius: 12px;
+  background: var(--card-bg);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--paper-dim);
+}

@@ -3,6 +3,7 @@
 import { trainerBlock } from "@/lib/billing/server";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
+import { isMissingColumnError } from "@/lib/columnFallback";
 import { addPlanRecipients, areTrainerClients, deliverPlanToRecipients, MAX_PLAN_CLIENTS, uniqueClientIds } from "@/lib/planRecipients";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -270,6 +271,13 @@ export async function savePlanEditsAction(planId: string): Promise<ActionState> 
   const supabase = await createClient();
   const { error } = await supabase.rpc("apply_plan_edits", { p_plan: planId });
   if (error) return { error: await dbErr(error, "actions") };
+  // → zvonček klienta („Tréner upravil tréningový plán“, 0102); pred migráciou stĺpec chýba a len sa vynechá
+  const { error: stampErr } = await supabase
+    .from("workout_plans")
+    .update({ content_updated_at: new Date().toISOString() })
+    .eq("id", planId)
+    .eq("published", true);
+  if (stampErr && !isMissingColumnError(stampErr)) console.error("savePlanEditsAction content_updated_at:", stampErr.message);
   const { data: plan } = await supabase.from("workout_plans").select("client_id").eq("id", planId).maybeSingle();
   revalidatePath(`/dashboard/treningy/${planId}`);
   if (plan?.client_id) revalidatePath(`/dashboard/klienti/${plan.client_id}`);

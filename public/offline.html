@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>FitPilot</title>
+    <style>
+      body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; background: #121110; color: #f3efe6; font-family: Inter, system-ui, sans-serif; }
+      main { max-width: 320px; padding: 24px; text-align: center; }
+      h1 { margin: 0 0 8px; font-size: 22px; }
+      p { margin: 0 0 24px; font-size: 15px; line-height: 1.5; opacity: 0.75; }
+      button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: #e0402a; color: #fff; font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main role="status">
+      <h1 id="title">Si bez internetu</h1>
+      <p id="text">Keď sa pripojíš, stránka sa načíta sama.</p>
+      <button type="button" id="retry">Skúsiť znova</button>
+    </main>
+    <script>
+      if (/(?:^|; )fp-locale=cs/.test(document.cookie)) {
+        document.documentElement.lang = "cs";
+        document.getElementById("title").textContent = "Jsi bez internetu";
+        document.getElementById("text").textContent = "Až se připojíš, stránka se načte sama.";
+        document.getElementById("retry").textContent = "Zkusit znovu";
+      }
+      const reload = () => location.reload();
+      document.getElementById("retry").addEventListener("click", reload);
+      addEventListener("online", reload);
+      // niektoré telefóny udalosť „online“ neposielajú spoľahlivo
+      setInterval(() => {
+        if (navigator.onLine) fetch("/offline.html", { method: "HEAD", cache: "no-store" }).then(reload, () => {});
+      }, 5000);
+    </script>
+  </body>
+</html>
