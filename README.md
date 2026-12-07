@@ -75,6 +75,10 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-07** — **QA agenti v repozitári** (`feature/qa-agents`, bez migrácie).
+  - `.claude/agents/qa-trener.md` a `qa-klient.md` — párový QA test v reálnom prehliadači (tréner `/dashboard`, klient `/portal` na mobile), synchronizácia cez append-only `qa-results/<téma>-sync.md`, findingy v `qa-results/<téma>-findings-*.md` (gitignored). Kód appky nemenia.
+  - `scripts/qa-env.sh up|down|status` — spustí 2× `next dev` (3010/3020, oddelený `QA_DIST_DIR`) + 2× browser server (4010/4020), server na :3000 nechá na pokoji a vráti `tsconfig.json`/`next-env.d.ts`. `QA_HEADED=1` = viditeľné okná.
+  - Prihlasovacie údaje QA účtov sú len v `.env.local` (`E2E_TRAINER_*`, `E2E_CLIENT_*`), nie v gite.
 - **2026-12-06** — **Menu s ikonami, rýchlosť, skeletony a šípka späť** (`feature/menu-rychlost-skeleton`, bez migrácie).
   - **Menu trénera aj klienta:** jeden set čiarových ikon (`NavIcon`), aktívna položka je svetlá plocha s ikonou vo farbe akcentu, kliknutá položka sa zvýrazní hneď.
   - **Rýchlosť:** funkcie na Verceli bežia v Dubline (`dub1` vo `vercel.json`), vedľa databázy v Írsku — predtým vo Washingtone.
