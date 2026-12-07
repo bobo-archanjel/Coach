@@ -10,8 +10,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MEAL_SLOT_ORDER, type MealSlot } from "@/lib/meals";
 import { dbErr } from "@/lib/dbError";
+import { isMissingColumnError } from "@/lib/columnFallback";
 import { isPortionUnit, portionGrams, type BaseUnit, type PortionFood, type PortionUnit } from "@/lib/portions";
-import { isValidPlanServings, parseIngredients, recipePlanFields } from "@/lib/recipes";
+import { buildRecipeSnapshot, isValidPlanServings, parseIngredients, parseRecipeSnapshot, recipePlanFields, type RecipeSnapshot } from "@/lib/recipes";
 import { isMissingRecipesTable } from "@/lib/recipesServer";
 
 export interface ActionState {
@@ -39,6 +40,8 @@ export interface MealEntry {
   /** recept (0094), z ktorého položka vznikla; makrá na 100 g sú spočítané z jeho surovín, `grams` = porcia × počet porcií */
   recipe_id?: string;
   recipe_servings?: number;
+  /** obsah receptu zmrazený pri pridaní do jedálnička — karta receptu u klienta sa vykresľuje z neho (nie z živého receptu) */
+  recipe_snapshot?: RecipeSnapshot;
 }
 
 export async function createMealPlanAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
@@ -238,7 +241,17 @@ const portionFood = (f: FoodRow): PortionFood => ({
   packageGrams: f.package_g == null ? null : Number(f.package_g),
 });
 
-type RecipeForPlan = { id: string; name: string; servings: number; ingredients: unknown };
+type RecipeForPlan = {
+  id: string;
+  name: string;
+  servings: number;
+  ingredients: unknown;
+  description?: string | null;
+  instructions?: string | null;
+  prep_minutes?: number | null;
+  image_path?: string | null;
+  image_credit?: unknown;
+};
 
 /** Položka jedálnička z receptu: gramáž a makra na 100 g z DB (recipePlanFields); recept zmazaný → nezmenená položka ostane. */
 async function recipeEntry(
@@ -248,6 +261,10 @@ async function recipeEntry(
 ): Promise<{ entry: MealEntry } | { error: string }> {
   const tr = await getTranslations("recipes.errors");
   const servings = m.recipe_servings as number;
+  // nezmenená položka (rovnaký recept aj porcie) so snapshotom ostáva presne taká, aká bola — úprava receptu medzitým
+  // sa do jedálnička neprenáša (gramáž, makrá aj karta receptu u klienta zostávajú konzistentné)
+  const prevSnapshot = prev && prev.recipe_id === m.recipe_id && prev.recipe_servings === servings ? parseRecipeSnapshot(prev.recipe_snapshot) : null;
+  if (prev && prevSnapshot) return { entry: { ...prev, meal_slot: m.meal_slot, recipe_snapshot: prevSnapshot } };
   if (recipe) {
     const f = recipePlanFields(parseIngredients(recipe.ingredients), recipe.servings, servings);
     if (!f) return { error: tr("recipeTooHeavy", { name: recipe.name }) };
@@ -264,6 +281,7 @@ async function recipeEntry(
         fat_100g: f.fat_100g,
         recipe_id: recipe.id,
         recipe_servings: servings,
+        recipe_snapshot: buildRecipeSnapshot(recipe),
       },
     };
   }
@@ -316,7 +334,7 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
   const foodIds = [...new Set(days.flatMap((d) => d.meals.flatMap((m) => (m.recipe_id === undefined && m.food_id ? [m.food_id] : []))))];
   const recipeIds = [...new Set(days.flatMap((d) => d.meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : []))))];
   const [{ data: plan }, { data: existing }, { data: foods, error: foodsError }] = await Promise.all([
-    supabase.from("meal_plans").select("client_id").eq("id", planId).eq("trainer_id", user.id).maybeSingle(),
+    supabase.from("meal_plans").select("client_id, published").eq("id", planId).eq("trainer_id", user.id).maybeSingle(),
     supabase.from("meal_days").select("id, meals").eq("plan_id", planId),
     loadFoodsForSave(supabase, foodIds),
   ]);
@@ -334,9 +352,13 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
   // po poklese nerozbije — ostáva so snapshotom.
   const recipeById = new Map<string, RecipeForPlan>();
   if (recipeIds.length > 0) {
-    const { data: recs, error: recErr } = await supabase.from("recipes").select("id, name, servings, ingredients").in("id", recipeIds).eq("trainer_id", user.id);
+    // image_credit (0096) — pred migráciou stĺpec neexistuje, vtedy sa načíta bez neho
+    const recBase: string = "id, name, servings, ingredients, description, instructions, prep_minutes, image_path";
+    let recRes = await supabase.from("recipes").select(`${recBase}, image_credit` as string).in("id", recipeIds).eq("trainer_id", user.id);
+    if (recRes.error && isMissingColumnError(recRes.error)) recRes = await supabase.from("recipes").select(recBase).in("id", recipeIds).eq("trainer_id", user.id);
+    const { data: recs, error: recErr } = recRes;
     if (recErr && !isMissingRecipesTable(recErr)) return { error: await dbErr(recErr, "actions") };
-    for (const rec of (recs ?? []) as RecipeForPlan[]) recipeById.set(rec.id, rec);
+    for (const rec of (recs ?? []) as unknown as RecipeForPlan[]) recipeById.set(rec.id, rec);
     const changed = days.some((d) =>
       d.meals.some((m) => {
         const prev = savedEntries.get(m.entry_id);
@@ -424,6 +446,17 @@ export async function saveMealPlanDaysAction(planId: string, days: MealDayDraft[
   if (inserts.length > 0) {
     const { error } = await supabase.from("meal_days").insert(inserts);
     if (error) return { error: await dbErr(error, "actions") };
+  }
+
+  // Úprava už zverejneného jedálnička → zvonček klienta („Tréner upravil jedálniček“, 0101 content_updated_at).
+  // Koncept ani prvé zverejnenie sa nenotifikujú. Pred migráciou stĺpec chýba — chyba sa ticho ignoruje.
+  if (plan.published) {
+    const { error: stampErr } = await supabase
+      .from("meal_plans")
+      .update({ content_updated_at: new Date().toISOString() })
+      .eq("id", planId)
+      .eq("trainer_id", user.id);
+    if (stampErr && !isMissingColumnError(stampErr)) console.error("saveMealPlanAction content_updated_at:", stampErr.message);
   }
 
   revalidatePath(`/dashboard/jedalnicky/jedalnicek/${planId}`);

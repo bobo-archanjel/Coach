@@ -108,6 +108,8 @@ export async function saveManualMacrosAction(
   clientId: string,
   macros: { proteinG: number; carbsG: number; fatG: number },
 ): Promise<ActionState> {
+  const blocked = await trainerBlock();
+  if (blocked) return { error: blocked };
   const supabase = await createClient();
   const {
     data: { user },
@@ -133,6 +135,8 @@ export async function saveManualMacrosAction(
   const { error } = await supabase
     .from("nutrition_profiles")
     .update({
+      // uloženie „prevezme“ osirelý riadok po odpojení klienta (0101: trainer_id null → aktuálny tréner)
+      trainer_id: user.id,
       bmr: final.bmr,
       tdee: final.tdee,
       calories_target: final.caloriesTarget,

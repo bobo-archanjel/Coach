@@ -25,7 +25,7 @@
     "emptyText": "Přidej první recept, vyber si hotový z knihovny FitPilot nebo naimportuj recept z textu či odkazu.",
     "noResults": "Hledání nevyhovuje žádný recept.",
     "perServing": "{kcal} kcal / porce",
-    "servings": "{count, plural, one {# porce} few {# porce} other {# porcí}}",
+    "servings": "{count, plural, one {# porce} few {# porce} many {# porce} other {# porcí}}",
     "minutes": "{n} min",
     "shared": "Sdílený s klienty",
     "noPhoto": "Bez fotky",
@@ -117,7 +117,7 @@
   "card": {
     "open": "Zobrazit recept",
     "close": "Zavřít",
-    "inPlan": "V jídelníčku: {count, plural, one {# porce} few {# porce} other {# porcí}}",
+    "inPlan": "V jídelníčku: {count, plural, one {# porce} few {# porce} many {# porce} other {# porcí}}",
     "ingredients": "Suroviny",
     "steps": "Postup",
     "macros": "Makra v jídelníčku",
@@ -178,7 +178,7 @@
     "perServing": "Na 1 porci",
     "addHint": "Recept se zkopíruje mezi tvé recepty a můžeš ho upravit. Originál v knihovně se nemění.",
     "prep": "Příprava {n} min",
-    "servingsLine": "{count, plural, one {# porce} few {# porce} other {# porcí}}"
+    "servingsLine": "{count, plural, one {# porce} few {# porce} many {# porce} other {# porcí}}"
   },
   "import": {
     "button": "Importovat recept",

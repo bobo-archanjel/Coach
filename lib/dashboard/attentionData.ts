@@ -6,6 +6,7 @@
 import "server-only";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getLateStatusByClient } from "@/lib/dashboard/lateStatus";
+import { getFoodLogStatusByClient, NO_FOOD_LOG_THRESHOLD_DAYS } from "@/lib/dashboard/foodLogStatus";
 import { getHealthDigest } from "@/lib/dashboard/healthDigest";
 import { getActiveDismissals } from "@/lib/dashboard/dismissals";
 import { getTranslations } from "next-intl/server";
@@ -16,6 +17,9 @@ import {
   apptDismissKey,
   digestDismissKey,
   lateDismissKey,
+  noFoodLogDismissKey,
+  ownMacrosDismissKey,
+  OWN_MACROS_WINDOW_DAYS,
   achievementDismissKey,
   ACHIEVEMENT_WINDOW_DAYS,
   type AttentionData,
@@ -65,11 +69,12 @@ export async function loadAttention(): Promise<AttentionData | null> {
   const nowIso = new Date().toISOString();
   const reminderUntilIso = new Date(Date.now() + APPOINTMENT_REMINDER_HOURS * 3_600_000).toISOString();
   const [
-    { clients, active, lateStatus, clientsErr },
+    { clients, active, lateStatus, foodStatus, clientsErr },
     { data: unreadRows, error: unreadErr },
     { data: apptRows, error: apptErr },
     achievementRows,
     { count: leadsCount, error: leadsErr },
+    { data: ownMacroRows, error: ownMacroErr },
     digest,
     dismissed,
     tGam,
@@ -84,7 +89,12 @@ export async function loadAttention(): Promise<AttentionData | null> {
           supabase,
           active.map((c) => c.id),
         );
-        return { clients: clients ?? [], active, lateStatus, clientsErr: error };
+        const foodStatus = await getFoodLogStatusByClient(
+          supabase,
+          user.id,
+          active.map((c) => c.id),
+        );
+        return { clients: clients ?? [], active, lateStatus, foodStatus, clientsErr: error };
       }),
     // neprečítané správy po klientoch (meno vo zvončeku namiesto „od klientov“) — len client_id
     supabase.from("messages").select("client_id").eq("sender", "client").is("read_at", null).limit(1000),
@@ -100,6 +110,14 @@ export async function loadAttention(): Promise<AttentionData | null> {
     loadAchievementsFeed(supabase, user.id, { onlyPending: true, days: ACHIEVEMENT_WINDOW_DAYS, limit: 30 }),
     // noví záujemcovia z verejnej stránky (0083, RLS: len vlastní) — pred migráciou dopyt zlyhá a len sa vynechá
     supabase.from("trainer_leads").select("id", { count: "exact", head: true }).eq("trainer_id", user.id).eq("status", "new"),
+    // klient si nastavil / upravil vlastné makrá (0089; RLS: len riadky aktuálnych klientov tohto trénera) — pred migráciou dopyt zlyhá a len sa vynechá
+    supabase
+      .from("client_macro_goals")
+      .select("client_id, calories_target, updated_at")
+      .eq("active", true)
+      .gte("updated_at", new Date(Date.now() - OWN_MACROS_WINDOW_DAYS * 86_400_000).toISOString())
+      .order("updated_at", { ascending: false })
+      .limit(50),
     getHealthDigest(supabase, user.id),
     getActiveDismissals(supabase, user.id),
     getTranslations("gamification"),
@@ -138,8 +156,29 @@ export async function loadAttention(): Promise<AttentionData | null> {
     .map((c) => ({ id: c.id, name: c.name, days: c.status.days, key: lateDismissKey(c.id, c.status.since) }))
     .sort((a, b) => b.days - a.days);
 
+  const noFoodLog = active
+    .map((c) => ({ id: c.id, name: c.full_name, status: foodStatus.get(c.id) }))
+    .filter((c): c is { id: string; name: string; status: NonNullable<typeof c.status> } => !!c.status && c.status.days >= NO_FOOD_LOG_THRESHOLD_DAYS)
+    .map((c) => ({ id: c.id, name: c.name, days: c.status.days, key: noFoodLogDismissKey(c.id, c.status.since) }))
+    .sort((a, b) => b.days - a.days);
+
+  // len aktuálni klienti (ukončená spolupráca / žiadosť o zmazanie nie je starostlivosť)
+  const activeIds = new Set(active.map((c) => c.id));
+  const ownMacros = ownMacroErr
+    ? []
+    : (ownMacroRows ?? [])
+        .filter((r) => activeIds.has(r.client_id as string))
+        .map((r) => ({
+          id: r.client_id as string,
+          name: nameOf.get(r.client_id as string) ?? "Klient", // i18n-ignore — rezerva, keď meno chýba
+          caloriesTarget: Number(r.calories_target) || 0,
+          key: ownMacrosDismissKey(r.client_id as string, r.updated_at as string),
+        }));
+
   return applyDismissals(
     {
+      noFoodLog,
+      ownMacros,
       unread: unreadRows?.length ?? 0,
       newLeads: leadsErr ? 0 : (leadsCount ?? 0),
       unreadByClient,

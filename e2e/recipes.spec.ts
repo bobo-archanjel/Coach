@@ -17,6 +17,9 @@ import {
   validateRecipeInput,
   type RecipeIngredient,
 } from "../lib/recipes";
+import { createTranslator } from "next-intl";
+import skRecipes from "../messages/sk/recipes.json";
+import csRecipes from "../messages/cs/recipes.json";
 import { scaleFoodMacros } from "../lib/meals";
 import { PLANS, minTierFor } from "../lib/billing/plans";
 
@@ -219,5 +222,35 @@ test.describe("tarifa", () => {
     expect(PLANS.pro.features.recipes).toBe(true);
     expect(PLANS.business.features.recipes).toBe(true);
     expect(minTierFor("recipes")).toBe("pro");
+  });
+});
+
+test.describe("plurál porcií (sk, cs)", () => {
+  // Zlomky (1,5) patria v sk/cs do kategórie `many`; bez nej by vyšlo „1,5 porcií“ (správne: „1,5 porcie“, cs „1,5 porce“).
+  const form = (locale: "sk" | "cs", path: string[], count: number) => {
+    const messages = (locale === "sk" ? skRecipes : csRecipes) as Record<string, unknown>;
+    const t = createTranslator({ locale, messages: { recipes: messages } as never });
+    return (t as unknown as (k: string, v: object) => string)(`recipes.${path.join(".")}`, { count });
+  };
+  const KEYS = [["list", "servings"], ["card", "inPlan"], ["library", "servingsLine"], ["portal", "card", "servingsValue"]] as const;
+
+  test("sk: 1 porcia, 1,5 porcie, 2 porcie, 5 porcií, 0,5 porcie", () => {
+    const sk = (k: readonly string[], n: number) => form("sk", [...k], n).replace(/^.*?(\d+[.,]?\d*)/, "$1").replace(/ /g, " ");
+    for (const k of KEYS) {
+      expect(sk(k, 1)).toMatch(/^1 porcia/);
+      expect(sk(k, 1.5)).toMatch(/^1[.,]5 porcie/);
+      expect(sk(k, 0.5)).toMatch(/^0[.,]5 porcie/);
+      expect(sk(k, 2)).toMatch(/^2 porcie/);
+      expect(sk(k, 5)).toMatch(/^5 porcií/);
+    }
+  });
+
+  test("cs: 1 porce, 1,5 porce, 5 porcí", () => {
+    const cs = (k: readonly string[], n: number) => form("cs", [...k], n).replace(/^.*?(\d+[.,]?\d*)/, "$1");
+    for (const k of KEYS) {
+      expect(cs(k, 1)).toMatch(/^1 porce/);
+      expect(cs(k, 1.5)).toMatch(/^1[.,]5 porce/);
+      expect(cs(k, 5)).toMatch(/^5 porcí/);
+    }
   });
 });

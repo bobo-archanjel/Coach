@@ -262,7 +262,7 @@ test.describe("detail klienta: sekcia Jedálničky (reálna DB, dizajn v6)", () 
     const group = form.getByRole("group", { name: "Klienti" });
     await group.getByRole("checkbox", { name: "QA Klient Agent" }).click();
     await group.getByRole("checkbox", { name: `${prefix} klient` }).click();
-    await form.getByPlaceholder(/Názov jedálničku/).fill(`${prefix} pre dvoch`);
+    await form.getByPlaceholder(/Názov jedálnička/).fill(`${prefix} pre dvoch`);
     await form.getByRole("button", { name: "Vytvoriť jedálniček pre 2 klientov" }).click();
     await page.waitForURL(/\/dashboard\/jedalnicky\/jedalnicek\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     await expect(page.getByText("Pošle sa aj:")).toBeVisible();

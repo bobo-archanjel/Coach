@@ -5,6 +5,7 @@
 // Každý používateľský text sa pri vykreslení escapuje (escapeHtml) — HTML od používateľa sa nevkladá.
 
 import { MESSAGES } from "@/messages";
+import { createTranslator } from "next-intl";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
 import { mix } from "@/lib/branding/colors";
 import { cleanLine } from "@/lib/branding/validation";
@@ -100,8 +101,19 @@ export interface RenderedMail {
 
 const FONT = "'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-/** Dosadí {kľúč} do textu (texty v mail.json nemajú ICU plurály). */
-export function fmt(template: string, values: Record<string, string | number> = {}): string {
+/**
+ * Dosadí {kľúč} do textu. Šablóny s ICU syntaxou (plural/select) sa formátujú reálnym ICU cez use-intl
+ * v danom jazyku; jednoduché {kľúč} ostávajú rýchlou cestou bez parsovania.
+ */
+export function fmt(template: string, values: Record<string, string | number> = {}, locale?: Locale): string {
+  if (locale && /\{\s*\w+\s*,\s*(plural|select|selectordinal)\b/.test(template)) {
+    try {
+      const t = createTranslator({ locale, messages: { t: template }, onError: () => {} });
+      return t("t", values);
+    } catch {
+      // padne späť na jednoduché dosadenie nižšie
+    }
+  }
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 }
 
@@ -329,7 +341,7 @@ export function renderWeeklyMail(i: WeeklyMailInput): RenderedMail {
   if (i.nudge) {
     doc.paragraphs = [m.nudgeIntro, m.nudgeText];
   } else {
-    doc.paragraphs = [`${range}`, i.summary.workouts.met ? m.goalMet : fmt(m.goalProgress, { done: i.summary.workouts.done, target: i.summary.workouts.target })];
+    doc.paragraphs = [`${range}`, i.summary.workouts.met ? m.goalMet : fmt(m.goalProgress, { done: i.summary.workouts.done, target: i.summary.workouts.target }, i.locale)];
     doc.stats = weeklyStats(i.summary, i.locale);
     const top = i.summary.prs.top;
     if (top.length > 0) {
