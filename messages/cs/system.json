@@ -10,5 +10,10 @@
   "trainerFallback": "Trenér",
   "aiHealthNotice": "⚠️ AI asistent upozorňuje: klient v AI chatu zmínil možnou bolest/zranění: „{quote}“ — doporučujeme ozvat se mu co nejdříve.",
   "aiCrisisNotice": "⚠️ AI asistent upozorňuje: klient v AI chatu naznačil možnou krizi (myšlenky na sebepoškození). Ozvi se mu prosím co nejdříve osobně a citlivě — obsah zprávy z důvodu soukromí neuvádíme.",
-  "aiSwapNotice": "ℹ️ AI Kouč: klient zmínil nepohodlí a požádal o náhradu cviku: „{quote}“ — AI mu navrhla alternativu z knihovny cviků, ověř prosím, že mu sedí."
+  "aiSwapNotice": "ℹ️ AI Kouč: klient zmínil nepohodlí a požádal o náhradu cviku: „{quote}“ — AI mu navrhla alternativu z knihovny cviků, ověř prosím, že mu sedí.",
+  "appointmentMoved": "Trenér přesunul termín „{title}“ na {when}.",
+  "appointmentCancelled": "Trenér zrušil termín „{title}“ ({when}).",
+  "aiCheckinShort": "Ahoj! Poslední odcvičený trénink ti appka eviduje před {days} dny. Jak to jde — drží tě něco mimo trénink (čas, chuť, nebo něco jiného)? Klidně mi napiš, poradím s tréninkem i stravou. S čímkoli zdravotním se vždy raději obrať přímo na svého trenéra.",
+  "aiCheckinMid": "Ahoj! Je to už {days} dní bez odcvičeného tréninku. Nic se neděje, pokud se něco změnilo — nechceš upravit plán, aby lépe seděl tvému běžnému týdnu? Napiš mi, poradíme se. Zdravotní věci nech raději přímo na svém trenérovi.",
+  "aiCheckinLong": "Ahoj, dlouho jsme se neviděli — {days} dní bez tréninku. Pokud chceš začít znovu, klidně mi napiš, projdeme si to spolu. A pokud je důvodem něco zdravotního, ozvi se raději přímo trenérovi."
 }

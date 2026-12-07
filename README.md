@@ -75,6 +75,14 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-07** — **Upozornenia a komunikácia: opravy z QA** (`feature/Fix`, **migrácia `0102_notifikacie_opravy.sql`**).
+  - AI Kouč: krízový filter pozná bežné vety („nechce sa mi už žiť“, „ubližujem si“), „nechcem byť tučná“ už krízou nie je; druhá poistka v modeli (`[KRIZA]` → pevná odpoveď s tiesňovou linkou + upozornenie trénera).
+  - Tréner vidí upozornenie AI na bolesť/krízu klienta vo zvončeku (prvé, naživo), pri Správach aj na karte klienta (`lib/dashboard/safetyAlerts.ts`).
+  - Časy zo servera v zóne Europe/Bratislava (termín na Dnes, zoznam Správ). Presunutý/zrušený termín príde klientovi ako správa a skrytý termín sa po presune ukáže znova.
+  - Zvonček klienta: naživo plán, jedálniček, termín, komentár, high five a makrá (`client_attention_signal`); tréningový plán podľa času zverejnenia; úprava plánu; správa AI Kouča po dňoch bez tréningu (aj po česky).
+  - Ukončená spolupráca: oznam vo vlákne na oboch stranách, hromadná správa len aktívnym klientom. Bez internetu stránka `/offline.html` (service worker `public/sw.js`, len `/portal` a `/dashboard`). Požiadavky na Supabase majú strop 20 s, odznaky po zápise 10 s.
+  - Drobnosti: klikateľné odkazy v správach (`lib/linkify.ts`), dlhé slovo nevytlačí čas v zozname Správ, „1 klientovi“, „odesílám…“ po česky, pole správy trénera na mobile nad lištou, „Ešte 0,1 t“ namiesto 0 t, systémové správy vo zvončeku klienta nie sú „od trénera“.
+  - Bezpečnosť: Next.js 15.5.29 (kritická zraniteľnosť optimalizátora obrázkov), opravené escapovanie JSON-LD (`jsonLdString`), optimalizátor berie obrázky len z repozitára cvikov, odkaz s prihlasovacími údajmi v adrese sa v chate neklikne.
 - **2026-12-07** — **Jedálničky: opravy z QA + nové notifikácie výživy** (`feature/jedalnicky-qa-opravy`, **migrácia `0101_jedalnicky_qa_opravy.sql`**).
   - Makro cieľ po odpojení a opätovnom pridaní klienta sa dá znova uložiť (aktuálny tréner prevezme osirelý riadok `nutrition_profiles`, formulár je predvyplnený); ručné makrá kontrolujú tarifu; po odpojení klient vidí „Pôvodne od trénera“.
   - Tréner vidí záznamy jedla klienta až od spárovania (`clients.paired_at`). Účet po zmazaní na žiadosť klienta sa dovytvorí (portál ani Profil sa nezaseknú).

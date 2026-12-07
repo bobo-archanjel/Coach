@@ -3,6 +3,7 @@
 import { trainerBlock, trainerAddClientBlock } from "@/lib/billing/server";
 import { tErr } from "@/lib/i18n/serverErrors";
 import { revalidatePath } from "next/cache";
+import { getSafetyAlerts } from "@/lib/dashboard/safetyAlerts";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { generateProgressSummary } from "@/lib/ai/progressSummary";
 import { dbErr } from "@/lib/dbError";
@@ -82,7 +83,12 @@ export async function bulkSendTrainerMessageAction(_prevState: BulkMessageState,
   if (!body) return { error: await tErr("emptyMessage"), sentCount: null };
   if (body.length > 4000) return { error: await tErr("messageTooLong"), sentCount: null };
 
-  const { data: owned } = await supabase.from("clients").select("id").eq("trainer_id", user.id).in("id", clientIds);
+  const { data: owned } = await supabase.from("clients")
+    .select("id")
+    .eq("trainer_id", user.id)
+    .is("ended_at", null)
+    .is("deletion_requested_at", null)
+    .in("id", clientIds);
   const ownedIds = (owned ?? []).map((c) => c.id);
   if (ownedIds.length === 0) return { error: await tErr("noneOfClientsYours"), sentCount: null };
 
@@ -109,15 +115,28 @@ export async function markTrainerChatSeenAction(clientId: string): Promise<void>
   } = await getUser();
   if (!user || !clientId) return;
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("messages")
-    .select("id", { count: "exact", head: true })
-    .eq("client_id", clientId)
-    .eq("sender", "client")
-    .is("read_at", null);
-  if (!count) return;
-  const { error } = await supabase.rpc("mark_messages_read", { p_client_id: clientId });
-  if (!error) {
+  const [{ count }, alerts] = await Promise.all([
+    supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", clientId)
+      .eq("sender", "client")
+      .is("read_at", null),
+    getSafetyAlerts(supabase, user.id, clientId),
+  ]);
+  if (!count && alerts.length === 0) return;
+  // upozornenia AI (bolesť, kríza) nemajú pre trénera read_at — „videné“ je skrytie vo zvončeku
+  const [read, seen] = await Promise.all([
+    count ? supabase.rpc("mark_messages_read", { p_client_id: clientId }) : null,
+    alerts.length > 0
+      ? supabase.from("notification_dismissals").upsert(
+          alerts.map((a) => ({ trainer_id: user.id, key: a.key, dismissed_until: null, created_at: new Date().toISOString() })),
+          { onConflict: "trainer_id,key" },
+        )
+      : null,
+  ]);
+  if (seen?.error) console.error("markTrainerChatSeenAction (alerts):", seen.error.message);
+  if ((read && !read.error) || (seen && !seen.error)) {
     revalidatePath(`/dashboard/klienti/${clientId}`);
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/spravy");

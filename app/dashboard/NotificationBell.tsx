@@ -19,7 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppLink as Link } from "../components/AppLink";
 import { usePathname } from "next/navigation";
-import { applyDismissals, attentionTotal, buildAttentionItems, HIGH_FIVE_SENT_EVENT, type AttentionData } from "@/lib/dashboard/attention";
+import { applyDismissals, attentionTotal, buildAttentionItems, HIGH_FIVE_SENT_EVENT, threadBadges, type AttentionData } from "@/lib/dashboard/attention";
 import { dismissNotificationsAction, markAllMessagesReadAction } from "./attention/actions";
 import styles from "./dashboard.module.css";
 
@@ -138,6 +138,8 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
       const channel = supabase
         .channel(`bell-messages-${++channelSeq}`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.client" }, soon)
+        // upozornenie AI na bolesť / krízu klienta (RLS: len správy pre tohto trénera)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "sender=eq.system" }, soon)
         .subscribe();
       // nový záujemca z verejnej stránky (aj zmena stavu na inom zariadení), RLS: len vlastní. Samostatný kanál: kým
       // migrácia 0099 nepridá tabuľku do publikácie, Realtime môže odber odmietnuť — nesmie tým zhodiť aj správy.
@@ -209,7 +211,9 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
 
   // odznak „Správy“ v menu a „N správ“ v zozname klientov sa menia spolu so zvončekom
   useEffect(() => {
-    if (data) publishLiveUnread(data.unread, data.unreadByClient);
+    if (!data) return;
+    const badges = threadBadges(data);
+    publishLiveUnread(badges.total, badges.byClient);
   }, [data]);
 
   // Skrytie/označenie je OPTIMISTICKÉ — upozornenie zmizne hneď, server sa dozvie na

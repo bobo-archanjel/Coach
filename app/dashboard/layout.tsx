@@ -1,3 +1,4 @@
+import { getSafetyAlerts } from "@/lib/dashboard/safetyAlerts";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
@@ -9,6 +10,7 @@ import { needsTermsConsent } from "@/lib/legal/terms";
 import { MESSAGES } from "@/messages";
 import { scopedMessages } from "@/lib/i18n/clientMessages";
 import { ScopedMessages } from "../components/ScopedMessages";
+import { OfflineWorker } from "../components/OfflineWorker";
 import { OnboardingTour } from "../components/OnboardingTour";
 import { SectionGuide } from "../components/SectionGuide";
 import { NavigationProgressProvider } from "../components/NavigationProgress";
@@ -80,7 +82,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     // je klient omylom na /dashboard URL (redirect), čo je vzácny okrajový prípad
     // oproti bežnému toku (tréner, žiadny redirect).
     const supabase = await createClient();
-    const [{ data: profile }, { count }, dbTourSeen, trainerBilling, trainerBranding] = await Promise.all([
+    const [{ data: profile }, { count }, dbTourSeen, trainerBilling, trainerBranding, safetyAlerts] = await Promise.all([
       // Symetrický guard k app/portal/layout.tsx (ten posiela trénera na /dashboard) —
       // klient sa sem doteraz vedel dostať priamou URL bez presmerovania na svoj portál.
       getProfile(user.id),
@@ -92,6 +94,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       getMyTrainerBilling(user.id),
       // request-cache-ovaný loader (rovnaký ako portál) — súbežne, bez ďalšieho kola; oprávnenie (Business) rieši on
       loadBrandingForTrainer(user.id),
+      // upozornenia AI na bolesť / krízu klienta — rátajú sa do odznaku „Správy“
+      getSafetyAlerts(supabase, user.id),
     ]);
     if (profile?.role === "client") {
       redirect("/portal");
@@ -102,7 +106,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
     billing = trainerBilling.state;
     branding = trainerBranding;
-    unreadCount = count ?? 0;
+    unreadCount = (count ?? 0) + safetyAlerts.length;
     tourSeen = dbTourSeen;
     displayName = profile?.full_name?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || null;
   }
@@ -121,6 +125,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       data-v6-root=""
       data-branded={branding ? "" : undefined}
     >
+      <OfflineWorker scope="/dashboard" />
       <NavigationProgressProvider>
         <div className={styles.shell}>
           <DashboardNav unreadCount={unreadCount} displayName={displayName} brand={brand} poweredBy={poweredBy} />

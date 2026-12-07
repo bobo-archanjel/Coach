@@ -1,3 +1,4 @@
+import { getSafetyAlerts } from "@/lib/dashboard/safetyAlerts";
 import { AppLink as Link } from "../components/AppLink";
 import { Suspense } from "react";
 import { AchievementsFeed } from "./AchievementsFeed";
@@ -270,7 +271,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   // Nezávislé dopyty — zoznam klientov nepotrebuje neprečítané správy (a naopak,
   // RLS scopuje messages na klientov tohto trénera samo) — paralelne.
-  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed, { count: planCount }] = await Promise.all([
+  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed, { count: planCount }, safetyAlerts] = await Promise.all([
     supabase
       .from("clients")
       .select("id, full_name, goal, created_at, paired_at, ended_at, deletion_requested_at, active_plan_id")
@@ -293,9 +294,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     getActiveDismissals(supabase, user.id),
     // onboarding krok 2: stačí rozpracovaný plán (aj koncept) — meškanie počíta len zverejnené
     supabase.from("workout_plans").select("id", { count: "exact", head: true }).eq("trainer_id", user.id).is("edit_of", null),
+    getSafetyAlerts(supabase, user.id),
   ]);
   const unread = new Map<string, number>();
   for (const r of unreadRows ?? []) unread.set(r.client_id, (unread.get(r.client_id) ?? 0) + 1);
+  // upozornenie AI na bolesť / krízu klienta sa ráta ako neprečítaná správa
+  for (const a of safetyAlerts) unread.set(a.clientId, (unread.get(a.clientId) ?? 0) + 1);
 
   const statusByClient = new Map<string, ClientStatus>(
     [...lateStatus].map(([clientId, s]) => [

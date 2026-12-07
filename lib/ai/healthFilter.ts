@@ -46,6 +46,7 @@ const HEALTH_PATTERNS: RegExp[] = [
   // zranenie
   /\bzraneni/, /\bzranen/, /\bzranil/, /\bporanen/, /\buraz/, /\bnatiah/, /\bnatrhn/, /\bnatrh/, /\bvyvrkn/, /\bvykl(b|ub)/, /\bvyron/,
   /\bzlomen/, /\bpraskl/, /\bprask/, /\bopuch/, /\bopuchn/, /\bmodrin/, /\bkrvac/, /\bkrvaw/, /\bkrv(i|ou) (mi|z)\b/,
+  /\bublizil\w* (som )?si\b/, /\bsi (som )?ublizil/,
   // kĺby a chrbtica
   /\bklb\b/, /\bklby\b/, /\bklbov?\b/, /\bchrbtic/, /\bv krizoch\b/, /\bprietrz/,
   // srdce, dýchanie, vedomie
@@ -86,16 +87,37 @@ function accentBoli(rawLower: string): boolean {
 const SQUEEZED_HEALTH = ["bolest", "bolima", "bolimi", "bolime", "zranen", "zavrat", "mdlob", "dychavic", "bolelo"];
 
 // ---------------------------------------------------------------- krízové vzory
+// „si ublížiť“ je aj bežná obava z úrazu („nechcem si ublížiť pri drepe“) — tá krízou nie je.
+const NOT_AFRAID = "(?<!\\b(?:nechcem|nechci|nechcel by som|nechcela by som|nechtel bych|nechtela bych) )";
+const NOT_TRAINING = "(?! (?:pri|pocas|behom|cvicen|v posil|na tren))";
+const END = "(?=\\s*(?:$|[.,!?;]))";
+
 const CRISIS_PATTERNS: RegExp[] = [
+  // QA 12/2026: bežné vety, ktoré filter nepoznal („nechce sa mi už žiť“, „ubližujem si“, „najradšej by som tu nebol“)
+  /\bnechce(?: \w+){0,4} zit\b/, /\bnech(cem|ci)(?: \w+){1,2} zit\b(?! (zdrav|nezdrav|bez))/,
+  /\b(nevladzem|nevladam|nezvladam|nezvladnem|nezvladnu)(?: \w+){0,3} zit\b/,
+  /\b(nemozem|nedokazem|nemuzu|nedokazu)(?: \w+){0,3} zit\b(?! bez)/,
+  /\bnemam(?: \w+){0,2} (silu|chut|preco|dovod|duvod|proc)(?: \w+){0,2} zit\b/,
+  new RegExp(NOT_AFRAID + "\\bsi (?:uz |nieco |neco )?ubliz(?:it|im|ujem|uju|uji|ovat)\\b" + NOT_TRAINING),
+  /\bubliz(ujem|uju|uji|oval|ovala) (som )?si\b/, /\bsi (som )?ubliz(oval|ovala)\b/,
+  /\bchc(em|i) (to|s tym|so vsetkym|se vsim)( uz| cele| vsetko)* skoncit\b/, /\bto (uz )?chc(em|i) (uz )?skoncit\b/,
+  /\b(naj|nej)rad(sej|eji|si) by(ch)?( som)?( tu| uz| na svete)+ neb(ol|yl)a?\b/,
+  new RegExp("\\b(?:naj|nej)rad(?:sej|eji|si) by(?:ch)?(?: som)? neb(?:ol|yl)a?(?: tu| na svete)?" + END),
+  /\bnechc(em|i) (uz |dalej |viac )?(tu|na svete) (uz |dalej |viac )?byt\b/,
+  // samotné „nechcem byť“ len na konci vety — „nechcem byť tučná“ je bežný cieľ, nie kríza
+  new RegExp("\\bnechc(?:em|i) (?:uz )?byt(?: tu| na svete| nazive| na zivu)?" + END),
+  /\b(byt|bol|bola|byl|byla) mrtv(?!\w* tah)/, /\bskonc\w* (so|se) (sebou|zivotom|zivotem)\b/,
+  /\bzivot (ma |me )?(uz )?(nebavi|nema (uz )?(zmysel|smysl|cenu))\b/, /\bnebavi (ma|me) (uz )?(zit|zivot)\b/,
+  /\bvzit si zivot\b/, /\bvezmu si zivot\b/, /\bsi (vziat|vzit|vezmem|vezmu) zivot\b/, /\brezu se\b/, /\b(po)?rezat se\b/,
   /\bsamovraz/, /\bsebavraz/, /\bsebevraz/, /\bsuicid/, /\bsebaposkod/,
   /\bzabit sa\b/, /\bzabijem sa\b/, /\bzabit se\b/, /\bzabiju se\b/, /\bchcem (sa )?zabit\b/,
   /\bchci (se )?zabit\b/, /\bchci (zemrit|umrit)\b/, /\bnechci (uz )?zit\b/, /\bsebeposkoz/, /\bskoncit se zivotem\b/, /\bzivot nema smysl\b/,
-  /\bchcem zomriet\b/, /\bchcem umriet\b/, /\bnechcem (uz )?zit\b/, /\bnechcem byt\b/, /\bnechcem sa (uz )?zobudit\b/,
+  /\bchcem zomriet\b/, /\bchcem umriet\b/, /\bnechcem (uz )?zit\b/, /\bnechcem sa (uz )?zobudit\b/,
   /\bskoncit (so zivotom|to cele|so vsetkym|s tym vsetkym)\b/, /\bskoncim (so zivotom|to)\b/, /\bmam dost zivota\b/, /\bzivot nema zmysel\b/, /\bnema zmysel zit\b/,
-  /\bublizit si\b/, /\bublizim si\b/, /\bublizovat si\b/, /\bporezat sa\b/, /\brezem sa\b/, /\brezat sa\b/, /\bvziat si zivot\b/, /\bvezmem si zivot\b/,
+  /(?<!\b(nechcem|nechci) )\bublizit si\b(?! (pri|pocas|behom))/, /\bublizim si\b/, /\bublizovat si\b/, /\bporezat sa\b/, /\brezem sa\b/, /\brezat sa\b/, /\bvziat si zivot\b/, /\bvezmem si zivot\b/,
   /\bkill (myself|me)\b/, /\bend my life\b/, /\bwant to die\b/, /\bwanna die\b/, /\bdon.?t want to (live|be alive)\b/, /\bself.?harm/, /\bhurt myself\b/, /\bsuicid/, /\bcut myself\b/,
 ];
-const SQUEEZED_CRISIS = ["sebavraz", "sebevraz", "sebeposkoz", "chcizemrit", "samovraz", "suicid", "zabitsa", "zabijemsa", "chcemzomriet", "killmyself", "endmylife", "wanttodie", "selfharm", "ublizitsi", "sebaposkod"];
+const SQUEEZED_CRISIS = ["sebavraz", "sebevraz", "sebeposkoz", "chcizemrit", "samovraz", "suicid", "zabitsa", "zabijemsa", "chcemzomriet", "killmyself", "endmylife", "wanttodie", "selfharm", "sebaposkod"];
 
 /** True, ak text obsahuje náznak SEBAPOŠKODENIA / suicidálnych myšlienok — osobitná, prísnejšia vetva. */
 export function isCrisisText(text: string): boolean {

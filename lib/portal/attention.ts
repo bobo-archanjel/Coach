@@ -9,7 +9,7 @@
 // IDENTITU situácie, takže skrytie nikdy nezatieni novú situáciu:
 //  - nový tréningový plán: `plan:<planId>`,
 //  - nový jedálniček: `meal:<planId>`,
-//  - blížiaci sa termín: `appt:<appointmentId>`.
+//  - blížiaci sa termín: `appt:<appointmentId>-<čas začiatku>` (presunutý termín sa ukáže znova).
 // Neprečítané správy sa neskrývajú — "prečítať" znamená skutočné read_at
 // (mark_messages_read), rovnako ako na strane trénera.
 
@@ -19,7 +19,17 @@ import type { Locale } from "@/lib/i18n/locales";
 
 export const planDismissKey = (planId: string) => `plan:${planId}`;
 export const mealDismissKey = (planId: string) => `meal:${planId}`;
-export const apptDismissKey = (appointmentId: string) => `appt:${appointmentId}`;
+/** Termín v konkrétnom čase — presunutý termín je pre skrývanie nová situácia (zvonček aj karta Dnes). */
+export const apptStamp = (appointmentId: string, startsAtIso: string) => `${appointmentId}-${Math.floor(Date.parse(startsAtIso) / 1000) || 0}`;
+export const apptDismissKey = (appointmentId: string, startsAtIso: string) => `appt:${apptStamp(appointmentId, startsAtIso)}`;
+/** Tréner uložil úpravy zverejneného tréningového plánu (0102 content_updated_at). */
+export const planEditDismissKey = (planId: string, updatedAtIso: string) =>
+  `planup:${planId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
+/** AI Kouč sa ozval po dňoch bez tréningu (clients.last_proactive_checkin_at). */
+export const aiCheckinDismissKey = (sentAtIso: string) => `aic:${Math.floor(Date.parse(sentAtIso) / 1000) || 0}`;
+/** Správa AI Kouča sa vo zvončeku ukazuje takto dlho. */
+export const AI_CHECKIN_WINDOW_DAYS = 7;
+export const AI_COACH_HREF = "/portal/ai-kouc";
 /** Tréner upravil už zverejnený jedálniček (0101 content_updated_at): kľúč nesie čas úpravy → ďalšia úprava vyskočí znova. */
 export const mealEditDismissKey = (planId: string, updatedAtIso: string) =>
   `mealup:${planId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
@@ -30,7 +40,7 @@ export const highFiveDismissKey = (highFiveId: string) => `hf:${highFiveId}`;
 export const commentDismissKey = (logId: string, updatedAtIso: string) =>
   `wc:${logId}-${Math.floor(Date.parse(updatedAtIso) / 1000) || 0}`;
 
-const KEY_PATTERN = /^(plan|meal|mealup|macro|appt|hf|wc):[\w-]{1,80}$/;
+const KEY_PATTERN = /^(plan|planup|meal|mealup|macro|aic|appt|hf|wc):[\w-]{1,80}$/;
 /** Server action neprijme ľubovoľný reťazec — len kľúče v tvare, ktorý vyrábajú funkcie vyššie. */
 export function isValidClientDismissKey(key: unknown): key is string {
   return typeof key === "string" && key.length <= 120 && KEY_PATTERN.test(key);
@@ -42,8 +52,8 @@ export const APPOINTMENT_REMINDER_HOURS = 24; // deň vopred (rovnako ako u tré
  * Plán/jedálniček sa počíta ako "nový" len do tohto počtu dní od vytvorenia —
  * BEZ tohto okna by pri prvom nasadení tejto featury vyskočili ako "nové"
  * VŠETKY historické plány klienta naraz (nájdené pri reálnom teste, zvonček
- * ukázal "9+" a desiatky položiek). Tréningové plány: `created_at` (nemajú published_at);
- * jedálničky: `meal_plans.published_at` (0101), pred migráciou `created_at`.
+ * ukázal "9+" a desiatky položiek). Rozhoduje `published_at`
+ * (tréningové plány 0102, jedálničky 0101), pred migráciou `created_at`.
  */
 export const NEW_PLAN_WINDOW_DAYS = 14;
 /** Na koľko dní sa skryje pripomienka termínu, kým sa nevráti (termín medzitým neprejde). */
@@ -95,8 +105,14 @@ export const HIGH_FIVE_WINDOW_DAYS = 14;
 export interface PortalAttentionData {
   /** neprečítané správy od trénera ALEBO systémové (AI proaktívny check-in, GDPR notice...) */
   unread: number;
+  /** koľko z `unread` je systémových (nepísal ich tréner) — mení len text upozornenia */
+  unreadSystem?: number;
   newPlans: AttentionNewPlan[];
   newMealPlans: AttentionNewPlan[];
+  /** už zverejnené tréningové plány, ktoré tréner upravil (0102; voliteľné — chýba pred migráciou) */
+  editedPlans?: AttentionNewPlan[];
+  /** AI Kouč sa ozval sám po dňoch bez tréningu (voliteľné) */
+  aiCheckin?: { key: string } | null;
   /** už zverejnené jedálničky, ktoré tréner upravil (0101; voliteľné — chýba pred migráciou) */
   editedMealPlans?: AttentionNewPlan[];
   /** tréner upravil makro cieľ (voliteľné) */
@@ -116,8 +132,11 @@ export function applyPortalDismissals(
 ): PortalAttentionData {
   return {
     unread: data.unread,
+    unreadSystem: data.unreadSystem,
     newPlans: data.newPlans.filter((p) => !dismissed.has(p.key)),
     newMealPlans: data.newMealPlans.filter((p) => !dismissed.has(p.key)),
+    editedPlans: (data.editedPlans ?? []).filter((p) => !dismissed.has(p.key)),
+    aiCheckin: data.aiCheckin && !dismissed.has(data.aiCheckin.key) ? data.aiCheckin : null,
     editedMealPlans: (data.editedMealPlans ?? []).filter((p) => !dismissed.has(p.key)),
     macro: data.macro && !dismissed.has(data.macro.key) ? data.macro : null,
     appointments: data.appointments.filter((a) => !dismissed.has(a.key)),
@@ -134,7 +153,7 @@ export interface PortalAttentionLink {
 }
 
 export interface PortalAttentionItem {
-  id: "messages" | "plans" | "meals" | "mealEdits" | "macro" | "appointments" | "highFives" | "comments";
+  id: "messages" | "aiCheckin" | "plans" | "planEdits" | "meals" | "mealEdits" | "macro" | "appointments" | "highFives" | "comments";
   tone: "alert" | "watch";
   title: string;
   /** null = nadpis nie je odkaz (klikateľné sú len podpoložky) */
@@ -155,7 +174,7 @@ export const portalMealPlanHref = (planId: string) => `/portal/strava?plan=${enc
 
 /** Počet na odznaku zvončeka: neprečítané správy + nové plány/jedálničky + blížiace sa termíny. */
 export function portalAttentionTotal(data: PortalAttentionData): number {
-  return data.unread + data.newPlans.length + data.newMealPlans.length + (data.editedMealPlans?.length ?? 0) + (data.macro ? 1 : 0) + data.appointments.length + (data.highFives?.length ?? 0) + (data.comments?.length ?? 0);
+  return data.unread + data.newPlans.length + data.newMealPlans.length + (data.editedPlans?.length ?? 0) + (data.aiCheckin ? 1 : 0) + (data.editedMealPlans?.length ?? 0) + (data.macro ? 1 : 0) + data.appointments.length + (data.highFives?.length ?? 0) + (data.comments?.length ?? 0);
 }
 
 /**
@@ -168,10 +187,12 @@ export function buildPortalAttentionItems(data: PortalAttentionData, locale: Loc
   const t = bellTranslator(locale);
 
   if (data.unread > 0) {
+    const system = data.unreadSystem ?? 0;
+    const source = system === 0 ? "unreadFromTrainer" : system >= data.unread ? "unreadSystem" : "unreadMixed";
     items.push({
       id: "messages",
       tone: "alert",
-      title: t("client.unreadFromTrainer", { count: data.unread }),
+      title: t(`client.${source}`, { count: data.unread }),
       href: "/portal/chat",
       links: [],
       markRead: true,
@@ -193,6 +214,19 @@ export function buildPortalAttentionItems(data: PortalAttentionData, locale: Loc
       })),
       markRead: false,
       dismiss: { keys: data.appointments.map((a) => a.key), days: DISMISS_APPOINTMENT_DAYS },
+    });
+  }
+
+  if (data.aiCheckin) {
+    items.push({
+      id: "aiCheckin",
+      tone: "watch",
+      title: t("client.aiCheckin"),
+      href: AI_COACH_HREF,
+      links: [],
+      markRead: false,
+      dismiss: { keys: [data.aiCheckin.key], days: null },
+      dismissOnOpen: true,
     });
   }
 
@@ -250,6 +284,20 @@ export function buildPortalAttentionItems(data: PortalAttentionData, locale: Loc
           : data.newPlans.map((p) => ({ label: p.name, meta: "", href: portalPlanHref(p.id), dismissKey: p.key })),
       markRead: false,
       dismiss: { keys: data.newPlans.map((p) => p.key), days: null },
+      dismissOnOpen: true,
+    });
+  }
+
+  const editedPlans = data.editedPlans ?? [];
+  if (editedPlans.length > 0) {
+    items.push({
+      id: "planEdits",
+      tone: "watch",
+      title: editedPlans.length === 1 ? t("client.planEdited", { name: editedPlans[0].name }) : t("client.plansEdited", { count: editedPlans.length }),
+      href: editedPlans.length === 1 ? portalPlanHref(editedPlans[0].id) : null,
+      links: editedPlans.length === 1 ? [] : editedPlans.map((p) => ({ label: p.name, meta: "", href: portalPlanHref(p.id), dismissKey: p.key })),
+      markRead: false,
+      dismiss: { keys: editedPlans.map((p) => p.key), days: null },
       dismissOnOpen: true,
     });
   }

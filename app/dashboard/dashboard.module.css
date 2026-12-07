@@ -1872,17 +1872,17 @@ select.addClientInputSm {
   }
   /* Otvorený chat vyplní obrazovku medzi top barom a spodnou lištou — pole na písanie
      je hneď nad lištou (správy sa scrollujú vo vnútri vlákna), nie v strede s prázdnom
-     pod ním. 56 top bar + 28 horný padding .content + 76 rezerva pre lištu (= presne
-     výška obrazovky, stránka sa nescrolluje). */
+     pod ním. 56 top bar + 28 horný padding .content + 88 pre plávajúcu lištu
+     (78 px od spodku + 10 px medzera). */
   .inboxGrid[data-has-selection="true"] .inboxThread {
     /* svh, nie dvh: Safari pri otvorenej klávesnici dvh zmenší a po jej zatvorení ho
        prepočíta až po scrolle — chat ostal skrátený o výšku klávesnice s čiernou
        medzerou pod ním. svh je stabilná výška obrazovky, na klávesnicu nereaguje. */
-    height: calc(100vh - 160px - env(safe-area-inset-bottom, 0px));
-    height: calc(100svh - 160px - env(safe-area-inset-bottom, 0px));
+    height: calc(100vh - 172px - env(safe-area-inset-bottom, 0px));
+    height: calc(100svh - 172px - env(safe-area-inset-bottom, 0px));
     /* --app-h = skutočná výška obrazovky (KeyboardState) — 100svh je na iOS 26 menšie
        a pole na písanie končilo ~70 px nad spodnou lištou */
-    height: calc(var(--app-h, 100svh) - 160px - env(safe-area-inset-bottom, 0px));
+    height: calc(var(--app-h, 100svh) - 172px - env(safe-area-inset-bottom, 0px));
     min-height: 320px;
     transition: height 0.26s cubic-bezier(0.25, 0.1, 0.25, 1) 0.04s;
   }
@@ -1915,6 +1915,12 @@ select.addClientInputSm {
 }
 .inboxRow {
   align-items: start;
+  /* dlhé slovo / odkaz v náhľade sa zalomí, nevytlačí čas z karty */
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.inboxRow .clientSince {
+  white-space: nowrap;
 }
 .inboxRowActive {
   border-color: var(--iron-red);
@@ -3735,4 +3741,17 @@ select.addClientInputSm {
     display: block;
     margin: 12px 0 0;
   }
+}
+
+/* Správy: vlákno klienta s ukončenou spoluprácou (feature/Fix) */
+.threadEnded {
+  flex: none;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--plate-yellow);
+  border-radius: 12px;
+  background: rgba(127, 138, 149, 0.1);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--paper-dim);
 }

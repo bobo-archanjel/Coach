@@ -109,7 +109,8 @@ const nextConfig: NextConfig = {
     // originál raz, zresizovať na skutočne potrebnú veľkosť a skonvertovať
     // na WebP — menší prenos aj menej requestov na GitHub. Tieto obrázky sa
     // nikdy nemenia (statická knižnica cvikov), takže dlhý cache TTL je bezpečný.
-    remotePatterns: [{ protocol: "https", hostname: "raw.githubusercontent.com" }],
+    // len repozitár s cvikmi — bez cesty by optimalizátor spracoval súbor z ľubovoľného GitHub repozitára
+    remotePatterns: [{ protocol: "https", hostname: "raw.githubusercontent.com", pathname: "/yuhonas/free-exercise-db/**" }],
     minimumCacheTTL: 2678400, // 31 dní
   },
 
@@ -156,8 +157,8 @@ const nextConfig: NextConfig = {
       "font-src 'self' data:",
       "frame-src https://challenges.cloudflare.com",
       // web app manifest (inštalácia na plochu) — len vlastná doména; ikony značky trénera ide
-      // cez img-src (Supabase host vyššie). Service worker zámerne nie je (viď docs v 0081/branding),
-      // preto žiadne worker-src.
+      // cez img-src (Supabase host vyššie). Service worker (public/sw.js, len offline stránka)
+      // je z vlastnej domény — pokrýva ho script-src 'self'.
       "manifest-src 'self'",
       // wss:// je pre Supabase Realtime (ChatThread, NotificationBell) — `https://` v
       // connect-src WebSocket NEpokrýva; bez toho prehliadač spojenie ticho zablokuje.

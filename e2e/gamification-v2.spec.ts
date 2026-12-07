@@ -588,6 +588,8 @@ test.describe("odznaky v2", () => {
     expect(next.every((n) => !badgeById(n.id)!.hidden)).toBe(true);
     // objem v tonách
     expect(displayAmount("tons", 2500)).toBe(2.5);
+    expect(displayAmount("tons", 20)).toBe(0.1);
+    expect(displayAmount("tons", 0)).toBe(0);
     expect(displayAmount("workouts", 3)).toBe(3);
     // všetko získané → nič
     expect(nextBadges(stats({ workoutCount: 1000 }), new Set(BADGES.map((b) => b.id)))).toEqual([]);

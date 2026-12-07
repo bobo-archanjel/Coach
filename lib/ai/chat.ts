@@ -21,7 +21,7 @@ import { after } from "next/server";
 import { getAnthropicClient, AI_MODEL, isAiConfigured } from "./client";
 import { classifyChatRoute } from "./chatRouting";
 import { CHAT_TOOLS, createChatToolRunner } from "./chatTools";
-import { buildSystemPrompt } from "./chatPrompt";
+import { buildSystemPrompt, CRISIS_MARKER } from "./chatPrompt";
 import { runToolLoop } from "./chatLoop";
 import { logAiUsage } from "./logUsage";
 import { getMacroContext } from "./macroContext";
@@ -112,14 +112,15 @@ export async function sendAiChatMessage(
   // Osobitná, najprísnejšia vetva: nikdy nejde cez model ani cez výnimku "výmena
   // cviku". Pevná odpoveď s tiesňovou linkou + okamžité upozornenie trénera (bez
   // citácie správy — je mimoriadne citlivá, tréner sa má ozvať osobne).
-  if (isCrisisText(userText)) {
+  const escalateCrisis = async (): Promise<SendChatResult> => {
     const { error } = await supabase.rpc("insert_ai_escalation_message", {
       p_client_id: clientId,
       p_body: buildCrisisNoticeForTrainer(),
     });
     if (error) console.error("insert_ai_escalation_message (crisis):", error.message);
     return { status: "escalated", reply: t("crisis") };
-  }
+  };
+  if (isCrisisText(userText)) return escalateCrisis();
 
   // ---------- 1. zdravotný pre-filter ----------
   const healthTrigger = needsHealthEscalation(userText);
@@ -255,7 +256,10 @@ export async function sendAiChatMessage(
     // „микronутриенты“, „telу“) — takú odpoveď klient nesmie dostať. Raz ju zopakuje Sonnet,
     // ktorý píše čisto; je to zriedkavé, takže to cenu bežnej správy nezvyšuje.
     let retry: { model: string; inputTokens: number; outputTokens: number } | null = null;
-    if (!route.complex && hasForeignScript(loop.text)) {
+    // Druhá poistka: náznak krízy, ktorý vzory v kóde nepoznajú, spozná model a pošle len značku —
+    // klient dostane tú istú pevnú odpoveď s tiesňovou linkou, tréner to isté upozornenie.
+    const crisis = loop.text.includes(CRISIS_MARKER);
+    if (!crisis && !route.complex && hasForeignScript(loop.text)) {
       const second = await runWith(AI_MODEL.CHAT_COMPLEX, true);
       retry = { model: AI_MODEL.CHAT_COMPLEX, inputTokens: second.inputTokens, outputTokens: second.outputTokens };
       loop = { ...second, inputTokens: loop.inputTokens, outputTokens: loop.outputTokens };
@@ -288,6 +292,8 @@ export async function sendAiChatMessage(
         await logAiUsage({ trainerId, clientId, kind: "chat", ...retry });
       }
 
+      if (crisis) return; // tréner už dostal krízové upozornenie
+
       // mäkké FYI trénerovi — bežná výmena cviku kvôli nepohodliu, nie alarm (viď healthFilter.ts)
       if (softEscalation) {
         const { error } = await supabase.rpc("insert_ai_escalation_message", {
@@ -297,6 +303,9 @@ export async function sendAiChatMessage(
         if (error) console.error("insert_ai_escalation_message (soft):", error.message);
       }
     });
+
+    // aj keby značku poslal až Sonnet pri opakovaní
+    if (crisis || loop.text.includes(CRISIS_MARKER)) return escalateCrisis();
 
     return {
       status: "ok",
