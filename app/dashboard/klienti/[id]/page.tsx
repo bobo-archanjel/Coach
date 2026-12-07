@@ -248,6 +248,7 @@ export default async function ClientDetailPage({
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/Bratislava",
   });
 
   // Hlavička karty sekcie — rovnaká vo všetkých sekciách (nadpis + počet/akcia vpravo).

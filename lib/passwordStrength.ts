@@ -60,6 +60,28 @@ export function passwordCriteria(password: string): PasswordCriterion[] {
   ];
 }
 
+/** Malé písmená bez diakritiky — „Ľubomír“ a „lubomir“ sú pre kontrolu to isté. */
+function fold(value: string): string {
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/**
+ * Z kontextu (meno, e-mail) urobí reťazce, ktoré heslo nesmie obsahovať: celá hodnota
+ * (aj bez medzier), každá časť mena (krstné meno, priezvisko) s ≥ 3 znakmi a pri e-maile
+ * jeho časť pred @ (doména sa nepočíta).
+ */
+function contextNeedles(context: string[]): string[] {
+  const needles = new Set<string>();
+  for (const raw of context) {
+    const base = raw.includes("@") ? raw.split("@")[0] : raw;
+    const folded = fold(base).trim();
+    const parts = folded.split(/[^a-z0-9]+/).filter(Boolean);
+    const candidates = [folded, parts.join(""), ...parts];
+    for (const c of candidates) if (c.length >= 3) needles.add(c);
+  }
+  return [...needles];
+}
+
 /**
  * `context` = reťazce, ktoré heslo nesmie obsahovať (meno, časť e-mailu pred @) —
  * najčastejší spôsob, ako je "silné" heslo v skutočnosti triviálne uhádnuteľné.
@@ -75,13 +97,8 @@ export function checkPassword(password: string, context: string[] = []): Passwor
   if (!hasLetter || !hasDigit) issues.push("mix");
   if (COMMON_PASSWORDS.has(lower)) issues.push("common");
 
-  for (const raw of context) {
-    const needle = raw.trim().toLowerCase();
-    if (needle.length >= 3 && lower.includes(needle)) {
-      issues.push("context");
-      break;
-    }
-  }
+  const foldedPassword = fold(password);
+  if (contextNeedles(context).some((needle) => foldedPassword.includes(needle))) issues.push("context");
 
   let score = 0;
   if (password.length >= 8) score++;

@@ -102,6 +102,7 @@
     "coopEnded": "Spolupráca s klientom {name} je ukončená — tréningy, výživa aj denník zostávajú uložené, kedykoľvek sa dá obnoviť.",
     "resume": "Obnoviť spoluprácu",
     "confirmEnd": "Naozaj ukončiť spoluprácu s klientom {name}? Klient dostane správu v chate. Tréningy, výživa aj denník zostanú uložené a spoluprácu môžeš kedykoľvek obnoviť.",
+    "confirmEndNoAccount": "Naozaj ukončiť spoluprácu s klientom {name}? Tréningy, výživa aj denník zostanú uložené a spoluprácu môžeš kedykoľvek obnoviť.",
     "yesEnd": "Áno, ukončiť",
     "no": "Nie",
     "end": "Ukončiť spoluprácu",

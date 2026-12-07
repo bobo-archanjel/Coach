@@ -4,7 +4,7 @@ import { getUserLocale } from "@/lib/i18n/server";
 import { MONTH_SHORT, WEEKDAY_SHORT } from "@/lib/i18n/dates";
 import { localizeSystemMessage } from "@/lib/i18n/systemMessages";
 import { tErr } from "@/lib/i18n/serverErrors";
-import { createClient, getMyClient, getProfile, getUser } from "@/lib/supabase/server";
+import { createClient, getMyClientEnsured, getProfile, getUser } from "@/lib/supabase/server";
 import { getGlobalExerciseRows } from "@/lib/exerciseLibrary";
 import { stripMarkdown } from "@/lib/ai/plainText";
 import { splitExerciseRefs } from "@/lib/ai/exerciseSwap";
@@ -358,7 +358,7 @@ export async function getPortalData(): Promise<PortalResult> {
     // doťahoval kvôli role guardu, tu je to teda de facto zadarmo.
     const [{ data: profile }, { data: client, error: clientErr }] = await Promise.all([
       getProfile(user.id),
-      getMyClient(user.id),
+      getMyClientEnsured(user.id),
     ]);
 
     if (clientErr) return { state: "error", message: await dbErr(clientErr, "data") };
@@ -744,7 +744,7 @@ async function getLinkedClient(userId: string) {
   // navyše request-cache-ovaný — ak layout už profil tohto usera doťahoval
   // (kvôli role guardu), táto vetva ho dostane zadarmo.
   // `getMyClient` je tiež request-cache-ovaný — layout /portal ho už doťahoval.
-  const [{ data: profile }, { data: client, error }] = await Promise.all([getProfile(userId), getMyClient(userId)]);
+  const [{ data: profile }, { data: client, error }] = await Promise.all([getProfile(userId), getMyClientEnsured(userId)]);
 
   const firstName = firstNameOf(client?.full_name) ?? firstNameOf(profile?.full_name);
   return { client, firstName, error };

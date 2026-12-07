@@ -104,7 +104,7 @@ export function DangerZone({
             </>
           ) : confirmingEnd ? (
             <div className={pa.confirm} role="alertdialog">
-              <p className={pa.confirmText}>{t("confirmEnd", { name: firstName })}</p>
+              <p className={pa.confirmText}>{t(hasAccount ? "confirmEnd" : "confirmEndNoAccount", { name: firstName })}</p>
               <span className={pa.confirmBtns}>
                 <button type="button" className={pa.confirmNo} onClick={() => setConfirmingEnd(false)} disabled={coopPending}>
                   {t("no")}

@@ -160,11 +160,18 @@ async function clientIdForUser(supabase: Awaited<ReturnType<typeof createClient>
   return data?.id ?? null;
 }
 
-function optionalNum(v: FormDataEntryValue | null, min: number, max: number): number | null {
-  if (v == null || v === "") return null;
+function optionalNum(v: FormDataEntryValue | null): number | null | typeof INVALID_NUM {
+  if (v == null || (typeof v === "string" && v.trim() === "")) return null;
   const n = Number(v);
-  if (!Number.isFinite(n)) return null;
-  return Math.min(max, Math.max(min, n));
+  return Number.isFinite(n) ? n : INVALID_NUM;
+}
+const INVALID_NUM = Symbol("invalidNum");
+
+/** Platný kalendárny dátum YYYY-MM-DD. */
+function isRealIsoDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
 /**
@@ -192,30 +199,40 @@ export async function addOwnBodyMetricAction(_prevState: ActionState, formData: 
     .maybeSingle();
   if (!client) return { error: await tErr("client.notLinkedTrainer") };
 
-  const measuredOn = (formData.get("measured_on") as string | null) || new Date().toISOString().slice(0, 10);
-  const weightKg = optionalNum(formData.get("weight_kg"), 20, 400);
-  const waistCm = optionalNum(formData.get("waist_cm"), 20, 250);
-  const chestCm = optionalNum(formData.get("chest_cm"), 20, 250);
-  const hipsCm = optionalNum(formData.get("hips_cm"), 20, 250);
-  const armCm = optionalNum(formData.get("arm_cm"), 5, 100);
-  const thighCm = optionalNum(formData.get("thigh_cm"), 5, 150);
+  const rawDate = ((formData.get("measured_on") as string | null) ?? "").trim();
+  const measuredOn = rawDate || todayIso();
+  if (!isRealIsoDate(measuredOn)) return { error: await tErr("client.metricDateInvalid") };
+  if (measuredOn > todayIso()) return { error: await tErr("client.metricDateFuture") };
 
-  if (weightKg == null && waistCm == null && chestCm == null && hipsCm == null && armCm == null && thighCm == null) {
+  // stĺpec → [popis poľa, min, max]; hodnota mimo rozsahu sa NEorezáva, ale odmietne s hláškou
+  const tm = await getTranslations("today.metric");
+  const FIELDS = [
+    ["weight_kg", tm("weight"), 20, 400, "kg"],
+    ["waist_cm", tm("waist"), 20, 250, "cm"],
+    ["chest_cm", tm("chest"), 20, 250, "cm"],
+    ["hips_cm", tm("hips"), 20, 250, "cm"],
+    ["arm_cm", tm("arm"), 5, 100, "cm"],
+    ["thigh_cm", tm("thigh"), 5, 150, "cm"],
+  ] as const;
+  const values: Record<string, number | null> = {};
+  for (const [col, label, min, max, unit] of FIELDS) {
+    const n = optionalNum(formData.get(col));
+    if (n === INVALID_NUM || (n != null && (n < min || n > max))) {
+      return { error: await tErr("client.metricRange", { field: label, min, max, unit }) };
+    }
+    values[col] = n;
+  }
+
+  if (Object.values(values).every((v) => v == null)) {
     return { error: await tErr("client.atLeastOneValue") };
   }
 
+  // Druhé meranie ten istý deň DOPLNÍ prvé: do upsertu idú len zadané stĺpce (PostgREST aktualizuje
+  // iba stĺpce z payloadu). Pri úprave (replace=1) idú všetky — prázdne pole hodnotu vymaže.
+  const replace = formData.get("replace") === "1";
+  const provided = replace ? values : Object.fromEntries(Object.entries(values).filter(([, v]) => v != null));
   const { error } = await supabase.from("body_metrics").upsert(
-    {
-      client_id: client.id,
-      trainer_id: client.trainer_id,
-      measured_on: measuredOn,
-      weight_kg: weightKg,
-      waist_cm: waistCm,
-      chest_cm: chestCm,
-      hips_cm: hipsCm,
-      arm_cm: armCm,
-      thigh_cm: thighCm,
-    },
+    { client_id: client.id, trainer_id: client.trainer_id, measured_on: measuredOn, ...provided },
     { onConflict: "client_id,measured_on" },
   );
   if (error) return { error: await dbErr(error, "actions") };
@@ -225,6 +242,29 @@ export async function addOwnBodyMetricAction(_prevState: ActionState, formData: 
 
   revalidatePath("/portal", "layout");
   revalidatePath(`/dashboard/klienti/${client.id}`);
+  revalidatePath("/dashboard/analytika");
+  return ok;
+}
+
+/**
+ * Klient zmaže vlastné meranie z histórie (RLS body_metrics_delete_own_client, 0103). Pred spustením
+ * migrácie DELETE nič nezmaže (RLS ticho prefiltruje) — vtedy vrátime chybu, nie falošný úspech.
+ */
+export async function deleteOwnBodyMetricAction(measuredOn: string): Promise<ActionState> {
+  const supabase = await createClient();
+  const clientId = await currentClientId(supabase);
+  if (!clientId) return { error: await tErr("client.notLinkedTrainer") };
+  if (!isRealIsoDate(measuredOn)) return { error: await tErr("client.metricDateInvalid") };
+  const { data, error } = await supabase
+    .from("body_metrics")
+    .delete()
+    .eq("client_id", clientId)
+    .eq("measured_on", measuredOn)
+    .select("id");
+  if (error) return { error: await dbErr(error, "actions") };
+  if (!data?.length) return { error: await tErr("client.metricDeleteFailed") };
+  revalidatePath("/portal", "layout");
+  revalidatePath(`/dashboard/klienti/${clientId}`);
   revalidatePath("/dashboard/analytika");
   return ok;
 }

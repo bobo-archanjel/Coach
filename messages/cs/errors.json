@@ -35,7 +35,9 @@
     "trainerOnly": "Klienty může přidávat jen trenérský účet.",
     "failed": "Přidání selhalo. Zkus to za chvíli znovu.",
     "nameRequired": "Jméno klienta je povinné.",
-    "createFailed": "Klienta se nepodařilo přidat. Zkus to prosím znovu."
+    "createFailed": "Klienta se nepodařilo přidat. Zkus to prosím znovu.",
+    "nameTooLong": "Jméno klienta může mít nejvýše 120 znaků.",
+    "goalTooLong": "Cíl může mít nejvýše 300 znaků."
   },
   "planLocked": "Klient tento plán celý odcvičil — plán je uzamčený a nedá se upravovat.",
   "planDoneNotActivatable": "Klient tento plán už celý odcvičil — jako aktivní ho nastavit nejde.",
@@ -178,7 +180,11 @@
     "macrosMax": "Bílkoviny, sacharidy a tuky dohromady nemohou mít víc než 100 g na 100 g.",
     "aiCoachTrainerOnly": "AI Kouč je zatím dostupný jen klientům s přiděleným trenérem.",
     "diaryRange": "Zapisovat jde jen za posledních {days} dní, ne do budoucna.",
-    "planDone": "Tento plán máš už celý odcvičený — jako aktivní se nastavit nedá."
+    "planDone": "Tento plán máš už celý odcvičený — jako aktivní se nastavit nedá.",
+    "metricRange": "{field}: povolený rozsah je {min}–{max} {unit}.",
+    "metricDateInvalid": "Neplatné datum měření.",
+    "metricDateFuture": "Datum měření nemůže být v budoucnosti.",
+    "metricDeleteFailed": "Měření se nepodařilo smazat."
   },
   "api": {
     "clientNotFound": "Klient se nenašel.",

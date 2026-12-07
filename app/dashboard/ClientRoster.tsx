@@ -140,14 +140,17 @@ export function ClientRoster({ items }: { items: RosterItem[] }) {
     return c;
   }, [items]);
 
+  // Vybraný filter, ktorému zmizli klienti (počet 0), by nechal zoznam prázdny → späť na „Všetci“.
+  const activeFilter: "all" | RosterCategory = filter !== "all" && counts[filter] === 0 ? "all" : filter;
+
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
     return items.filter(
       (c) =>
-        (filter === "all" || c.pending || categoryOf(c) === filter) &&
+        (activeFilter === "all" || c.pending || categoryOf(c) === activeFilter) &&
         (!q || normalize(c.fullName).includes(q) || (c.goal && normalize(c.goal).includes(q))),
     );
-  }, [items, query, filter]);
+  }, [items, query, activeFilter]);
 
   const lastWorkout = (days: number | null | undefined) =>
     days == null ? tc("lastNever") : days === 0 ? tc("lastToday") : days === 1 ? tc("lastYesterday") : tc("lastDays", { count: days });
@@ -163,7 +166,7 @@ export function ClientRoster({ items }: { items: RosterItem[] }) {
                   key={f}
                   type="button"
                   role="radio"
-                  aria-checked={filter === f}
+                  aria-checked={activeFilter === f}
                   className={styles.ccFilter}
                   onClick={() => setFilter(f)}
                 >

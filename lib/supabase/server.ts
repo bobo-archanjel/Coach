@@ -111,3 +111,28 @@ export const getMyClient = cache(async (userId: string) => {
     .limit(1)
     .maybeSingle();
 });
+
+/**
+ * `getMyClient`, ale klientovi bez riadku v `clients` (napr. po zmazaní na jeho žiadosť,
+ * purge_deleted_clients) ho hneď dovytvorí (ensure_self_client, idempotentné) a vráti už nový
+ * riadok — prvý render tak nevidí „nie je prepojený“ bez kódu. Next memoizuje identické GET fetche
+ * v rámci renderu (aj `getMyClient` vrátil stále null), preto dopyt po RPC filtruje na vrátené id —
+ * má INÚ URL (rovnaký trik ako app/portal/profil/profilView.ts).
+ */
+export const getMyClientEnsured = cache(async (userId: string) => {
+  const first = await getMyClient(userId);
+  if (first.data || first.error) return first;
+  const { data: profile } = await getProfile(userId);
+  if (profile?.role !== "client") return first;
+  const supabase = await createClient();
+  const { data: ensuredId } = await supabase.rpc("ensure_self_client");
+  if (typeof ensuredId !== "string") return first;
+  return supabase
+    .from("clients")
+    .select(MY_CLIENT_COLUMNS)
+    .eq("user_id", userId)
+    .eq("id", ensuredId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+});

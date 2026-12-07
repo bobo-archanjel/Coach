@@ -85,6 +85,12 @@
     "haveAccount": "Už máš účet?",
     "login": "Prihlás sa",
     "steps": "Po registrácii sa jedným klikom pripojíš k svojmu trénerovi — nič ďalšie netreba.",
+    "joinCta": "Pripojiť sa",
+    "joinHint": "Si prihlásený/-á — pripojenie potvrdíš jedným klikom v appke.",
+    "hasTrainer": "Už máš trénera. Ak sa chceš pripojiť k tomuto, najprv zruš súčasné prepojenie v Profile.",
+    "hasTrainerLink": "Prejsť do Profilu",
+    "isTrainer": "Toto je pozvánka pre klientov. Ako tréner ju nepotrebuješ — svoj odkaz môžeš zdieľať klientom.",
+    "isTrainerLink": "Prejsť do appky",
     "notFoundTitle": "Táto pozvánka neplatí",
     "notFoundText": "Odkaz je nesprávny alebo už nie je aktívny. Požiadaj svojho trénera o nový."
   },
@@ -96,6 +102,7 @@
     "join": "Pripojiť sa",
     "joining": "Pripájam…",
     "decline": "Nie, ďakujem",
+    "close": "Zavrieť",
     "success": "Hotovo, si pripojený/-á k trénerovi.",
     "errors": {
       "alreadyHasTrainer": "Už máš trénera. Najprv zruš prepojenie v Profile.",

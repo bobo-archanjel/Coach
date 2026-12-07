@@ -138,7 +138,7 @@ const loadSupabase = () => import("@/lib/supabase/client").then((m) => m.createC
  * Prihlásenie / registrácia / zabudnuté heslo na /prihlasenie (dizajn v6, koreň s témou
  * v layout.tsx — téma sa prepína na landing page); po prihlásení vždy /portal alebo /dashboard.
  */
-export function AuthView() {
+export function AuthView({ invite = null }: { invite?: { brandName: string | null } | null }) {
   const t = useTranslations("auth");
   const tp = useTranslations("password");
   const router = useRouter();
@@ -810,7 +810,13 @@ export function AuthView() {
                   {isClientSignup ? (
                     <>
                       <h2>{t.rich("clientTitle", { br: () => <br /> })}</h2>
-                      <p>{t("clientSub")}</p>
+                      <p data-testid="client-sub">
+                        {invite
+                          ? invite.brandName
+                            ? t("clientSubInvite", { brand: invite.brandName })
+                            : t("clientSubInviteNoName")
+                          : t("clientSub")}
+                      </p>
                     </>
                   ) : (
                     <>
