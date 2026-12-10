@@ -75,6 +75,13 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-10** — **Záujemcovia zo stránky, adresa stránky, lupa v Šablónach, validácia formulára** (`feature/zaujemcovia-stranka-opravy`, bez migrácie).
+  - Sekcia „Záujemcovia“ premenovaná na „Záujemcovia zo stránky“ (cs „Zájemci ze stránky“) v nastaveniach, nadpisoch a e-maile.
+  - Pole adresy verejnej stránky ukazuje skutočný tvar: handle + `.myfitpilot.sk` (subdoména; pri vypnutých subdoménach `<host>/t/` + handle) a živý náhľad celej adresy.
+  - Šablóny: hľadanie za ikonou lupy — spoločný komponent `SearchToggle` (aj zoznam klientov).
+  - Detail záujemcu: zmena stavu už neblokuje ani nepremenuje tlačidlo „Poslať pozvánku“ (každá akcia má vlastný priebeh).
+  - Formulár záujemcu na trénerovej stránke: chybný e-mail či telefón sa ukáže hneď pod poľom (pravidlá ako na serveri), vo všetkých šablónach a paletách. Test `zaujemcovia-opravy`.
+
 - **2026-12-07** — **Klienti: opravy z QA + upozornenia trénerovi o klientoch** (`feature/klienti-qa-opravy`, **migrácia `0103_klienti_qa_opravy.sql`**).
   - Merania: hodnota mimo rozsahu vráti chybu (predtým sa ticho orezala), druhé meranie v ten istý deň len doplní polia, hláška pri prázdnom formulári, klient meranie upraví aj zmaže. DB: CHECK rozsahy meraní, dĺžka mena (1–120) a cieľa (≤ 300), tréner nemení meno/cieľ klienta s účtom, klient bez trénera nepíše správy.
   - Pridanie klienta bez účtu: hodnoty ostanú po chybe, limity dĺžky, popisky; pri limite klientov ostáva „+ Nová výzva“. Zoznam: filter padne na Všetci, odznaky na 320 px pod menom. Text ukončenia spolupráce pre klienta bez účtu bez zmienky o chate.

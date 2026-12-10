@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { TemplateCard } from "./TemplateCard";
+import { SearchToggle } from "../../components/SearchToggle";
+import dash from "../dashboard.module.css";
 import styles from "./templates.module.css";
 
 export interface TemplateItem {
@@ -38,15 +40,15 @@ export function TemplatesList({
 
   return (
     <>
-      <input
-        data-tour="templates-search"
-        className={styles.search}
-        type="search"
-        placeholder={kind === "workout" ? t("searchWorkout") : t("searchMeal")}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        aria-label={t("searchAria")}
-      />
+      <div className={dash.ccToolbar}>
+        <SearchToggle
+          query={query}
+          onQueryChange={setQuery}
+          placeholder={kind === "workout" ? t("searchWorkout") : t("searchMeal")}
+          label={t("searchAria")}
+          dataTour="templates-search"
+        />
+      </div>
       {shown.length > 0 ? (
         <div className={styles.grid}>
           {shown.map((item) => (

@@ -56,6 +56,12 @@
   font-size: 14px;
   white-space: nowrap;
 }
+.handleSuffix {
+  padding: 0 12px 0 0;
+  color: var(--paper-faint);
+  font-size: 14px;
+  white-space: nowrap;
+}
 .handleInput {
   flex: 1;
   min-width: 0;
@@ -65,6 +71,13 @@
   font: inherit;
   font-size: 14.5px;
   padding: 10px 12px 10px 2px;
+}
+/* so suffixom (subdoména) pole začína pri ľavom okraji a suffix mu sedí hneď za textom */
+.handleInputPlain {
+  padding: 10px 0 10px 12px;
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 6ch;
 }
 .handleInput:focus-visible {
   outline: none;

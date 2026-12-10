@@ -59,7 +59,7 @@
     "message": "Zpráva:",
     "cta": "Otevřít zájemce",
     "hint": "Odpověď na tento e-mail jde přímo zájemci.",
-    "reason": "Tento e-mail ti přišel, protože máš zveřejněnou stránku v tarifu Business. Zájemce najdeš i v aplikaci v sekci Zájemci.",
+    "reason": "Tento e-mail ti přišel, protože máš zveřejněnou stránku v tarifu Business. Zájemce najdeš i v aplikaci v sekci Zájemci ze stránky.",
     "goals": {
       "weight_loss": "hubnutí",
       "muscle_gain": "nabírání svalů",

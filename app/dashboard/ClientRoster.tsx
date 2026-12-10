@@ -11,6 +11,7 @@ import { intlLocale } from "@/lib/i18n/locales";
 
 import { useMemo, useState } from "react";
 import { AppLink as Link } from "../components/AppLink";
+import { SearchToggle } from "../components/SearchToggle";
 import { EmptyState } from "../components/EmptyState";
 import { useLiveUnread } from "../components/liveUnread";
 import styles from "./dashboard.module.css";
@@ -86,18 +87,6 @@ function monthsSince(iso: string): number {
   return Math.max(0, (now.getFullYear() - from.getFullYear()) * 12 + now.getMonth() - from.getMonth() - (now.getDate() < from.getDate() ? 1 : 0));
 }
 
-const SearchIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" />
-    <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-const CloseIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
 const PlanIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -121,12 +110,6 @@ export function ClientRoster({ items }: { items: RosterItem[] }) {
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | RosterCategory>("all");
-  // Hľadanie je predvolene skryté — len lupa; po kliknutí sa rozbalí pole (s fokusom)
-  const [searchOpen, setSearchOpen] = useState(false);
-  const closeSearch = () => {
-    setQuery("");
-    setSearchOpen(false);
-  };
   // „N správ“: čísla zo servera, kým zvonček nenačíta novšie — potom naživo (nová správa, prečítané)
   const liveByClient = useLiveUnread(items)?.byClient ?? null;
 
@@ -177,38 +160,13 @@ export function ClientRoster({ items }: { items: RosterItem[] }) {
             </div>
           )}
           {items.length > SEARCH_THRESHOLD && (
-            <div className={`${styles.rosterSearch} ${searchOpen ? styles.rosterSearchOpen : ""}`} data-tour="clients-search">
-              {searchOpen && (
-                <input
-                                  type="search"
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  // Esc zavrie a vyčistí; blur zavrie len pri prázdnom dopyte (s dopytom ostane pole otvorené)
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") closeSearch();
-                  }}
-                  onBlur={() => {
-                    if (!query.trim()) setSearchOpen(false);
-                  }}
-                  placeholder={t("searchPlaceholder")}
-                  className={styles.rosterSearchInput}
-                  aria-label={t("search")}
-                />
-              )}
-              <button
-                type="button"
-                className={styles.rosterSearchBtn}
-                aria-label={t("search")}
-                aria-expanded={searchOpen}
-                data-active={searchOpen || undefined}
-                // mousedown nesmie vziať fokus poľu — inak by blur pole zavrel skôr než klik
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              >
-                {searchOpen ? <CloseIcon /> : <SearchIcon />}
-              </button>
-            </div>
+            <SearchToggle
+              query={query}
+              onQueryChange={setQuery}
+              placeholder={t("searchPlaceholder")}
+              label={t("search")}
+              dataTour="clients-search"
+            />
           )}
         </div>
       )}

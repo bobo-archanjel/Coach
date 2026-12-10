@@ -97,8 +97,8 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     test.setTimeout(90_000);
     const tab = (name: string) => page.getByRole("tab", { name, exact: true });
     const go = async () => {
-      await page.getByTestId("public-page-form").getByRole("link", { name: "Záujemcovia" }).click();
-      await expect(tab("Záujemcovia")).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+      await page.getByTestId("public-page-form").getByRole("link", { name: "Záujemcovia zo stránky" }).click();
+      await expect(tab("Záujemcovia zo stránky")).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
       await expect(page.getByTestId("leads-list")).toBeVisible();
       await expect(page).toHaveURL(/sekcia=zaujemcovia/);
     };

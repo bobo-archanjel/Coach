@@ -29,7 +29,11 @@ export function LeadActions({
   mailReady: boolean;
 }) {
   const t = useTranslations("publicPage.leads");
-  const [pending, startTransition] = useTransition();
+  // každá akcia má vlastný stav behu — zmena stavu nesmie zablokovať/premenovať tlačidlo pozvánky (a naopak)
+  const [statusPending, startStatus] = useTransition();
+  const [invitePending, startInvite] = useTransition();
+  const [notesPending, startNotes] = useTransition();
+  const [deletePending, startDelete] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [text, setText] = useState(notes);
@@ -37,7 +41,8 @@ export function LeadActions({
   // vybraný stav, kým akcia beží (po nej platí stav zo servera — pri chybe teda pôvodný)
   const [picked, setPicked] = useState<LeadStatus | null>(null);
 
-  function run(fn: () => Promise<{ error: string | null }>, ok?: string) {
+  // správa (chyba / potvrdenie) patrí poslednej spustenej akcii
+  function run(startTransition: (cb: () => Promise<void>) => void, fn: () => Promise<{ error: string | null }>, ok?: string) {
     setError(null);
     setInfo(null);
     startTransition(async () => {
@@ -56,11 +61,11 @@ export function LeadActions({
           className={`${styles.addClientInput} ${l.statusSelect}`}
           aria-label={t("setStatus")}
           value={picked ?? status}
-          disabled={pending}
+          disabled={statusPending}
           onChange={(e) => {
             const next = e.target.value as LeadStatus;
             setPicked(next);
-            run(() => setLeadStatusAction(id, next));
+            run(startStatus, () => setLeadStatusAction(id, next));
           }}
           data-testid="lead-status"
         >
@@ -74,8 +79,8 @@ export function LeadActions({
         {invitedAt && <p className={l.hint}>{t("invitedAt", { date: invitedAt })}</p>}
 
         <div className={l.actionRow}>
-          <button type="button" className={`${pa.action} ${pa.primary}`} disabled={pending || !mailReady} onClick={() => run(() => inviteLeadAction(id), t("invited"))} data-testid="lead-invite">
-            {pending ? t("inviting") : t("invite")}
+          <button type="button" className={`${pa.action} ${pa.primary}`} disabled={invitePending || !mailReady} onClick={() => run(startInvite, () => inviteLeadAction(id), t("invited"))} data-testid="lead-invite">
+            {invitePending ? t("inviting") : t("invite")}
           </button>
           <a href={replyHref} className={`${pa.action} ${pa.small} ${pa.inline}`}>
             {t("reply")}
@@ -93,7 +98,7 @@ export function LeadActions({
           </span>
           <p className={b.hint}>{t("notesHint", { max: LEAD_LIMITS_TEXT.notesMax })}</p>
         </div>
-        <button type="button" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending || text === notes} onClick={() => run(() => saveLeadNotesAction(id, text), t("notesSaved"))}>
+        <button type="button" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={notesPending || text === notes} onClick={() => run(startNotes, () => saveLeadNotesAction(id, text), t("notesSaved"))}>
           {t("saveNotes")}
         </button>
       </section>
@@ -110,10 +115,10 @@ export function LeadActions({
         {confirmDelete ? (
           <div className={l.actionRow}>
             <span className={l.confirmText}>{t("deleteConfirm")}</span>
-            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${pa.danger}`} disabled={pending} onClick={() => run(() => deleteLeadAction(id))} data-testid="lead-delete-yes">
-              {pending ? t("deleting") : t("deleteYes")}
+            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline} ${pa.danger}`} disabled={deletePending} onClick={() => run(startDelete, () => deleteLeadAction(id))} data-testid="lead-delete-yes">
+              {deletePending ? t("deleting") : t("deleteYes")}
             </button>
-            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={pending} onClick={() => setConfirmDelete(false)}>
+            <button type="button" className={`${pa.action} ${pa.small} ${pa.inline}`} disabled={deletePending} onClick={() => setConfirmDelete(false)}>
               {t("deleteNo")}
             </button>
           </div>

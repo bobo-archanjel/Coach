@@ -6,10 +6,11 @@
 // Výber služby (voliteľný): „Mám záujem“ pri službe (sections/ServicePick) pošle udalosť `fp:pick-service` → služba
 // sa vyberie a hore sa ukáže „Vybraná služba: …“ (aria-live). Funguje aj vo vypnutom formulári v náhľade.
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useState, type FocusEvent } from "react";
 import { useTranslations } from "next-intl";
 import { TurnstileScript, useTurnstile } from "@/app/components/Turnstile";
-import { LEAD_EXPERIENCE, LEAD_GOALS, LEAD_LIMITS_TEXT } from "@/lib/publicPage/leads";
+import { LEAD_EXPERIENCE, LEAD_GOALS, LEAD_LIMITS_TEXT, cleanPhone } from "@/lib/publicPage/leads";
+import { normalizeEmail } from "@/lib/mail/sanitize";
 import { charLength } from "@/lib/branding/validation";
 import { submitLeadAction, type LeadFormState } from "./[handle]/actions";
 import { PICK_SERVICE_EVENT } from "./sections/ServicePick";
@@ -43,6 +44,19 @@ export function LeadForm({ handle, disabled = false, privacyHref, services = [] 
     return () => window.removeEventListener(PICK_SERVICE_EVENT, onPick);
   }, [namesKey]);
 
+  // Okamžitá kontrola e-mailu a telefónu (rovnaké pravidlá ako na serveri — normalizeEmail / cleanPhone; server ostáva
+  // zdrojom pravdy). Pole sa označí pri opustení alebo odoslaní, potom sa kontroluje pri každom písaní.
+  const [fieldErrors, setFieldErrors] = useState<{ email: boolean; phone: boolean }>({ email: false, phone: false });
+  // po načítaní JS vlastné hlášky nahradia prehliadačové bubliny; bez JS ostáva natívna validácia (a server)
+  const [js, setJs] = useState(false);
+  useEffect(() => setJs(true), []);
+  const isInvalid = (field: "email" | "phone", value: string) => (field === "email" ? !normalizeEmail(value) : !cleanPhone(value).ok);
+  const setInvalid = (field: "email" | "phone", bad: boolean) => setFieldErrors((prev) => (prev[field] === bad ? prev : { ...prev, [field]: bad }));
+  const onFieldBlur = (field: "email" | "phone") => (e: FocusEvent<HTMLInputElement>) => setInvalid(field, isInvalid(field, e.currentTarget.value));
+  const onFieldInput = (field: "email" | "phone", value: string) => {
+    if (fieldErrors[field]) setInvalid(field, isInvalid(field, value));
+  };
+
   const picked = services.find((s) => s.name === service) ?? null;
 
   if (state.sent) {
@@ -62,6 +76,18 @@ export function LeadForm({ handle, disabled = false, privacyHref, services = [] 
   // odoslaní (je jednorazový a vypršanie rieši widget sám).
   async function submit(form: HTMLFormElement) {
     if (preparing || pending) return;
+    const emailBad = isInvalid("email", String(new FormData(form).get("email") ?? ""));
+    const phoneBad = isInvalid("phone", String(new FormData(form).get("phone") ?? ""));
+    setFieldErrors({ email: emailBad, phone: phoneBad });
+    if (emailBad || phoneBad) {
+      form.querySelector<HTMLInputElement>(emailBad ? "#lead-email" : "#lead-phone")?.focus();
+      return;
+    }
+    // ostatné povinné polia (meno, cieľ, skúsenosti, súhlas) — natívna bublina, keďže `noValidate` je zapnuté
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
     setPreparing(true);
     try {
       const formData = new FormData(form);
@@ -101,7 +127,7 @@ export function LeadForm({ handle, disabled = false, privacyHref, services = [] 
         }}
         className={`${styles.form} ${disabled ? styles.formDisabled : ""}`}
         data-testid="lead-form"
-        noValidate={false}
+        noValidate={js}
       >
         <input type="hidden" name="handle" value={handle} />
         <div className={styles.trap} aria-hidden="true">
@@ -121,13 +147,51 @@ export function LeadForm({ handle, disabled = false, privacyHref, services = [] 
           <label className={styles.label} htmlFor="lead-email">
             {t("email")}
           </label>
-          <input id="lead-email" name="email" type="email" className={styles.input} required maxLength={254} autoComplete="email" inputMode="email" spellCheck={false} disabled={disabled} />
+          <input
+            id="lead-email"
+            name="email"
+            type="email"
+            className={styles.input}
+            required
+            maxLength={254}
+            autoComplete="email"
+            inputMode="email"
+            spellCheck={false}
+            disabled={disabled}
+            aria-invalid={fieldErrors.email || undefined}
+            aria-describedby={fieldErrors.email ? "lead-email-error" : undefined}
+            onBlur={onFieldBlur("email")}
+            onChange={(e) => onFieldInput("email", e.currentTarget.value)}
+          />
+          {fieldErrors.email && (
+            <p id="lead-email-error" className={styles.fieldError} role="alert" data-testid="lead-email-error">
+              {t("errors.emailInvalid")}
+            </p>
+          )}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="lead-phone">
             {t("phone")} <span className={styles.opt}>{t("optional")}</span>
           </label>
-          <input id="lead-phone" name="phone" type="tel" className={styles.input} maxLength={LEAD_LIMITS_TEXT.phoneMax} autoComplete="tel" inputMode="tel" disabled={disabled} />
+          <input
+            id="lead-phone"
+            name="phone"
+            type="tel"
+            className={styles.input}
+            maxLength={LEAD_LIMITS_TEXT.phoneMax}
+            autoComplete="tel"
+            inputMode="tel"
+            disabled={disabled}
+            aria-invalid={fieldErrors.phone || undefined}
+            aria-describedby={fieldErrors.phone ? "lead-phone-error" : undefined}
+            onBlur={onFieldBlur("phone")}
+            onChange={(e) => onFieldInput("phone", e.currentTarget.value)}
+          />
+          {fieldErrors.phone && (
+            <p id="lead-phone-error" className={styles.fieldError} role="alert" data-testid="lead-phone-error">
+              {t("errors.phoneInvalid")}
+            </p>
+          )}
         </div>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="lead-goal">
