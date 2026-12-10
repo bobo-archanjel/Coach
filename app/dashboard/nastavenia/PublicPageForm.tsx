@@ -152,10 +152,11 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
           </label>
           <div className={p.handleRow}>
             <div className={p.handleBox}>
-              <span className={p.handlePrefix}>{t("handlePrefix")}</span>
+              {/* skutočný tvar adresy: <handle>.<základňa> pri zapnutých subdoménach, inak <web>/t/<handle> */}
+              {!subdomainBase && <span className={p.handlePrefix}>{host}/t/</span>}
               <input
                 id="pp-handle"
-                className={p.handleInput}
+                className={`${p.handleInput} ${subdomainBase ? p.handleInputPlain : ""}`}
                 value={handle}
                 maxLength={HANDLE_MAX}
                 autoCapitalize="none"
@@ -170,12 +171,22 @@ export function PublicPageForm({ initial, host, siteOrigin, subdomainBase, fullL
                   if (handle && handle !== savedHandle) runCheck();
                 }}
               />
+              {subdomainBase && (
+                <span className={p.handleSuffix} data-testid="handle-suffix">
+                  .{subdomainBase}
+                </span>
+              )}
             </div>
             <button type="button" className={`${pa.action} ${pa.small} ${pa.inline}`} onClick={runCheck} disabled={checking || !handle}>
               {checking ? t("handleChecking") : t("handleCheck")}
             </button>
           </div>
           <p className={b.hint}>{t("handleHint")}</p>
+          {handle && (
+            <p className={b.hint} data-testid="handle-preview">
+              {t("handlePreview", { url: subdomainBase ? `${handle}.${subdomainBase}` : `${host}/t/${handle}` })}
+            </p>
+          )}
           {check && (
             <span className={`${p.check} ${check.status === "free" || check.status === "own" ? p.checkFree : p.checkBad}`} role="status" data-testid="handle-check">
               {check.error ?? (check.status === "free" ? t("handleFree") : check.status === "own" ? t("handleOwn") : check.status === "taken" ? t("handleTaken") : "")}

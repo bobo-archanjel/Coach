@@ -91,10 +91,10 @@
     "stateDraft": "Neaktívna",
     "view": "Zobraziť stránku online",
     "preview": "Náhľad",
-    "leadsLink": "Záujemcovia",
+    "leadsLink": "Záujemcovia zo stránky",
     "handle": "Adresa stránky",
     "handleHint": "3 až 30 znakov: malé písmená bez diakritiky, číslice a pomlčka. Napr. fitsmajom.",
-    "handlePrefix": "myfitpilot.sk/t/",
+    "handlePreview": "Adresa tvojej stránky: {url}",
     "handlePlaceholder": "fitsmajom",
     "handleCheck": "Skontrolovať",
     "handleChecking": "Kontrolujem…",
@@ -188,8 +188,8 @@
     "needBrandingLocked": "Logo, farba značky, šablóny a farby stránky sú súčasťou tarify Business. Tvoja stránka má vzhľad Klasik."
   },
   "dash": {
-    "title": "Záujemcovia",
-    "cardTitle": "Záujemcovia",
+    "title": "Záujemcovia zo stránky",
+    "cardTitle": "Záujemcovia zo stránky",
     "cardNew": "{count, plural, one {# nový záujemca} few {# noví záujemcovia} other {# nových záujemcov}}",
     "cardNone": "Zatiaľ žiadni noví záujemcovia.",
     "cardOpen": "Otvoriť záujemcov",
@@ -197,7 +197,7 @@
     "cardSetupLink": "Nastaviť stránku"
   },
   "leads": {
-    "title": "Záujemcovia",
+    "title": "Záujemcovia zo stránky",
     "subtitle": "Ľudia, ktorí ti napísali cez tvoju verejnú stránku. Vidíš ich len ty.",
     "empty": "Zatiaľ nikto nenapísal. Zdieľaj odkaz na svoju stránku.",
     "emptyFilter": "V tomto stave nie je nikto.",

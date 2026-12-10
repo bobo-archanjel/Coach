@@ -110,7 +110,9 @@ test.describe("šablóny trénera (reálna DB, dizajn v6)", () => {
     // záložka Tréningy, hľadanie (bez diakritiky); cieľ šablóny sa už nezobrazuje ani nefiltruje
     // (feature/design-fixes) — aj keď ho stará šablóna v DB má (goal: "sila" vyššie)
     await expect(tabs.getByRole("link", { name: /^Tréningy/ })).toHaveAttribute("aria-current", "page");
-    await page.getByLabel("Hľadať šablónu podľa názvu").fill(`upper lower ${stamp}`);
+    // hľadanie je schované za lupou (ako pri klientoch)
+    await page.getByRole("button", { name: "Hľadať šablónu podľa názvu" }).click();
+    await page.locator("[data-tour=templates-search] input").fill(`upper lower ${stamp}`);
     const card = page.locator("article", { hasText: workoutName });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("2 dni");

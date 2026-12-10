@@ -19,7 +19,7 @@ const TABS = [
   { id: "komunikacia", name: "Komunikácia", marker: "" },
   { id: "znacka", name: "Značka", marker: "" },
   { id: "stranka", name: "Verejná stránka", marker: "" },
-  { id: "zaujemcovia", name: "Záujemcovia", marker: "" },
+  { id: "zaujemcovia", name: "Záujemcovia zo stránky", marker: "" },
   { id: "predplatne", name: "Predplatné", marker: "" },
   { id: "aplikacia", name: "Aplikácia", marker: "" },
 ] as const;
@@ -97,7 +97,7 @@ test.describe("nastavenia — záložky kategórií", () => {
   test("Záujemcovia: záložka ukáže zoznam alebo zamknutie, filter stavu sa po prepnutí zahodí", async ({ page }) => {
     await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia&stav=new");
     const tablist = page.getByRole("tablist", { name: "Kategórie nastavení" });
-    await expect(tablist.getByRole("tab", { name: "Záujemcovia" })).toHaveAttribute("aria-selected", "true");
+    await expect(tablist.getByRole("tab", { name: "Záujemcovia zo stránky" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("leads-list").or(page.getByTestId("leads-locked"))).toBeVisible();
     await tablist.getByRole("tab", { name: "Aplikácia" }).click();
     await expect(page).toHaveURL(/sekcia=aplikacia/);
@@ -116,7 +116,7 @@ test.describe("nastavenia — záložky kategórií", () => {
     await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
     const nav = page.getByRole("navigation", { name: "Trénerský dashboard" });
     await expect(nav.getByRole("link", { name: "Výzvy" })).toHaveCount(0);
-    await expect(nav.getByRole("link", { name: "Záujemcovia" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Záujemcovia zo stránky" })).toHaveCount(0);
   });
 
   test("Záujemcovia: zoznam aj detail nepretečú šírku (320 a 390 px)", async ({ page }) => {
