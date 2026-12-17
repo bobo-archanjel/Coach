@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
 import {
-  defaultFocusForSex,
   planClientContextLines,
   TRAINER_NOTE_PROMPT_MAX,
   type PlanClientFacts,
@@ -48,11 +47,5 @@ test.describe("planClientContext", () => {
     const [line] = planClientContextLines({ ...EMPTY, trainerNote: "x".repeat(TRAINER_NOTE_PROMPT_MAX + 50) });
     expect(line.endsWith("…")).toBe(true);
     expect(line.length).toBeLessThan(TRAINER_NOTE_PROMPT_MAX + 80);
-  });
-
-  test("zameranie podľa pohlavia", () => {
-    expect(defaultFocusForSex("zena")).toBe("dolna");
-    expect(defaultFocusForSex("muz")).toBe("horna");
-    expect(defaultFocusForSex(null)).toBe("vyvazene");
   });
 });

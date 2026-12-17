@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { ProgressSummaryButton } from "./ProgressSummaryCard";
 import { SectionTabs } from "@/app/components/SectionTabs";
 
 export interface ClientDetailSection {
@@ -18,7 +19,7 @@ export interface ClientDetailSection {
  * v zdieľanom `SectionTabs` (rovnaké záložky majú aj Nastavenia); úvodná sekcia z
  * `?sekcia=` (napr. odkaz „Upraviť makrá“ → jedalnicky).
  */
-export function ClientDetailTabs({ sections, initialId }: { sections: ClientDetailSection[]; initialId?: string }) {
+export function ClientDetailTabs({ sections, initialId, clientId }: { sections: ClientDetailSection[]; initialId?: string; clientId?: string }) {
   const t = useTranslations("clientDetail");
   return (
     <SectionTabs
@@ -28,6 +29,8 @@ export function ClientDetailTabs({ sections, initialId }: { sections: ClientDeta
       ariaLabel={t("tabsAria")}
       tourPrefix="client-tab-"
       tourId="client-tabs"
+      aside={clientId ? <ProgressSummaryButton clientId={clientId} /> : undefined}
+      asideFor="analytika"
     />
   );
 }

@@ -71,7 +71,8 @@
     "clientNotFound": "Klient se nenašel.",
     "aiDailyLimit": "Dosáhl/a jsi dnešního limitu AI generování plánů ({limit}). Zkus to zítra.",
     "aiPlanName": "AI plán — {goal}",
-    "createPlanFailed": "Plán se nepodařilo vytvořit."
+    "createPlanFailed": "Plán se nepodařilo vytvořit.",
+    "dayCategoryInvalid": "Neplatná partie tréninkového dne."
   },
   "meals": {
     "notFound": "Jídelníček se nenašel.",
