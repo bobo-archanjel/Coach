@@ -151,10 +151,11 @@
     "create": "Vytvoriť jedálniček"
   },
   "aiSummary": {
-    "title": "AI zhrnutie progresu",
-    "tip": "Krátke zhrnutie adherencie, váhy a sily za posledné dni — appka spočíta čísla, AI ich len sformuluje.",
+    "title": "AI zhrnutie pokroku",
     "generating": "Generujem…",
-    "generate": "Zhrnúť progres"
+    "regenerate": "Vygenerovať znova",
+    "close": "Zavrieť",
+    "locked": "AI zhrnutie pokroku – odomknúť v sekcii Predplatné"
   },
   "log": {
     "edited": "Klient hodnoty dodatočne upravil – {date} {time}.",

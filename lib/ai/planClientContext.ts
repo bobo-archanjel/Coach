@@ -6,7 +6,6 @@
 // Čisté funkcie bez next/supabase importov (testovateľné, rovnako ako planTaxonomy.ts).
 
 import { ACTIVITY_LABELS, GOAL_LABELS, type ActivityLevel, type Goal } from "../nutrition";
-import type { WholePlanFocus } from "./planCategories";
 
 export interface PlanClientFacts {
   /** voľný text z karty klienta (clients.goal) */
@@ -24,13 +23,6 @@ export interface PlanClientFacts {
 
 /** Poznámka trénera ide do promptu len v skrátenej podobe — stačí na obmedzenia/zranenia. */
 export const TRAINER_NOTE_PROMPT_MAX = 600;
-
-/** Predvyplnené celoplánové zameranie podľa pohlavia — len návrh, tréner ho vždy prepíše. */
-export function defaultFocusForSex(sex: "muz" | "zena" | null): WholePlanFocus {
-  if (sex === "zena") return "dolna";
-  if (sex === "muz") return "horna";
-  return "vyvazene";
-}
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 

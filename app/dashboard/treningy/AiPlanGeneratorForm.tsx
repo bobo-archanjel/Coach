@@ -12,12 +12,7 @@ import {
   type AiPlanParams,
   type AiPlanForClientResult,
 } from "./actions";
-import {
-  type PlanFocus,
-  DAY_CATEGORIES,
-  isSingleDayFocus,
-} from "@/lib/ai/planCategories";
-import { defaultFocusForSex } from "@/lib/ai/planClientContext";
+import { type DayCategory, DAY_CATEGORIES, MAX_PLAN_DAYS, defaultDaySplit, resizeDaySplit } from "@/lib/ai/planCategories";
 import { InfoTip } from "@/app/components/InfoTip";
 import { ClientMultiSelect } from "../ClientMultiSelect";
 import styles from "../dashboard.module.css";
@@ -29,8 +24,7 @@ const initialState: ActionState = { error: null };
  * odpoveď nikdy nestihne mihnúť loading chrome. */
 
 type ClientOption = { id: string; full_name: string; sex: "muz" | "zena" | null };
-/** „auto“ = zameranie podľa pohlavia každého klienta zvlášť (len pri viacerých klientoch) */
-type FocusChoice = PlanFocus | "auto";
+const DEFAULT_DAYS = 3;
 
 interface BatchItem extends AiPlanForClientResult {
   clientId: string;
@@ -56,15 +50,11 @@ export function AiPlanGeneratorForm({ clients }: { clients: ClientOption[] }) {
   const [batchPending, startBatch] = useTransition();
   const [selected, setSelected] = useState<string[]>(() => (clients.length === 1 ? [clients[0].id] : []));
   const [missingClient, setMissingClient] = useState(false);
-  const [focus, setFocus] = useState<FocusChoice>(() =>
-    clients.length === 1 ? defaultFocusForSex(clients[0].sex) : "vyvazene",
-  );
-  // Kým tréner sám nezmení zameranie, meníme ho podľa vybraných klientov.
-  const [focusTouched, setFocusTouched] = useState(false);
+  // Partia každého dňa — predvyplnená podľa počtu dní, tréner ju môže zmeniť.
+  const [dayCategories, setDayCategories] = useState<DayCategory[]>(() => defaultDaySplit(DEFAULT_DAYS));
   const [batch, setBatch] = useState<Batch | null>(null);
   const pending = singlePending || batchPending;
   const multi = selected.length > 1;
-  const singleDay = focus !== "auto" && isSingleDayFocus(focus);
 
   if (clients.length === 0) {
     return <p className={styles.noWorkouts}>{t("noClients")}</p>;
@@ -75,9 +65,14 @@ export function AiPlanGeneratorForm({ clients }: { clients: ClientOption[] }) {
   function onSelectionChange(ids: string[]) {
     setSelected(ids);
     if (ids.length > 0) setMissingClient(false);
-    if (focusTouched && !(focus === "auto" && ids.length <= 1)) return;
-    if (ids.length > 1) setFocus("auto");
-    else setFocus(defaultFocusForSex(clients.find((c) => c.id === ids[0])?.sex ?? null));
+  }
+
+  /** Zmena počtu dní: zvolené partie ostanú, nové dni sa doplnia z predvoleného rozdelenia. */
+  function onDayCountChange(n: number) {
+    setDayCategories((cur) => resizeDaySplit(cur, n));
+  }
+  function onDayCategoryChange(index: number, cat: DayCategory) {
+    setDayCategories((cur) => cur.map((c, i) => (i === index ? cat : c)));
   }
 
   /** Viacerí klienti: plán pre každého zvlášť, postupne — chyba jedného nezastaví ostatných. */
@@ -114,19 +109,12 @@ export function AiPlanGeneratorForm({ clients }: { clients: ClientOption[] }) {
       goal: String(fd.get("goal") ?? ""),
       experience: String(fd.get("experience") ?? ""),
       equipment: String(fd.get("equipment") ?? ""),
-      focus: String(fd.get("focus") ?? "vyvazene"),
-      daysPerWeek: fd.get("days_per_week") ? Number(fd.get("days_per_week")) : null,
+      dayCategories: fd.getAll("day_category").map(String),
     });
   }
 
   const count = selected.length;
-  const submitLabel = multi
-    ? singleDay
-      ? t("submitMultiDay", { count })
-      : t("submitMultiPlan", { count })
-    : singleDay
-      ? t("submitDay")
-      : t("submitPlan");
+  const submitLabel = multi ? t("submitMultiPlan", { count }) : t("submitPlan");
   const running = batch !== null && batch.current !== null;
   const failed = batch && !running ? batch.items.filter((it) => !it.planId) : [];
   const succeeded = batch ? batch.items.filter((it) => it.planId).length : 0;
@@ -166,46 +154,45 @@ export function AiPlanGeneratorForm({ clients }: { clients: ClientOption[] }) {
           <option value="domace_vybavenie">{t("equipmentHome")}</option>
           <option value="len_telo">{t("equipmentBody")}</option>
         </select>
-        <select
-          name="focus"
-          disabled={pending}
-          className={styles.addClientInput}
-          value={focus}
-          onChange={(e) => {
-            setFocus(e.target.value as FocusChoice);
-            setFocusTouched(true);
-          }}
-          aria-label={t("focus")}
-          title={t("focus")}
-        >
-          <optgroup label={t("wholePlan")}>
-            {multi && <option value="auto">{t("bySex")}</option>}
-            <option value="vyvazene">{tl("wholeFocus.vyvazene")}</option>
-            <option value="horna">{tl("wholeFocus.horna")}</option>
-            <option value="dolna">{tl("wholeFocus.dolna")}</option>
-          </optgroup>
-          <optgroup label={t("oneDay")}>
-            {DAY_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {tl(`dayCategory.${cat}`)}
+      </div>
+      <div className={styles.aiDays}>
+        <div className={styles.aiDayRow}>
+          <span className={styles.aiDayLabel}>{t("days")}</span>
+          <select
+            disabled={pending}
+            className={styles.addClientInput}
+            value={dayCategories.length}
+            onChange={(e) => onDayCountChange(Number(e.target.value))}
+            aria-label={t("daysAria")}
+          >
+            {Array.from({ length: MAX_PLAN_DAYS }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
               </option>
             ))}
-          </optgroup>
-        </select>
-        {!singleDay && (
-          <input
-            name="days_per_week"
-            type="number"
-            min={1}
-            max={7}
-            required
-            disabled={pending}
-            className={styles.addClientInputSm}
-            placeholder={t("daysPlaceholder")}
-            aria-label={t("daysAria")}
-            title={t("daysTitle")}
-          />
-        )}
+          </select>
+        </div>
+        {dayCategories.map((cat, i) => (
+          <div key={i} className={styles.aiDayRow}>
+            <span className={styles.aiDayLabel}>{t("dayRow", { n: i + 1 })}</span>
+            <select
+              name="day_category"
+              disabled={pending}
+              className={styles.addClientInput}
+              value={cat}
+              onChange={(e) => onDayCategoryChange(i, e.target.value as DayCategory)}
+              aria-label={t("dayCategoryAria", { n: i + 1 })}
+            >
+              {DAY_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {tl(`dayCategory.${c}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      <div className={styles.aiActions}>
         <button type="submit" className="btn btn-primary btn-sm" disabled={pending}>
           {running
             ? t("generatingProgress", { current: batch.current! + 1, total: batch.total })
@@ -214,10 +201,7 @@ export function AiPlanGeneratorForm({ clients }: { clients: ClientOption[] }) {
               : submitLabel}
         </button>
         <InfoTip title={t("howTitle")}>
-          {singleDay
-            ? t("howDay", { category: tl(`dayCategory.${focus as (typeof DAY_CATEGORIES)[number]}`) })
-            : t("howPlan")}{" "}
-          {t("howMulti")}
+          {t("howPlan")} {t("howMulti")}
         </InfoTip>
       </div>
       {missingClient && <p className={styles.addClientError}>{t("chooseClient")}</p>}

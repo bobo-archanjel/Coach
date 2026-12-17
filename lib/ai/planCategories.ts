@@ -1,21 +1,15 @@
-// FitPilot — AI generátor plánu: kategórie tréningových dní pre RÝCHLE
-// jednodňové generovanie (feature/ai-plan-partie, 2026-09-18).
+// FitPilot — AI generátor plánu: partia ku KAŽDÉMU dňu (feature/ai-treningy-partie).
 //
-// Nahrádza automatický "split builder" (feature/ai-plan-kategorie, 2026-09-17,
-// funkcia `buildSplit`): appka vtedy SAMA rozhodovala, ktorý deň v týždni bude
-// push/pull/legs/... — teda rozhodovala ZA trénera o štruktúre celého plánu.
-// To presne NIE JE to, čo tréner chcel. Appka už nerozhoduje o rozdelení
-// viacdňového plánu na kategórie — `daysPerWeek` dní s "Zameraním"
-// (vyvážene/horná/dolná) sa generuje jednoduchým pomerom v prompte, presne ako
-// pred `buildSplit` (feature/ai-plan-zameranie, `enforceFocus` v
-// lib/ai/planGenerator.ts + lib/ai/planTaxonomy.ts).
+// Tréner pri generovaní zvolí počet dní a ku každému dňu partiu (push/pull/legs,
+// horná/dolná časť, ...). AI tak presne vie, na čo sa má pri jednotlivých dňoch
+// zamerať. Predvyplnený návrh rozdelenia podľa počtu dní dáva `defaultDaySplit`,
+// tréner ho môže zmeniť. Appka sama o rozdelení NErozhoduje — len ho dodrží:
+// kandidáti pre prompt sa zúžia na zjednotenie partií zo zvolených dní a po
+// odpovedi modelu sa cviky každého dňa filtrujú na jeho partiu (planGenerator.ts).
 //
-// Čo ZOSTÁVA a znovu sa používa: mapovanie kategória → muscle_group nižšie
-// (DAY_CATEGORY_MUSCLE_GROUPS/candidatesForCategory) — presne to, čo tréner
-// potrebuje, len inak zapojené: nie na rozdelenie CELÉHO týždňa, ale na
-// RÝCHLE vygenerovanie JEDNÉHO tréningového dňa na konkrétnu partiu,
-// nezávisle od `daysPerWeek` (select "Zameranie", jeden plochý dropdown,
-// pozri AiPlanGeneratorForm.tsx).
+// Mapovanie kategória → muscle_group (DAY_CATEGORY_MUSCLE_GROUPS /
+// candidatesForCategory) je jediný zdroj pravdy o tom, ktorý cvik patrí do
+// ktorej partie.
 //
 // Čisté funkcie bez závislosti na Supabase/Anthropic SDK — testovateľné
 // oddelene (rovnaký vzor ako lib/ai/planTaxonomy.ts).
@@ -61,32 +55,6 @@ export const DAY_CATEGORY_LABEL_SK: Record<DayCategory, string> = {
 };
 
 // i18n-ignore-end
-/** Celoplánové hodnoty selectu "Zameranie" — menia pomer cvikov na `daysPerWeek` dní (ako doteraz), žiadny split builder. */
-export type WholePlanFocus = "vyvazene" | "horna" | "dolna";
-export const WHOLE_PLAN_FOCUSES: WholePlanFocus[] = ["vyvazene", "horna", "dolna"];
-// i18n-ignore-start — slovenské nálepky pre prompt modelu (UI: labels.wholeFocus)
-export const WHOLE_PLAN_FOCUS_LABEL_SK: Record<WholePlanFocus, string> = {
-  vyvazene: "Vyvážene",
-  horna: "Viac horná časť tela",
-  dolna: "Viac dolná časť tela (zadok)",
-};
-
-// i18n-ignore-end
-/**
- * Jeden plochý select "Zameranie" má 13 hodnôt naraz: 3 celoplánové (menia pomer
- * na `daysPerWeek` dní) + 10 partiových (rýchle vygenerovanie JEDNÉHO dňa,
- * `daysPerWeek` sa ignoruje). `DayCategory` sa tu znovu použije ako podmnožina
- * `PlanFocus` — obe strany selectu zdieľajú jeden typ/hodnoty.
- */
-export type PlanFocus = WholePlanFocus | DayCategory;
-export const SINGLE_DAY_FOCUSES: DayCategory[] = DAY_CATEGORIES;
-export const PLAN_FOCUSES: PlanFocus[] = [...WHOLE_PLAN_FOCUSES, ...SINGLE_DAY_FOCUSES];
-
-/** true = partiová voľba (rýchly 1 deň), false = celoplánová voľba (`daysPerWeek` dní ako doteraz). */
-export function isSingleDayFocus(focus: PlanFocus): focus is DayCategory {
-  return (SINGLE_DAY_FOCUSES as PlanFocus[]).includes(focus);
-}
-
 /**
  * muscle_group je v knižnici uložený ako SK reťazec — presne hodnoty z mapy
  * `MUSCLE_SK` v scripts/import-exercises.mjs. Kľúče tu MUSIA sedieť s tou
@@ -123,16 +91,66 @@ export const DAY_CATEGORY_MUSCLE_GROUPS: Record<DayCategory, string[]> = {
   fullbody: [...CHEST_GROUPS, ...BACK_GROUPS, ...LEG_GROUPS, ...SHOULDER_GROUPS, ...CORE_GROUPS],
 };
 
-/** Minimálny počet cvikov na jednodňový partiový plán po filtri neplatných exercise_id — inak appka dopĺňa z kandidátov danej kategórie (viď planGenerator.ts). */
+/** Minimálny počet cvikov na deň po filtri neplatných exercise_id — inak appka dopĺňa z kandidátov danej kategórie (viď planGenerator.ts). */
 export const MIN_EXERCISES_PER_CATEGORY_DAY = 3;
 
 /**
  * Kandidáti patriaci danej kategórii — filter podľa muscle_group, aplikuje sa
- * PO equipment filtri (planTaxonomy.ts), nie namiesto neho. `fullbody` sa ako
- * filter nepoužíva (žiadne obmedzenie kandidátov) — len vynúti presne 1 deň,
- * viď planGenerator.ts.
+ * PO equipment filtri (planTaxonomy.ts), nie namiesto neho. `fullbody` mapuje
+ * na väčšinu partií (bez ramien-rúk samostatne); generátor ho pri cviku dňa
+ * nefiltruje (viď `dayAllowsAnyExercise`).
  */
 export function candidatesForCategory<T extends { muscleGroup: string }>(candidates: T[], category: DayCategory): T[] {
   const groups = DAY_CATEGORY_MUSCLE_GROUPS[category];
   return candidates.filter((c) => groups.includes(c.muscleGroup.trim()));
+}
+
+/** Najviac dní v jednom pláne (týždeň). */
+export const MAX_PLAN_DAYS = 7;
+
+/** Fullbody deň nemá filter partie — povolí akýkoľvek cvik z poolu. */
+export function dayAllowsAnyExercise(category: DayCategory): boolean {
+  return category === "fullbody";
+}
+
+/** Predvyplnené rozdelenie partií podľa počtu dní — len návrh, tréner ho vždy vidí a môže zmeniť. */
+export function defaultDaySplit(days: number): DayCategory[] {
+  const n = Math.min(MAX_PLAN_DAYS, Math.max(1, Math.round(days) || 1));
+  const splits: Record<number, DayCategory[]> = {
+    1: ["fullbody"],
+    2: ["upper", "lower"],
+    3: ["push", "pull", "legs"],
+    4: ["upper", "lower", "upper", "lower"],
+    5: ["push", "pull", "legs", "upper", "lower"],
+    6: ["push", "pull", "legs", "push", "pull", "legs"],
+    7: ["push", "pull", "legs", "push", "pull", "legs", "arms"],
+  };
+  return [...splits[n]];
+}
+
+/**
+ * Zmena počtu dní: ak tréner predvolené rozdelenie nemenil, dostane predvolené
+ * rozdelenie pre nový počet (3 → 2 dni = horná/dolná, nie push/pull). Inak
+ * ponechá zvolené partie pre prvých min(starý, nový) dní a zvyšok doplní
+ * z predvoleného rozdelenia pre nový počet.
+ */
+export function resizeDaySplit(current: DayCategory[], newCount: number): DayCategory[] {
+  const target = defaultDaySplit(newCount);
+  const untouched = current.length > 0 && defaultDaySplit(current.length).every((cat, i) => current[i] === cat);
+  if (untouched) return target;
+  return target.map((cat, i) => (i < current.length ? current[i] : cat));
+}
+
+/** Validácia zoznamu partií z formulára: 1–7 položiek, každá musí byť známa kategória. */
+export function parseDayCategories(raw: unknown): { ok: true; value: DayCategory[] } | { ok: false; reason: "count" | "category" } {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_PLAN_DAYS) return { ok: false, reason: "count" };
+  if (!raw.every((c) => typeof c === "string" && (DAY_CATEGORIES as string[]).includes(c))) return { ok: false, reason: "category" };
+  return { ok: true, value: raw as DayCategory[] };
+}
+
+/** Zjednotenie kandidátov pre všetky zvolené partie (fullbody medzi nimi → celý pool); zachová poradie poolu. */
+export function candidatesForCategories<T extends { muscleGroup: string }>(candidates: T[], categories: DayCategory[]): T[] {
+  if (categories.some(dayAllowsAnyExercise)) return candidates;
+  const groups = new Set(categories.flatMap((c) => DAY_CATEGORY_MUSCLE_GROUPS[c]));
+  return candidates.filter((c) => groups.has(c.muscleGroup.trim()));
 }

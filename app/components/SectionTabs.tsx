@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import dash from "../dashboard/dashboard.module.css";
 
@@ -28,6 +35,8 @@ export function SectionTabs({
   tourId,
   wide,
   clearParams,
+  aside,
+  asideFor,
 }: {
   sections: SectionTabItem[];
   initialId?: string;
@@ -39,11 +48,17 @@ export function SectionTabs({
   wide?: boolean;
   /** ďalšie parametre adresy, ktoré patria len k niektorej sekcii — pri prepnutí sa odstránia */
   clearParams?: string[];
+  /** prvok vpravo vedľa radu záložiek (napr. tlačidlo akcie); bez neho sa rad vykreslí ako doteraz */
+  aside?: ReactNode;
+  /** zobraz `aside` len na tejto sekcii; na ostatných je skrytý, ale ostáva pripojený (stav, napr. posledné AI zhrnutie, sa nestratí) */
+  asideFor?: string;
 }) {
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [activeId, setActiveIdState] = useState(
-    initialId && sections.some((s) => s.id === initialId) ? initialId : (sections[0]?.id ?? ""),
+    initialId && sections.some((s) => s.id === initialId)
+      ? initialId
+      : (sections[0]?.id ?? ""),
   );
   const active = sections.find((s) => s.id === activeId) ?? sections[0];
 
@@ -55,7 +70,8 @@ export function SectionTabs({
     if (seenQuery.current === query) return;
     seenQuery.current = query;
     // skutočná adresa (pri rýchlom prepínaní môže byť `query` o krok pozadu)
-    const id = new URL(window.location.href).searchParams.get(param) ?? sections[0]?.id;
+    const id =
+      new URL(window.location.href).searchParams.get(param) ?? sections[0]?.id;
     if (id && sections.some((s) => s.id === id)) setActiveIdState(id);
   }, [query, param, sections]);
 
@@ -69,7 +85,10 @@ export function SectionTabs({
     const a = el.getBoundingClientRect();
     const l = list.getBoundingClientRect();
     const left = list.scrollLeft + (a.left - l.left) - (l.width - a.width) / 2;
-    list.scrollTo({ left: Math.max(0, left), behavior: firstScroll.current ? "auto" : "smooth" });
+    list.scrollTo({
+      left: Math.max(0, left),
+      behavior: firstScroll.current ? "auto" : "smooth",
+    });
     firstScroll.current = false;
   }, [activeId, sections]);
 
@@ -90,46 +109,65 @@ export function SectionTabs({
     const n = sections.length;
     const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
     const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
-    const next = forward ? (i + 1) % n : back ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    const next = forward
+      ? (i + 1) % n
+      : back
+        ? (i - 1 + n) % n
+        : e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? n - 1
+            : -1;
     if (next < 0) return;
     e.preventDefault();
     setActiveId(sections[next].id);
     tabRefs.current[next]?.focus();
   }
 
+  const tablist = (
+    <div
+      className={`${dash.clientTabs} ${wide ? dash.clientTabsWide : ""}`}
+      role="tablist"
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
+      data-no-swipe
+      data-tour={tourId}
+    >
+      {sections.map((s, i) => {
+        const selected = s.id === active?.id;
+        return (
+          <button
+            key={s.id}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`${baseId}-tab-${s.id}`}
+            aria-selected={selected}
+            aria-controls={`${baseId}-panel`}
+            tabIndex={selected ? 0 : -1}
+            className={`${dash.clientTab} ${selected ? dash.clientTabActive : ""}`}
+            onClick={() => setActiveId(s.id)}
+            data-tour={tourPrefix ? `${tourPrefix}${s.id}` : undefined}
+          >
+            {s.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className={dash.clientDetail}>
-      <div
-        className={`${dash.clientTabs} ${wide ? dash.clientTabsWide : ""}`}
-        role="tablist"
-        aria-label={ariaLabel}
-        onKeyDown={onKeyDown}
-        data-no-swipe
-        data-tour={tourId}
-      >
-        {sections.map((s, i) => {
-          const selected = s.id === active?.id;
-          return (
-            <button
-              key={s.id}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${s.id}`}
-              aria-selected={selected}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={selected ? 0 : -1}
-              className={`${dash.clientTab} ${selected ? dash.clientTabActive : ""}`}
-              onClick={() => setActiveId(s.id)}
-              data-tour={tourPrefix ? `${tourPrefix}${s.id}` : undefined}
-            >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
+      {aside ? (
+        <div className={dash.clientTabsBar}>
+          {tablist}
+          {asideFor ? <div style={{ display: active?.id === asideFor ? "contents" : "none" }}>{aside}</div> : aside}
+        </div>
+      ) : (
+        tablist
+      )}
 
       <div
         id={`${baseId}-panel`}

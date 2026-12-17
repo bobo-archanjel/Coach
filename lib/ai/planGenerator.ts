@@ -3,20 +3,18 @@
 // appka najprv nájde skutočné cviky z knižnice, model si SMIE vybrať LEN z nich
 // (po odpovedi appka vyfiltruje neplatné exercise_id).
 //
-// feature/ai-plan-partie (2026-09-18): JEDEN select "Zameranie" (13 hodnôt,
-// pozri lib/ai/planCategories.ts) teraz spúšťa dve odlišné správania:
-//  1. Celoplánové (vyvazene/horna/dolna) — presne ako doteraz: `daysPerWeek`
-//     dní, jednoduchý číselný pomer horná/dolná v prompte + deterministická
-//     kontrola po vygenerovaní (`enforceFocus`, lib/ai/planTaxonomy.ts).
-//     Appka NEROZHODUJE, ktorý deň bude čo — žiadny split builder.
-//  2. Partiové (push/pull/legs/...) — RÝCHLE vygenerovanie PRESNE JEDNÉHO
-//     tréningového dňa, `daysPerWeek` sa ignoruje, kandidáti sú vopred
-//     zúžení na muscle_group podmnožinu danej kategórie
-//     (lib/ai/planCategories.ts, znovupoužité mapovanie z predošlého pokusu).
+// feature/ai-treningy-partie: tréner zvolí počet dní a ku KAŽDÉMU dňu partiu
+// (`dayCategories`, pozri lib/ai/planCategories.ts). Model sa volá JEDNOU
+// požiadavkou pre celý plán; v prompte dostane presne N dní v danom poradí,
+// každý s partiou a jej svalovými skupinami. Kandidáti sú equipment-filtrovaný
+// pool zúžený na zjednotenie partií zo zvolených dní. Po odpovedi appka
+// deterministicky: deň i = i-ty deň odpovede, cviky vyfiltruje na platné ID
+// A na kandidátov partie daného dňa (fullbody bez filtra), odstráni duplicity
+// v rámci dňa, ohraničí na max 8 a doplní na minimum z poolu partie. Názov
+// dňa určuje appka („Deň N — partia“), nie model.
 //
 // Vybavenie ostáva štrukturálny filter kandidátov (exercises.equipment,
-// migrácia 0031, lib/ai/planTaxonomy.ts) — aplikuje sa PRED oboma vetvami
-// vyššie, nezávisle od nich.
+// migrácia 0031, lib/ai/planTaxonomy.ts) — aplikuje sa PRED zúžením na partie.
 //
 // Draft-then-approve (Product Principle #1 — tréner vždy v kontrole): tento
 // modul NEZAPISUJE nič do DB sám. Vráti len navrhnutú štruktúru; server action
@@ -30,22 +28,15 @@ import { outputLanguageRule } from "./language";
 import { getAnthropicClient, AI_MODEL } from "./client";
 import { logAiUsage } from "./logUsage";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { exerciseFitsEquipment } from "./planTaxonomy";
 import {
-  exerciseFitsEquipment,
-  regionForMuscleGroup,
-  GLUTES_MUSCLE_GROUP,
-  analyzeFocus,
-  focusTargetMet,
-  FOCUS_MIN_GLUTES,
-} from "./planTaxonomy";
-import {
-  type PlanFocus,
   type DayCategory,
-  type WholePlanFocus,
   DAY_CATEGORY_LABEL_SK,
+  DAY_CATEGORY_MUSCLE_GROUPS,
   MIN_EXERCISES_PER_CATEGORY_DAY,
-  isSingleDayFocus,
+  candidatesForCategories,
   candidatesForCategory,
+  dayAllowsAnyExercise,
 } from "./planCategories";
 
 export type PlanGoal = "chudnutie" | "hypertrofia" | "sila" | "kondicia";
@@ -56,12 +47,12 @@ export interface PlanGeneratorInput {
   trainerId: string;
   clientId: string;
   goal: PlanGoal;
-  daysPerWeek: number; // 1-7, ignorované pri partiovom (jednodňovom) zameraní
+  /** Partia každého dňa v poradí dní (1–7 položiek) — počet dní = dĺžka poľa. */
+  dayCategories: DayCategory[];
   experience: PlanExperience;
   equipment: PlanEquipment;
   /** ID z reserveAiSlot() — dokončí sa po volaní modelu (viď lib/ai/rateLimit.ts) */
   reservationId?: string | null;
-  focus: PlanFocus;
   /** „Údaje o klientovi“ (lib/ai/planClientContext.ts) — plán sa prispôsobí konkrétnemu klientovi */
   clientContext?: string[];
 }
@@ -83,7 +74,7 @@ export interface GeneratedPlan {
   days: GeneratedDay[];
   /** Deterministická kontrola po vygenerovaní niečo nedotiahla — tréner nech si to overí v koncepte. */
   warnings?: string[];
-  /** Len pri partiovom (jednodňovom) zameraní — kategória + dátum. Chýbajúce = server action použije default názov podľa cieľa. */
+  /** Len pri jednodňovom pláne — partia + dátum. Chýbajúce = server action použije default názov podľa cieľa. */
   planName?: string;
 }
 
@@ -105,15 +96,6 @@ const EQUIPMENT_LABEL: Record<PlanEquipment, string> = {
   len_telo: "len vlastná váha, bez vybavenia",
 };
 
-/** Číselný cieľ celoplánového zamerania do promptu — v duchu "sets: 1-8", nie vágne formulácie. */
-const FOCUS_PROMPT: Record<WholePlanFocus, string | null> = {
-  vyvazene: null,
-  horna:
-    "ZAMERANIE: viac horná časť tela. Približne 55-60 % všetkých cvikov v pláne (naprieč dňami spolu) má cieliť hornú časť tela (hrudník, chrbát, ramená, biceps, triceps). Dolná časť a core nech tvoria zvyšok.",
-  dolna:
-    "ZAMERANIE: viac dolná časť tela. Približne 55-60 % všetkých cvikov v pláne (naprieč dňami spolu) má cieliť dolnú časť tela (kvadricepsy, zadné stehná, zadok, lýtka), z toho ASPOŇ 2 cviky za týždeň priamo na zadok (glutes). Horná časť a core nech tvoria zvyšok.",
-};
-
 // i18n-ignore-end
 const MUSCLE_GROUP_CANDIDATES_LIMIT = 15; // per svalová partia — drží prompt v rozumnej veľkosti
 const MAX_EXERCISES_PER_DAY = 8;
@@ -132,9 +114,9 @@ interface CandidateExercise {
  * `equipment` (migrácia 0031 + re-import), kandidáti sa filtrujú podľa úrovne
  * vybavenia klienta PRED promptom. Kým `equipment` nie je doplnený (samé NULL),
  * filter sa vypne a padáme späť na doterajšie správanie (prompt spomenie
- * vybavenie textom). Zúženie tohto spoločného poolu na jednu kategóriu (pri
- * partiovom zameraní) rieši `candidatesForCategory` až v `generateWorkoutPlan`
- * — equipment filter a kategória filter idú za sebou, nie namiesto seba.
+ * vybavenie textom). Zúženie tohto spoločného poolu na partie dní rieši
+ * `candidatesForCategories` až v `generateWorkoutPlan` — equipment filter a
+ * filter partií idú za sebou, nie namiesto seba.
  */
 async function fetchCandidateExercises(
   supabase: SupabaseClient,
@@ -219,110 +201,20 @@ function defaultsForGoal(goal: PlanGoal): { sets: number; reps: string; restSeco
   }
 }
 
-function flatExerciseIds(days: GeneratedDay[]): string[] {
-  return days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
-}
-
-/**
- * Deterministická kontrola PO vygenerovaní pre CELOPLÁNOVÉ zameranie —
- * nespoliehame sa len na to, že model inštrukciu o pomere dodržal. Ak pomer
- * horná/dolná alebo počet cvikov na zadok nesedí na zvolený cieľ, appka doplní
- * vhodné cviky z reálnych kandidátov (do dní s najmenším počtom cvikov, max
- * MAX_EXERCISES_PER_DAY na deň). Ak to nejde bez prekročenia rozumného počtu,
- * vráti varovanie pre trénera. (feature/ai-plan-zameranie, obnovené
- * 2026-09-18 po zrušení split builder pokusu.)
- */
 /** Texty pre trénera (upozornenia, chyby) — messages/<jazyk>/ai.json → plan. */
 type PlanMsg = (key: string, values?: Record<string, string | number>) => string;
 
-function enforceFocus(
-  days: GeneratedDay[],
-  focus: WholePlanFocus,
-  candidates: CandidateExercise[],
-  goal: PlanGoal,
-  msg: PlanMsg,
-  focusLabel: string,
-): { days: GeneratedDay[]; warnings: string[] } {
-  if (focus === "vyvazene") return { days, warnings: [] };
-
-  const nameById = new Map(candidates.map((c) => [c.id, c.nameSk?.trim() || c.name]));
-  const muscleGroupById = new Map(candidates.map((c) => [c.id, c.muscleGroup as string | null]));
-  const used = new Set(flatExerciseIds(days));
-
-  const region = focus === "dolna" ? "dolna" : "horna";
-  const regionPool = candidates.filter((c) => regionForMuscleGroup(c.muscleGroup) === region && !used.has(c.id));
-  const glutePool = candidates.filter((c) => c.muscleGroup.trim() === GLUTES_MUSCLE_GROUP && !used.has(c.id));
-  const def = defaultsForGoal(goal);
-
-  const addFrom = (pool: CandidateExercise[]): boolean => {
-    const target = days
-      .filter((d) => d.exercises.length < MAX_EXERCISES_PER_DAY)
-      .sort((a, b) => a.exercises.length - b.exercises.length)[0];
-    if (!target) return false;
-    while (pool.length > 0) {
-      const c = pool.shift()!;
-      if (used.has(c.id)) continue;
-      target.exercises.push({
-        exerciseId: c.id,
-        exerciseName: nameById.get(c.id) ?? c.name,
-        sets: def.sets,
-        reps: def.reps,
-        restSeconds: def.restSeconds,
-      });
-      used.add(c.id);
-      // odstráň ho aj z druhého poolu, ak tam je
-      const gi = glutePool.findIndex((g) => g.id === c.id);
-      if (gi >= 0) glutePool.splice(gi, 1);
-      const ri = regionPool.findIndex((r) => r.id === c.id);
-      if (ri >= 0) regionPool.splice(ri, 1);
-      return true;
-    }
-    return false;
-  };
-
-  // 1. „viac dolná časť" — najprv dorovnaj počet cvikov na zadok
-  if (focus === "dolna") {
-    let guard = 0;
-    while (
-      analyzeFocus(flatExerciseIds(days), muscleGroupById).zadok < FOCUS_MIN_GLUTES &&
-      glutePool.length > 0 &&
-      guard++ < 10
-    ) {
-      if (!addFrom(glutePool)) break;
-    }
-  }
-
-  // 2. dorovnaj podiel dominantnej časti tela
-  let guard = 0;
-  while (!focusTargetMet(analyzeFocus(flatExerciseIds(days), muscleGroupById), focus) && regionPool.length > 0 && guard++ < 20) {
-    if (!addFrom(regionPool)) break;
-  }
-
-  const finalAnalysis = analyzeFocus(flatExerciseIds(days), muscleGroupById);
-  const warnings: string[] = [];
-  if (!focusTargetMet(finalAnalysis, focus)) {
-    const share = focus === "dolna" ? finalAnalysis.dolnaShare : finalAnalysis.hornaShare;
-    warnings.push(
-      msg("focusNotMet", {
-        focus: focusLabel,
-        pct: Math.round(share * 100),
-        glutes: focus === "dolna" ? msg("glutes", { count: finalAnalysis.zadok }) : "",
-      }),
-    );
-  }
-  return { days, warnings };
-}
-
 /**
- * Deterministické doplnenie PRE PARTIOVÝ (jednodňový) plán — ak po filtri
- * neplatných exercise_id ostane dňu menej než MIN_EXERCISES_PER_CATEGORY_DAY
- * cvikov, appka doplní z tých istých (kategórii vyfiltrovaných) kandidátov.
+ * Deterministické doplnenie dňa — ak po filtri neplatných/cudzích exercise_id
+ * ostane dňu menej než MIN_EXERCISES_PER_CATEGORY_DAY cvikov, appka doplní
+ * z kandidátov jeho partie.
  */
 function ensureMinExercises(
   day: GeneratedDay,
   pool: CandidateExercise[],
   goal: PlanGoal,
   msg: PlanMsg,
+  dayNo: number,
 ): { day: GeneratedDay; warning?: string } {
   const used = new Set(day.exercises.map((e) => e.exerciseId));
   const nameById = new Map(pool.map((c) => [c.id, c.nameSk?.trim() || c.name]));
@@ -343,16 +235,17 @@ function ensureMinExercises(
 
   const warning =
     day.exercises.length < MIN_EXERCISES_PER_CATEGORY_DAY
-      ? msg("dayTooFew", { count: day.exercises.length, min: MIN_EXERCISES_PER_CATEGORY_DAY })
+      ? msg("dayTooFew", { n: dayNo, count: day.exercises.length, min: MIN_EXERCISES_PER_CATEGORY_DAY })
       : undefined;
   return { day, warning };
 }
 
-/** Automatický názov plánu pre partiové (jednodňové) generovanie — kategória + dnešný dátum, napr. "Chrbát — 18. 9. 2026". Tréner ho premenuje v PlanBuilderi ako hocijaký iný. */
+/** Automatický názov jednodňového plánu — partia + dnešný dátum, napr. "Chrbát — 18. 9. 2026". Tréner ho premenuje v PlanBuilderi ako hocijaký iný. */
 function singleDayPlanName(categoryLabel: string, msg: PlanMsg): string {
   const d = new Date();
   return msg("singleDayName", { category: categoryLabel, date: `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}` });
 }
+
 
 export type GeneratePlanResult = { plan: GeneratedPlan } | { error: string };
 
@@ -372,20 +265,17 @@ export async function generateWorkoutPlan(
     return { error: msg("emptyLibrary") };
   }
 
-  const singleDay = isSingleDayFocus(input.focus);
-  const category: DayCategory | null = singleDay ? (input.focus as DayCategory) : null;
+  const dayCategories = input.dayCategories;
+  const dayCount = dayCategories.length;
+  if (dayCount < 1) return { error: msg("noUsable") };
 
-  // Partiové zameranie zúži kandidátov na jednu kategóriu PRED promptom —
-  // model tak nedostane celú knižnicu, len relevantnú časť pre danú partiu.
-  // "fullbody" sa ako filter zámerne nepoužíva (normálny plný výber).
-  const promptCandidates = category && category !== "fullbody" ? candidatesForCategory(candidates, category) : candidates;
+  // Kandidáti do promptu = equipment-filtrovaný pool zúžený na zjednotenie
+  // partií zo zvolených dní (fullbody medzi nimi → celý pool).
+  const promptCandidates = candidatesForCategories(candidates, dayCategories);
   if (promptCandidates.length === 0) {
-    return {
-      error: msg("emptyCategory", { category: categoryLabel(category!) }),
-    };
+    return { error: msg("emptyCategory", { category: [...new Set(dayCategories)].map(categoryLabel).join(", ") }) };
   }
 
-  const candidateIds = new Set(promptCandidates.map((c) => c.id));
   const nameById = new Map(promptCandidates.map((c) => [c.id, c.nameSk?.trim() || c.name]));
 
   // i18n-ignore-start — prompt a schéma nástroja pre model (interné); jazyk názvov dní určuje outputLanguageRule
@@ -393,35 +283,24 @@ export async function generateWorkoutPlan(
     ? "Vybavenie: zoznam cvikov nižšie je UŽ vyfiltrovaný podľa dostupného vybavenia klienta — všetky cviky v ňom sú vykonateľné, neriešiš to."
     : `Vybavenie klienta: ${EQUIPMENT_LABEL[input.equipment]}. Vyber cviky, ktoré sa dajú s ním spraviť (odhadni podľa názvu cviku).`;
 
-  const system = singleDay
-    ? [
-        "Si asistent trénera vo fitness aplikácii FitPilot. Zostavíš JEDEN tréningový deň VÝHRADNE z cvikov v priloženom zozname — nikdy nenavrhuj cvik mimo neho.",
-        "Ak zoznam obsahuje viac variantov toho istého cviku (napr. slovenský a anglický názov), vyber variant so slovenským názvom.",
-        equipmentLine,
-        `Vytvor PRESNE 1 tréningový deň zameraný na: ${DAY_CATEGORY_LABEL_SK[category!]}. Deň má 4-8 cvikov.`,
-        'sets: celé číslo 1-8. rest_seconds: celé číslo 15-300 (sekundy). reps: text (napr. "8-10"). Nastav ich podľa cieľa a skúsenosti (napr. sila = nižšie reps, dlhšie pauzy; hypertrofia = stredné reps 8-12; začiatočník = nižší objem).',
-        "Pole name vyplň krátkym popisom dňa — appka ho aj tak nahradí vlastným slovenským názvom.",
-      ].join("\n")
-    : [
-        "Si asistent trénera vo fitness aplikácii FitPilot. Zostavíš tréningový plán VÝHRADNE z cvikov v priloženom zozname — nikdy nenavrhuj cvik mimo neho.",
-        "Ak zoznam obsahuje viac variantov toho istého cviku (napr. slovenský a anglický názov), vyber variant so slovenským názvom.",
-        "Rozdeľ cviky rozumne medzi dni podľa cieľa a skúsenosti klienta (napr. split podľa svalových partií pri viacerých dňoch, full-body pri 1-3 dňoch).",
-        equipmentLine,
-        "Vytvor PRESNE toľko dní, koľko klient požaduje (pozri nižšie). Každý deň má 4-8 cvikov.",
-        'sets: celé číslo 1-8. rest_seconds: celé číslo 15-300 (sekundy). reps: text (napr. "8-10"). Nastav ich podľa cieľa a skúsenosti (napr. sila = nižšie reps, dlhšie pauzy; hypertrofia = stredné reps 8-12; začiatočník = nižší objem).',
-        "Ak je nižšie uvedené ZAMERANIE, dodrž zadaný pomer cvikov medzi časťami tela naprieč celým týždňom.",
-        "Názvy dní stručné a výstižné (napr. 'Deň 1 — Horná časť tela').",
-        outputLanguageRule(locale),
-      ].join("\n");
+  const system = [
+    "Si asistent trénera vo fitness aplikácii FitPilot. Zostavíš tréningový plán VÝHRADNE z cvikov v priloženom zozname — nikdy nenavrhuj cvik mimo neho.",
+    "Ak zoznam obsahuje viac variantov toho istého cviku (napr. slovenský a anglický názov), vyber variant so slovenským názvom.",
+    equipmentLine,
+    `Vytvor PRESNE ${dayCount} ${dayCount === 1 ? "tréningový deň" : "tréningových dní"} v poradí, v akom sú uvedené nižšie. Každý deň má 4-${MAX_EXERCISES_PER_DAY} cvikov a obsahuje LEN cviky na partiu určenú pre ten deň (cviky na iné partie do dňa nedávaj).`,
+    'sets: celé číslo 1-8. rest_seconds: celé číslo 15-300 (sekundy). reps: text (napr. "8-10"). Nastav ich podľa cieľa a skúsenosti (napr. sila = nižšie reps, dlhšie pauzy; hypertrofia = stredné reps 8-12; začiatočník = nižší objem).',
+    "Pole name vyplň krátkym popisom dňa — appka ho aj tak nahradí vlastným názvom.",
+    outputLanguageRule(locale),
+  ].join("\n");
 
   const userMessageParts: string[] = [`Cieľ klienta: ${GOAL_LABEL[input.goal]}.`];
-  if (!singleDay) userMessageParts.push(`Počet tréningových dní v týždni: ${input.daysPerWeek}.`);
   userMessageParts.push(`Skúsenosť: ${EXPERIENCE_LABEL[input.experience]}.`);
   if (!equipmentFiltered) userMessageParts.push(`Dostupné vybavenie: ${EQUIPMENT_LABEL[input.equipment]}.`);
-  if (!singleDay) {
-    const focusLine = FOCUS_PROMPT[input.focus as WholePlanFocus];
-    if (focusLine) userMessageParts.push("", focusLine);
-  }
+  userMessageParts.push("", `Počet tréningových dní: ${dayCount}. Dni v pevnom poradí:`);
+  dayCategories.forEach((cat, i) => {
+    const groups = dayAllowsAnyExercise(cat) ? "všetky partie" : DAY_CATEGORY_MUSCLE_GROUPS[cat].join(", ");
+    userMessageParts.push(`Deň ${i + 1} — ${DAY_CATEGORY_LABEL_SK[cat]} (svalové skupiny: ${groups})`);
+  });
   if (input.clientContext && input.clientContext.length > 0) {
     // Cieľ a skúsenosť vyššie zadal tréner (aj pre viacerých klientov naraz) — údaje
     // konkrétneho klienta ich spresňujú; obmedzenia z poznámky trénera majú prednosť.
@@ -443,7 +322,8 @@ export async function generateWorkoutPlan(
   try {
     const response = await anthropic.messages.create({
       model: AI_MODEL.PLAN_GENERATOR,
-      max_tokens: 4096,
+      // 7 dní × 8 cvikov × ~60 tokenov + rezerva
+      max_tokens: 8192,
       system,
       messages: [{ role: "user", content: userMessage }],
       tools: [
@@ -511,65 +391,47 @@ export async function generateWorkoutPlan(
 
     const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
 
-    const toGeneratedDay = (rawDay: (typeof parsedDays)[number] | undefined, name: string): GeneratedDay => {
-      const exercises = Array.isArray(rawDay?.exercises) ? rawDay.exercises : [];
-      return {
-        name,
-        // Filter, nie len fallback — cvik s vymysleným ID by v builderi nemal
-        // obrázok/inštrukcie a klient by ho nevedel dohľadať.
-        exercises: exercises
-          .filter((e) => candidateIds.has(e.exercise_id))
-          .map((e) => ({
-            exerciseId: e.exercise_id,
-            exerciseName: nameById.get(e.exercise_id) ?? "Cvik",
-            sets: clamp(e.sets, 1, 10),
-            reps: e.reps,
-            restSeconds: clamp(e.rest_seconds, 15, 300),
-          })),
-      };
-    };
-
-    if (singleDay) {
-      const day = toGeneratedDay(parsedDays[0], categoryLabel(category!));
-      const { day: filled, warning } = ensureMinExercises(day, promptCandidates, input.goal, msg);
-
-      await logAiUsage({
-        trainerId: input.trainerId,
-        clientId: input.clientId,
-        kind: "plan_gen",
-        model: AI_MODEL.PLAN_GENERATOR,
-        inputTokens: response.usage.input_tokens,
-        outputTokens: response.usage.output_tokens,
-        reservationId: input.reservationId,
-      });
-
-      return {
-        plan: {
-          days: [filled],
-          warnings: warning ? [warning] : undefined,
-          planName: singleDayPlanName(categoryLabel(category!), msg),
-        },
-      };
-    }
-
-    let days: GeneratedDay[] = parsedDays
-      .map((d) => toGeneratedDay(d, d.name ?? msg("dayFallback")))
-      .filter((d) => d.exercises.length > 0);
+    const days: GeneratedDay[] = [];
+    const warnings: string[] = [];
+    dayCategories.forEach((category, i) => {
+      const dayNo = i + 1;
+      const rawExercises = Array.isArray(parsedDays[i]?.exercises) ? parsedDays[i].exercises! : [];
+      // Filter, nie len fallback — cvik s vymysleným ID by v builderi nemal
+      // obrázok/inštrukcie; cvik z inej partie by deň rozbil (deň i = partia i).
+      const dayPool = dayAllowsAnyExercise(category) ? promptCandidates : candidatesForCategory(promptCandidates, category);
+      const allowedIds = new Set(dayPool.map((c) => c.id));
+      const seen = new Set<string>();
+      const exercises: GeneratedExercise[] = [];
+      for (const e of rawExercises) {
+        if (exercises.length >= MAX_EXERCISES_PER_DAY) break;
+        if (!e || !allowedIds.has(e.exercise_id) || seen.has(e.exercise_id)) continue;
+        seen.add(e.exercise_id);
+        exercises.push({
+          exerciseId: e.exercise_id,
+          exerciseName: nameById.get(e.exercise_id) ?? "Cvik",
+          sets: clamp(Number(e.sets) || 3, 1, 10),
+          reps: String(e.reps ?? "8-12"),
+          restSeconds: clamp(Number(e.rest_seconds) || 90, 15, 300),
+        });
+      }
+      const { day, warning } = ensureMinExercises(
+        { name: msg("dayName", { n: dayNo, category: categoryLabel(category) }), exercises },
+        dayPool,
+        input.goal,
+        msg,
+        dayNo,
+      );
+      if (day.exercises.length === 0) {
+        warnings.push(msg("dayEmpty", { n: dayNo, category: categoryLabel(category) }));
+        return;
+      }
+      if (warning) warnings.push(warning);
+      days.push(day);
+    });
 
     if (days.length === 0) {
       return { error: msg("noUsable") };
     }
-
-    // Deterministická kontrola/doplnenie zamerania.
-    const { days: enforced, warnings } = enforceFocus(
-      days,
-      input.focus as WholePlanFocus,
-      promptCandidates,
-      input.goal,
-      msg,
-      tl(`wholeFocus.${input.focus as WholePlanFocus}`),
-    );
-    days = enforced;
 
     await logAiUsage({
       trainerId: input.trainerId,
@@ -581,7 +443,13 @@ export async function generateWorkoutPlan(
       reservationId: input.reservationId,
     });
 
-    return { plan: { days, warnings: warnings.length > 0 ? warnings : undefined } };
+    return {
+      plan: {
+        days,
+        warnings: warnings.length > 0 ? warnings : undefined,
+        ...(dayCount === 1 ? { planName: singleDayPlanName(categoryLabel(dayCategories[0]), msg) } : {}),
+      },
+    };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     console.error("generateWorkoutPlan (Claude call):", detail, err);

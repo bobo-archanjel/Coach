@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { defaultFocusForSex } from "../lib/ai/planClientContext";
+import { sessionLogin, apiSession } from "./helpers/sessionLogin";
 
 /**
  * Tréningy → výber viacerých klientov (nový dizajn v6): Nový plán (jeden koncept, ostatní
@@ -24,26 +24,13 @@ const env = {
   anon: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   serviceRole: process.env.SUPABASE_SERVICE_ROLE_KEY,
   trainerEmail: process.env.E2E_TRAINER_EMAIL,
-  trainerPassword: process.env.E2E_TRAINER_PASSWORD,
   clientEmail: process.env.E2E_CLIENT_EMAIL,
-  clientPassword: process.env.E2E_CLIENT_PASSWORD,
 };
 const hasEnv = Object.values(env).every(Boolean);
 const AUTH = { auth: { persistSession: false, autoRefreshToken: false } };
 
-async function apiSignIn(email: string, password: string): Promise<{ api: SupabaseClient; userId: string }> {
-  const api = createClient(env.url!, env.anon!, AUTH);
-  const { data, error } = await api.auth.signInWithPassword({ email, password });
-  if (error || !data.user) throw new Error(`Prihlásenie ${email} zlyhalo: ${error?.message}`);
-  return { api, userId: data.user.id };
-}
-
 async function loginTrainerV6(page: Page) {
-  await page.goto("/prihlasenie");
-  await page.locator("#login-email").fill(env.trainerEmail!);
-  await page.locator("#login-password").fill(env.trainerPassword!);
-  await page.getByRole("button", { name: "Prihlásiť sa" }).click();
-  await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
+  await sessionLogin(page, env.trainerEmail!, test.info().project.use.baseURL!);
 }
 
 test.describe("Tréningy: výber viacerých klientov (reálna DB, dizajn v6)", () => {
@@ -57,8 +44,8 @@ test.describe("Tréningy: výber viacerých klientov (reálna DB, dizajn v6)", (
   test.beforeAll(async () => {
     const stamp = `${test.info().project.name} ${Date.now().toString().slice(-6)}`;
     planName = `E2E Multi plán ${stamp}`;
-    trainer = await apiSignIn(env.trainerEmail!, env.trainerPassword!);
-    const client = await apiSignIn(env.clientEmail!, env.clientPassword!);
+    trainer = await apiSession(env.trainerEmail!);
+    const client = await apiSession(env.clientEmail!);
     const { data: row } = await client.api
       .from("clients")
       .select("id, full_name, trainer_id")
@@ -197,13 +184,13 @@ test.describe("Tréningy: výber viacerých klientov (reálna DB, dizajn v6)", (
       await group.getByRole("checkbox", { name }).click();
     }
     await form.getByRole("button", { name: "Hotovo" }).click();
-    // viacerí klienti → zameranie „podľa pohlavia klienta“ (každému zvlášť)
-    await expect(form.getByLabel("Zameranie")).toHaveValue("auto");
+    // predvolené 3 dni → push / pull / legs, rovnaké pre všetkých klientov
+    await expect(form.locator('select[name="day_category"]')).toHaveCount(3);
     await form.locator('select[name="goal"]').selectOption("sila");
     await form.locator('select[name="experience"]').selectOption("zaciatocnik");
     await form.locator('select[name="equipment"]').selectOption("plna_posilnovna");
-    await form.getByLabel("Počet tréningových dní v týždni").fill("3");
-    await form.getByRole("button", { name: "Navrhnúť plány pre 3 klientov" }).click();
+    await form.getByLabel("Počet tréningových dní v týždni").selectOption("3");
+    await form.getByRole("button", { name: "Vygenerovať plány (3)" }).click();
 
     await expect(form.getByRole("button", { name: /^Generujem \d\/3…$/ })).toBeVisible();
     await expect(form.getByRole("progressbar", { name: "Priebeh generovania" })).toBeVisible();
@@ -219,20 +206,18 @@ test.describe("Tréningy: výber viacerých klientov (reálna DB, dizajn v6)", (
     await expect(form.getByText("Hotovo: 3 z 3 plánov vygenerovaných.")).toBeVisible({ timeout: 60_000 });
     await expect(form.getByRole("link", { name: "Otvoriť koncept →" })).toHaveCount(3);
 
-    // každý klient má vlastný koncept so zameraním podľa svojich údajov
+    // každý klient má vlastný koncept s rovnakým rozdelením dní
     const { data: plans } = await trainer.api
       .from("workout_plans")
       .select("client_id, name, published, workout_days(exercises)")
       .in("client_id", [qaClient.id, temp[0].id, temp[1].id])
       .like("name", "E2E AI · %");
     expect(plans).toHaveLength(3);
-    const byClient = new Map((plans ?? []).map((p) => [p.client_id, p]));
-    expect(byClient.get(qaClient.id)?.name).toBe(`E2E AI · ${defaultFocusForSex(qaClient.sex)}`);
-    expect(byClient.get(temp[0].id)?.name).toBe("E2E AI · vyvazene");
     for (const p of plans ?? []) {
+      expect(p.name).toBe("E2E AI · push+pull+legs");
       expect(p.published).toBe(false);
       const days = p.workout_days as unknown as { exercises: unknown[] }[];
-      expect(days).toHaveLength(1);
+      expect(days).toHaveLength(3);
       expect(days[0].exercises.length).toBeGreaterThan(0);
     }
   });
@@ -247,15 +232,12 @@ test.describe("Tréningy: výber viacerých klientov (reálna DB, dizajn v6)", (
     await form.getByRole("button", { name: "Vyber klientov" }).click();
     await form.getByRole("group", { name: "Klienti" }).getByRole("checkbox", { name: temp[0].name }).click();
     await form.getByRole("button", { name: "Hotovo" }).click();
-    // jeden klient bez pohlavia → vyvážené, voľba „podľa pohlavia klienta“ sa neponúka
-    await expect(form.getByLabel("Zameranie")).toHaveValue("vyvazene");
-    await expect(form.locator('option[value="auto"]')).toHaveCount(0);
     await form.locator('select[name="goal"]').selectOption("kondicia");
     await form.locator('select[name="experience"]').selectOption("pokrocily");
     await form.locator('select[name="equipment"]').selectOption("len_telo");
-    await form.getByLabel("Počet tréningových dní v týždni").fill("2");
-    await form.getByRole("button", { name: "Navrhnúť plán s AI" }).click();
+    await form.getByLabel("Počet tréningových dní v týždni").selectOption("2");
+    await form.getByRole("button", { name: "Vygenerovať plán", exact: true }).click();
     await page.waitForURL(/\/dashboard\/treningy\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "E2E AI · vyvazene" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "E2E AI · upper+lower" })).toBeVisible();
   });
 });
