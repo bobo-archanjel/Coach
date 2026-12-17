@@ -75,6 +75,13 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-17** — **AI generátor tréningov: partia ku každému dňu, AI zhrnutie pokroku pri záložkách** (`feature/ai-treningy-partie`, bez migrácie).
+  - AI plán: tréner zvolí počet dní (1–7) a ku každému dňu partiu (push, pull, nohy, horná/dolná časť, celé telo, ruky, hrudník, chrbát, ramená). Predvyplnený návrh podľa počtu dní (`defaultDaySplit`), pri zmene počtu sa ručne zvolené partie zachovajú.
+  - Zrušené celoplánové zameranie (vyvážené / viac horná / viac dolná) a voľba „podľa pohlavia“ — viacerí klienti dostanú rovnaké rozdelenie dní, údaje klienta ďalej idú do promptu.
+  - Generátor: jedno volanie modelu pre celý plán; v prompte každý deň s partiou a svalovými skupinami, po odpovedi appka cviky dňa filtruje na jeho partiu a doplní na minimum. Dni sa volajú „Deň N — partia“. Odstránené `enforceFocus`/`analyzeFocus`.
+  - Detail klienta: karta „AI zhrnutie progresu“ v Analytike nahradená tlačidlom „AI zhrnutie pokroku“ vedľa radu záložiek (len na záložke Analytika, na mobile len ikona); výsledok v okne, AI sa volá len na klik. `SectionTabs` má nové props `aside` / `asideFor`.
+  - Testy `treningy-ai-partie`, `klient-ai-zhrnutie-tlacidlo`; `treningy-multi-klient` prihlasuje cez `sessionLogin`.
+
 - **2026-12-10** — **Záujemcovia zo stránky, adresa stránky, lupa v Šablónach, validácia formulára** (`feature/zaujemcovia-stranka-opravy`, bez migrácie).
   - Sekcia „Záujemcovia“ premenovaná na „Záujemcovia zo stránky“ (cs „Zájemci ze stránky“) v nastaveniach, nadpisoch a e-maile.
   - Pole adresy verejnej stránky ukazuje skutočný tvar: handle + `.myfitpilot.sk` (subdoména; pri vypnutých subdoménach `<host>/t/` + handle) a živý náhľad celej adresy.

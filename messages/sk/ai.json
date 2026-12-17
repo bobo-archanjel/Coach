@@ -7,17 +7,16 @@
   "healthEscalation": "Pri bolesti, zranení alebo inom zdravotnom probléme ti nedokážem poradiť — to patrí do rúk tvojho trénera, nie AI. Dal/a som mu o tom hneď vedieť v správach, ozve sa ti. Ak ide o akútny stav, neváhaj a vyhľadaj lekársku pomoc.",
   "crisis": "Ďakujem, že si mi to napísal/a. Toto je vážne a nechcem, aby si v tom bol/a sám/sama. Ak si v bezprostrednom nebezpečenstve alebo myslíš na to, že si ublížiš, zavolaj hneď na 112 (v SR aj 155). Ozvi sa aj niekomu blízkemu alebo svojmu lekárovi. Dal/a som o tom vedieť aj tvojmu trénerovi, ozve sa ti osobne. AI asistent ti v tejto situácii nedokáže pomôcť.",
   "plan": {
-    "focusNotMet": "Cieľové zameranie „{focus}“ sa nepodarilo úplne naplniť ({pct} % cvikov z cielenej časti tela{glutes}) — over si rozloženie cvikov v koncepte a prípadne dopĺň ručne.",
-    "glutes": ", {count} cvikov na zadok",
-    "dayTooFew": "Deň má po filtri len {count} z {min} cvikov — kandidátov pre túto kategóriu/vybavenie nezostalo dosť, over si ho v koncepte.",
+    "dayTooFew": "Deň {n} má po filtri len {count} z {min} cvikov — kandidátov pre túto partiu/vybavenie nezostalo dosť, over si ho v koncepte.",
     "emptyLibrary": "Knižnica cvikov je prázdna alebo pre zvolené vybavenie nezostal žiadny cvik — skús inú úroveň vybavenia.",
     "emptyCategory": "Pre kategóriu „{category}“ a zvolené vybavenie nezostal žiadny cvik — skús inú úroveň vybavenia.",
     "noProposal": "AI nevrátila návrh plánu. Skús to prosím znova.",
     "badShape": "AI vrátila návrh v neočakávanom tvare. Skús to prosím znova.",
-    "dayFallback": "Tréningový deň",
     "noUsable": "AI nevrátila použiteľný plán (žiadny navrhnutý cvik nebol z knižnice). Skús to prosím znova.",
     "failed": "Nastala chyba pri generovaní plánu. Skús to prosím znova.{suffix}",
-    "singleDayName": "{category} — {date}"
+    "singleDayName": "{category} — {date}",
+    "dayName": "Deň {n} — {category}",
+    "dayEmpty": "Pre deň {n} ({category}) sa nenašli vhodné cviky, deň bol vynechaný."
   },
   "summary": {
     "notConfigured": "AI zatiaľ nie je nakonfigurované (chýba API kľúč).",

@@ -152,9 +152,10 @@
   },
   "aiSummary": {
     "title": "AI shrnutí pokroku",
-    "tip": "Krátké shrnutí dodržování plánu, váhy a síly za poslední dny — aplikace spočítá čísla, AI je jen zformuluje.",
     "generating": "Generuji…",
-    "generate": "Shrnout pokrok"
+    "regenerate": "Vygenerovat znovu",
+    "close": "Zavřít",
+    "locked": "AI shrnutí pokroku – odemknout v sekci Předplatné"
   },
   "log": {
     "edited": "Klient hodnoty dodatečně upravil – {date} {time}.",

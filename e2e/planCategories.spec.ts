@@ -3,21 +3,18 @@ import {
   DAY_CATEGORIES,
   DAY_CATEGORY_MUSCLE_GROUPS,
   DAY_CATEGORY_LABEL_SK,
-  WHOLE_PLAN_FOCUSES,
-  SINGLE_DAY_FOCUSES,
-  PLAN_FOCUSES,
+  MAX_PLAN_DAYS,
   candidatesForCategory,
-  isSingleDayFocus,
-  type PlanFocus,
+  candidatesForCategories,
+  defaultDaySplit,
+  resizeDaySplit,
+  parseDayCategories,
 } from "../lib/ai/planCategories";
 
 /**
- * Čisté funkcie kategórií tréningových dní — RÝCHLE jednodňové generovanie
- * podľa partie (feature/ai-plan-partie, 2026-09-18). Nahrádza pôvodný
- * automatický "split builder" (`buildSplit`, feature/ai-plan-kategorie) —
- * appka už nerozhoduje ZA trénera, ktorý deň v týždni bude push/pull/legs.
- * Mapovanie kategória → muscle_group (znovupoužité z tej vetvy) a filter
- * kandidátov ostávajú — teraz slúžia len na 1-dňové partiové generovanie.
+ * Čisté funkcie kategórií tréningových dní (feature/ai-treningy-partie) —
+ * tréner volí partiu ku každému dňu plánu. Mapovanie kategória → muscle_group,
+ * filter kandidátov, predvolené rozdelenie podľa počtu dní a validácia formulára.
  */
 
 test.describe("mapovanie kategória → muscle_group", () => {
@@ -146,31 +143,64 @@ test.describe("filter kandidátov podľa kategórie (candidatesForCategory)", ()
   });
 });
 
-test.describe("jeden plochý select \"Zameranie\" — 13 hodnôt, dve odlišné správania", () => {
-  test("PLAN_FOCUSES = 3 celoplánové + 10 partiových, žiadne duplicity", () => {
-    expect(PLAN_FOCUSES.length).toBe(13);
-    expect(new Set(PLAN_FOCUSES).size).toBe(13);
-    expect(WHOLE_PLAN_FOCUSES.length).toBe(3);
-    expect(SINGLE_DAY_FOCUSES.length).toBe(10);
+test.describe("defaultDaySplit — predvyplnené rozdelenie podľa počtu dní", () => {
+  test("presné rozdelenia 1–7", () => {
+    expect(defaultDaySplit(1)).toEqual(["fullbody"]);
+    expect(defaultDaySplit(2)).toEqual(["upper", "lower"]);
+    expect(defaultDaySplit(3)).toEqual(["push", "pull", "legs"]);
+    expect(defaultDaySplit(4)).toEqual(["upper", "lower", "upper", "lower"]);
+    expect(defaultDaySplit(5)).toEqual(["push", "pull", "legs", "upper", "lower"]);
+    expect(defaultDaySplit(6)).toEqual(["push", "pull", "legs", "push", "pull", "legs"]);
+    expect(defaultDaySplit(7)).toEqual(["push", "pull", "legs", "push", "pull", "legs", "arms"]);
   });
 
-  test("celoplánové hodnoty (vyvazene/horna/dolna) nie sú partiové", () => {
-    for (const focus of WHOLE_PLAN_FOCUSES) {
-      expect(isSingleDayFocus(focus)).toBe(false);
-    }
+  test("dĺžka = počet dní, ohraničené na 1–7, vracia kópiu", () => {
+    for (let n = 1; n <= MAX_PLAN_DAYS; n++) expect(defaultDaySplit(n)).toHaveLength(n);
+    expect(defaultDaySplit(0)).toHaveLength(1);
+    expect(defaultDaySplit(99)).toHaveLength(7);
+    const a = defaultDaySplit(3);
+    a[0] = "arms";
+    expect(defaultDaySplit(3)[0]).toBe("push");
   });
+});
 
-  test("všetkých 10 kategórií dňa JE partiové (jednodňové) zameranie", () => {
-    for (const cat of DAY_CATEGORIES) {
-      expect(isSingleDayFocus(cat)).toBe(true);
-    }
+test.describe("resizeDaySplit — zmena počtu dní", () => {
+  test("zachová zvolené partie pre prvých min(starý, nový) dní, zvyšok z predvoleného splitu", () => {
+    expect(resizeDaySplit(["arms", "pull", "legs"], 5)).toEqual(["arms", "pull", "legs", "upper", "lower"]);
+    expect(resizeDaySplit(["arms", "chest", "legs", "back", "lower"], 2)).toEqual(["arms", "chest"]);
+    expect(resizeDaySplit(["chest"], 1)).toEqual(["chest"]);
   });
-
-  test("SINGLE_DAY_FOCUSES je presne DAY_CATEGORIES (rovnaký zdroj hodnôt)", () => {
-    expect([...SINGLE_DAY_FOCUSES].sort()).toEqual([...DAY_CATEGORIES].sort());
+  test("nezmenené predvolené rozdelenie → predvolené pre nový počet", () => {
+    expect(resizeDaySplit(["push", "pull", "legs"], 2)).toEqual(["upper", "lower"]);
+    expect(resizeDaySplit(["upper", "lower"], 4)).toEqual(["upper", "lower", "upper", "lower"]);
+    expect(resizeDaySplit(["fullbody"], 3)).toEqual(["push", "pull", "legs"]);
   });
+});
 
-  test("neznáma hodnota nie je partiové zameranie", () => {
-    expect(isSingleDayFocus("neexistuje" as PlanFocus)).toBe(false);
+test.describe("parseDayCategories — validácia z formulára", () => {
+  test("platné 1–7 položiek", () => {
+    expect(parseDayCategories(["push"])).toEqual({ ok: true, value: ["push"] });
+    expect(parseDayCategories(DAY_CATEGORIES.slice(0, 7)).ok).toBe(true);
+  });
+  test("prázdne, viac než 7 alebo nie pole → count", () => {
+    expect(parseDayCategories([])).toEqual({ ok: false, reason: "count" });
+    expect(parseDayCategories(Array(8).fill("push"))).toEqual({ ok: false, reason: "count" });
+    expect(parseDayCategories("push")).toEqual({ ok: false, reason: "count" });
+    expect(parseDayCategories(undefined)).toEqual({ ok: false, reason: "count" });
+  });
+  test("neznáma partia → category", () => {
+    expect(parseDayCategories(["push", "neexistuje"])).toEqual({ ok: false, reason: "category" });
+    expect(parseDayCategories([1])).toEqual({ ok: false, reason: "category" });
+  });
+});
+
+test.describe("candidatesForCategories — zjednotenie partií", () => {
+  test("push + pull = hrudník, ramená, triceps, chrbát, biceps; bez nôh", () => {
+    const ids = candidatesForCategories(FIXTURE_CANDIDATES, ["push", "pull"]).map((c) => c.id);
+    for (const id of ids) expect(["q1", "g1", "g2", "ab1"].includes(id)).toBe(false);
+    expect(ids).toEqual(expect.arrayContaining(["c1", "b1", "bi1"]));
+  });
+  test("fullbody medzi dňami → celý pool", () => {
+    expect(candidatesForCategories(FIXTURE_CANDIDATES, ["arms", "fullbody"])).toEqual(FIXTURE_CANDIDATES);
   });
 });

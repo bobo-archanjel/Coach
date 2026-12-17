@@ -817,6 +817,38 @@ select.addClientInputSm {
   margin-top: 8px;
 }
 
+/* AI generátor: počet dní + partia ku každému dňu (riadok „Deň N“ + select). */
+.aiDays {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  max-width: 420px;
+}
+.aiDayRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.aiDayLabel {
+  flex: 0 0 64px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper-dim, var(--paper));
+}
+.aiDayRow .addClientInput {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.aiActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 /* AI generátor pre viacerých klientov: priebeh „Generujem 2/5…“ a súhrn s odkazmi. */
 .aiBatch {
   display: grid;
@@ -2428,6 +2460,65 @@ select.addClientInputSm {
 /* záložky, ktoré sa nezmestia do 560px (Nastavenia: 7 záložiek) — rad na celú šírku stĺpca */
 .clientTabsWide {
   max-width: none;
+}
+/* rad záložiek + akcia vpravo (AI zhrnutie pokroku) — rovnaká výška ako rad (42 + 2×4 padding) */
+.clientTabsBar {
+  min-width: 0; /* grid položka: bez toho by ju rad záložiek roztiahol nad šírku stĺpca */
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.clientTabsBar .clientTabs {
+  flex: 0 1 560px;
+  min-width: 0;
+}
+.clientTabsBar .clientTabsWide {
+  flex: 1 1 auto;
+}
+.clientTabsAside {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-1);
+  color: var(--paper);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.clientTabsAside svg {
+  flex: none;
+  color: var(--accent-text);
+}
+.clientTabsAside:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.clientTabsAside:focus-visible {
+  outline: 2px solid var(--iron-red);
+  outline-offset: 2px;
+}
+.clientTabsAside:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* úzke šírky: len ikona (názov v aria-label/title), rad záložiek sa posúva vedľa nej */
+@media (max-width: 760px) {
+  .clientTabsAside {
+    width: 50px;
+    padding: 0;
+  }
+  .clientTabsAsideText {
+    display: none;
+  }
 }
 @media (max-width: 640px) {
   .clientTabs {

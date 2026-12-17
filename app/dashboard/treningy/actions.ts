@@ -10,8 +10,8 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { displayExerciseName, fetchExerciseDetail, type ExerciseDetail } from "@/lib/exercises";
 import { generateWorkoutPlan, type GeneratedPlan, type PlanGoal, type PlanExperience, type PlanEquipment } from "@/lib/ai/planGenerator";
-import { PLAN_FOCUSES, isSingleDayFocus, type PlanFocus } from "@/lib/ai/planCategories";
-import { defaultFocusForSex, planClientContextLines } from "@/lib/ai/planClientContext";
+import { parseDayCategories, type DayCategory } from "@/lib/ai/planCategories";
+import { planClientContextLines } from "@/lib/ai/planClientContext";
 import { getTrainingHistoryLines } from "@/lib/ai/trainingHistoryContext";
 import type { ActivityLevel, Goal } from "@/lib/nutrition";
 import { reserveAiSlot, AI_PLAN_GEN_DAILY_LIMIT } from "@/lib/ai/rateLimit";
@@ -849,39 +849,28 @@ export interface AiPlanParams {
   goal: string;
   experience: string;
   equipment: string;
-  /** zameranie, alebo „auto“ = podľa pohlavia každého klienta (výber viacerých klientov) */
-  focus: string;
-  daysPerWeek: number | null;
+  /** partia každého dňa v poradí dní (1–7 položiek) — rovnaké rozdelenie pre všetkých vybraných klientov */
+  dayCategories: string[];
 }
 
 interface ValidAiPlanParams {
   goal: PlanGoal;
   experience: PlanExperience;
   equipment: PlanEquipment;
-  focus: PlanFocus | "auto";
-  daysPerWeek: number;
+  dayCategories: DayCategory[];
 }
 
 async function parseAiPlanParams(raw: AiPlanParams): Promise<ValidAiPlanParams | { error: string }> {
-  // Zameranie je voliteľné — chýbajúce / neznáme = "vyvážene" (bezpečný fallback).
-  const focus: PlanFocus | "auto" =
-    raw.focus === "auto" ? "auto" : PLAN_FOCUSES.includes(raw.focus as PlanFocus) ? (raw.focus as PlanFocus) : "vyvazene";
-  // Partiové (jednodňové) zameranie ignoruje počet dní — UI ho skryje, appka vygeneruje presne 1 deň.
-  const singleDay = focus !== "auto" && isSingleDayFocus(focus);
-  const daysPerWeek = singleDay ? 1 : Number(raw.daysPerWeek);
-
   if (!raw.goal || !PLAN_GOALS.includes(raw.goal as PlanGoal)) return { error: await tErr("plans.chooseGoal") };
   if (!raw.experience || !PLAN_EXPERIENCES.includes(raw.experience as PlanExperience)) return { error: await tErr("plans.chooseExperience") };
   if (!raw.equipment || !PLAN_EQUIPMENT.includes(raw.equipment as PlanEquipment)) return { error: await tErr("plans.chooseEquipment") };
-  if (!singleDay && (!Number.isInteger(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7)) {
-    return { error: await tErr("plans.daysRange") };
-  }
+  const days = parseDayCategories(raw.dayCategories);
+  if (!days.ok) return { error: await tErr(days.reason === "count" ? "plans.daysRange" : "plans.dayCategoryInvalid") };
   return {
     goal: raw.goal as PlanGoal,
     experience: raw.experience as PlanExperience,
     equipment: raw.equipment as PlanEquipment,
-    focus,
-    daysPerWeek,
+    dayCategories: days.value,
   };
 }
 
@@ -921,10 +910,8 @@ async function generateAiPlanForClient(
       goal: Goal;
     } | null,
   );
-  const focus: PlanFocus = params.focus === "auto" ? defaultFocusForSex(profile?.sex ?? null) : params.focus;
-  const singleDay = isSingleDayFocus(focus);
 
-  const fixture = await devAiPlanFixture(supabase, clientId, focus);
+  const fixture = await devAiPlanFixture(supabase, clientId, params.dayCategories);
   if (fixture) return fixture.error ? { error: fixture.error } : insertAiPlan(supabase, trainerId, clientId, params, fixture.plan!);
 
   // Atomická rezervácia PRED volaním modelu — nulové náklady pri zamietnutí a paralelné
@@ -947,10 +934,9 @@ async function generateAiPlanForClient(
     trainerId,
     clientId,
     goal: params.goal,
-    daysPerWeek: singleDay ? 1 : params.daysPerWeek,
+    dayCategories: params.dayCategories,
     experience: params.experience,
     equipment: params.equipment,
-    focus,
     reservationId: slot.reservationId,
     clientContext: [
       ...planClientContextLines({
@@ -981,8 +967,8 @@ async function insertAiPlan(
   params: ValidAiPlanParams,
   plan: GeneratedPlan,
 ): Promise<{ error: string } | { planId: string; warnings: string[] }> {
-  // Partiové (jednodňové) generovanie pomenuje plán podľa kategórie + dátumu
-  // (napr. "Chrbát — 18. 9. 2026"), inak default podľa cieľa ako doteraz.
+  // Jednodňový plán pomenuje generátor podľa partie + dátumu (napr. "Chrbát — 18. 9. 2026"),
+  // viacdňový default podľa cieľa.
   const planName =
     plan.planName ??
     (await tErr("plans.aiPlanName", { goal: (await getTranslations("labels.planGoal"))(params.goal) }));
@@ -1028,27 +1014,29 @@ async function insertAiPlan(
  * DEV seam pre e2e (e2e/treningy-multi-klient.spec.ts) — hlavička `x-e2e-ai-fixture` nahradí
  * volanie modelu deterministickým návrhom z prvých cvikov knižnice (bez AI limitu a kreditu);
  * `fail:<clientId>` simuluje zlyhanie pre jedného klienta. Zvyšok toku (údaje klienta,
- * zameranie, uloženie konceptu) beží naostro. Mimo `next dev` sa hlavička ignoruje.
+ * partie dní, uloženie konceptu) beží naostro. Mimo `next dev` sa hlavička ignoruje.
  */
 async function devAiPlanFixture(
   supabase: Awaited<ReturnType<typeof createClient>>,
   clientId: string,
-  focus: PlanFocus,
+  dayCategories: DayCategory[],
 ): Promise<{ error?: string; plan?: GeneratedPlan } | null> {
   if (process.env.NODE_ENV !== "development") return null;
   const raw = (await headers()).get("x-e2e-ai-fixture");
   if (!raw) return null;
   if (raw === `fail:${clientId}`) return { error: "Simulované zlyhanie AI (e2e)." }; // i18n-ignore — len e2e
-  const { data: exercises } = await supabase.from("exercises").select("id, name").order("name").limit(3);
+  const [{ data: exercises }, tPlan, tl] = await Promise.all([
+    supabase.from("exercises").select("id, name").order("name").limit(3),
+    getTranslations("ai.plan"),
+    getTranslations("labels"),
+  ]);
   return {
     plan: {
-      planName: `E2E AI · ${focus}`,
-      days: [
-        {
-          name: "Deň 1", // i18n-ignore — len e2e fixtúra
-          exercises: (exercises ?? []).map((e) => ({ exerciseId: e.id, exerciseName: e.name, sets: 3, reps: "8-10", restSeconds: 90 })),
-        },
-      ],
+      planName: `E2E AI · ${dayCategories.join("+")}`, // i18n-ignore — len e2e fixtúra
+      days: dayCategories.map((cat, i) => ({
+        name: tPlan("dayName", { n: i + 1, category: tl(`dayCategory.${cat}`) }),
+        exercises: (exercises ?? []).map((e) => ({ exerciseId: e.id, exerciseName: e.name, sets: 3, reps: "8-10", restSeconds: 90 })),
+      })),
     },
   };
 }
@@ -1074,8 +1062,7 @@ export async function generatePlanWithAiAction(_prevState: ActionState, formData
     goal: formData.get("goal") as string,
     experience: formData.get("experience") as string,
     equipment: formData.get("equipment") as string,
-    focus: (formData.get("focus") as string | null) ?? "vyvazene",
-    daysPerWeek: Number(formData.get("days_per_week")),
+    dayCategories: formData.getAll("day_category").map(String),
   });
   if ("error" in params) return { error: params.error };
 

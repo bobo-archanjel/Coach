@@ -530,7 +530,7 @@ export default async function ClientDetailPage({
       </BackHead>
 
       {/* key: odkaz na inú ?sekcia= (napr. z Analytiky) prepne záložku aj bez reloadu */}
-      <ClientDetailTabs key={sekcia ?? ""} sections={sections} initialId={sekcia} />
+      <ClientDetailTabs key={sekcia ?? ""} sections={sections} initialId={sekcia} clientId={id} />
     </SwipeBack>
   );
 }
