@@ -19,7 +19,6 @@ const TABS = [
   { id: "komunikacia", name: "Komunikácia", marker: "" },
   { id: "znacka", name: "Značka", marker: "" },
   { id: "stranka", name: "Verejná stránka", marker: "" },
-  { id: "zaujemcovia", name: "Záujemcovia zo stránky", marker: "" },
   { id: "predplatne", name: "Predplatné", marker: "" },
   { id: "aplikacia", name: "Aplikácia", marker: "" },
 ] as const;
@@ -27,7 +26,6 @@ const CARD_OF: Record<string, string> = {
   komunikacia: "comms-card",
   znacka: "branding-card",
   stranka: "public-page-card",
-  zaujemcovia: "leads-list",
   predplatne: "open-billing",
 };
 
@@ -38,7 +36,7 @@ test.describe("nastavenia — záložky kategórií", () => {
     await sessionLogin(page, trainerEmail!, baseURL!);
   });
 
-  test("7 záložiek v poradí, predvolene Účet, prepnutie nastaví ?sekcia= a reload ju drží", async ({ page }) => {
+  test("6 záložiek v poradí, predvolene Účet, prepnutie nastaví ?sekcia= a reload ju drží", async ({ page }) => {
     await page.goto("/dashboard/nastavenia");
     const tablist = page.getByRole("tablist", { name: "Kategórie nastavení" });
     await expect(tablist.getByRole("tab")).toHaveText(TABS.map((t) => t.name));
@@ -51,7 +49,7 @@ test.describe("nastavenia — záložky kategórií", () => {
     for (const t of TABS.slice(1)) {
       await tablist.getByRole("tab", { name: t.name, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`[?&]sekcia=${t.id}$`));
-      const marker = t.id === "zaujemcovia" ? page.getByTestId("leads-list").or(page.getByTestId("leads-locked")) : page.getByTestId(CARD_OF[t.id] ?? "settings-guide-none").or(panel.locator('[data-tour="settings-guide"]'));
+      const marker = page.getByTestId(CARD_OF[t.id] ?? "settings-guide-none").or(panel.locator('[data-tour="settings-guide"]'));
       await expect(marker).toBeVisible();
       await expect(page.getByTestId("trainer-deletion")).toHaveCount(0);
     }
@@ -94,26 +92,19 @@ test.describe("nastavenia — záložky kategórií", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(vw);
   });
 
-  test("Záujemcovia: záložka ukáže zoznam alebo zamknutie, filter stavu sa po prepnutí zahodí", async ({ page }) => {
-    await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia&stav=new");
-    const tablist = page.getByRole("tablist", { name: "Kategórie nastavení" });
-    await expect(tablist.getByRole("tab", { name: "Záujemcovia zo stránky" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("leads-list").or(page.getByTestId("leads-locked"))).toBeVisible();
-    await tablist.getByRole("tab", { name: "Aplikácia" }).click();
-    await expect(page).toHaveURL(/sekcia=aplikacia/);
-    await expect(page).not.toHaveURL(/stav=/);
-  });
-
-  test("/dashboard/zaujemcovia presmeruje na záložku (aj s filtrom stavu)", async ({ page }) => {
-    await page.goto("/dashboard/zaujemcovia");
-    await expect(page).toHaveURL(/\/dashboard\/nastavenia\?sekcia=zaujemcovia$/);
-    await page.goto("/dashboard/zaujemcovia?stav=new");
-    await expect(page).toHaveURL(/sekcia=zaujemcovia&stav=new$/);
-  });
-
-  test("bočné menu na počítači: bez Záujemcov aj Výziev; Nastavenia aktívne na záložke", async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 900, "bočný panel je len na počítači");
+  test("Záujemcovia: záložka v Nastaveniach zanikla, starý odkaz presmeruje na stránku (aj s filtrom stavu)", async ({ page }) => {
+    await page.goto("/dashboard/nastavenia");
+    await expect(page.getByRole("tab", { name: "Záujemcovia zo stránky" })).toHaveCount(0);
     await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
+    await expect(page).toHaveURL(/\/dashboard\/zaujemcovia$/);
+    await expect(page.getByTestId("leads-list").or(page.getByTestId("leads-locked"))).toBeVisible();
+    await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia&stav=new");
+    await expect(page).toHaveURL(/\/dashboard\/zaujemcovia\?stav=new$/);
+  });
+
+  test("bočné menu na počítači: bez Záujemcov aj Výziev (hlavná navigácia sa nerozširuje)", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 900, "bočný panel je len na počítači");
+    await page.goto("/dashboard/zaujemcovia");
     const nav = page.getByRole("navigation", { name: "Trénerský dashboard" });
     await expect(nav.getByRole("link", { name: "Výzvy" })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Záujemcovia zo stránky" })).toHaveCount(0);
@@ -122,7 +113,7 @@ test.describe("nastavenia — záložky kategórií", () => {
   test("Záujemcovia: zoznam aj detail nepretečú šírku (320 a 390 px)", async ({ page }) => {
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
+      await page.goto("/dashboard/zaujemcovia");
       await expect(page.getByTestId("leads-list").or(page.getByTestId("leads-locked"))).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `zoznam @${width}`).toBeLessThanOrEqual(width);
       const row = page.getByTestId("lead-row").first();

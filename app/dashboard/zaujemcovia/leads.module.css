@@ -106,6 +106,40 @@
   background: var(--moss-soft);
   color: var(--moss);
 }
+.s_client {
+  background: var(--moss-soft);
+  color: var(--moss);
+  box-shadow: inset 0 0 0 1.5px var(--moss);
+}
+.rowTags {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 46%;
+}
+/* blíži sa automatické zmazanie (GDPR, 12 mesiacov) */
+.deleteSoon {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: right;
+  background: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger-line);
+}
+.deleteOn {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--paper-dim);
+}
+.deleteOnSoon {
+  color: var(--danger);
+}
 .empty {
   margin: 0;
   padding: 18px 4px;
@@ -206,6 +240,43 @@
 /* dotykové ciele ≥ 44 px na telefóne */
 @media (max-width: 640px), (pointer: coarse) {
   .filter {
+    min-height: 44px;
+  }
+}
+
+/* vstup „Záujemcovia zo stránky“ na stránke Klienti */
+.entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.entry:hover {
+  border-color: var(--accent);
+}
+.entry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.entryNew {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .entry {
     min-height: 44px;
   }
 }

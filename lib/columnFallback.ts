@@ -14,6 +14,11 @@ export function isMissingColumnError(e: DbErrorLike | null | undefined): boolean
   return e?.code === "42703" || e?.code === "PGRST204";
 }
 
+/** Neexistujúca funkcia (RPC): Postgres 42883 / PostgREST PGRST202 (funkcia s touto sadou parametrov v schema cache nie je) — migrácia ešte nebehla. */
+export function isMissingFunctionError(e: DbErrorLike | null | undefined): boolean {
+  return e?.code === "42883" || e?.code === "PGRST202";
+}
+
 /**
  * Spustí dopyt s prvým zoznamom stĺpcov; kým chyba hlási chýbajúci stĺpec, skúša ďalšie (kratšie) zoznamy.
  * `level` = index použitého zoznamu (0 = všetky stĺpce existujú). Iná chyba sa vráti hneď (bez ďalších pokusov).

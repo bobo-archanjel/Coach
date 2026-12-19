@@ -176,5 +176,22 @@
       "sendFailed": "Pozvánku sa nepodarilo odoslať. Skús to znova.",
       "unavailable": "Pozvánku sa teraz nedá odoslať. Skús to neskôr."
     }
+  },
+  "leadInvite": {
+    "metaTitle": "Pozvánka od trénera",
+    "headingTrainer": "{trainer} ťa pozýva",
+    "welcome": "Vytvor si účet v appke a jedným klikom sa pripoj k trénerovi.",
+    "joinTitle": "Pripoj sa k trénerovi",
+    "pairedTitle": "Si pripojený/-á",
+    "pairedText": "Tréner ťa už má vo svojich klientoch. Všetko ďalšie nájdeš v appke.",
+    "toPortal": "Prejsť do appky",
+    "invalidTitle": "Táto pozvánka neplatí",
+    "invalidText": "Odkaz je nesprávny, už bol použitý alebo vypršal. Požiadaj svojho trénera o novú pozvánku.",
+    "hasTrainerText": "Už máš trénera. Ak sa chceš pripojiť k inému, najprv zruš súčasné prepojenie v Profile.",
+    "unavailableText": "Tohto trénera sa teraz nedá pripojiť. Požiadaj ho o pomoc.",
+    "notClientText": "Táto pozvánka je pre klientsky účet. Prihlás sa ako klient alebo si vytvor nový účet.",
+    "cardTitle": "Pozvánka od trénera čaká",
+    "cardText": "Dokonči pripojenie k trénerovi — stačí jedno kliknutie.",
+    "cardCta": "Pokračovať k pozvánke"
   }
 }

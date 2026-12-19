@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { intlLocale, type Locale } from "@/lib/i18n/locales";
-import type { LeadStatus } from "@/lib/publicPage/leads";
+import { LEAD_DELETE_WARN_DAYS, canAddLeadAsClient, daysUntilLeadDeletion, leadDeleteDate, type LeadStatus } from "@/lib/publicPage/leads";
 import { mailConfigured } from "@/lib/mail/config";
 import { withColumnFallback } from "@/lib/columnFallback";
 import styles from "@/app/dashboard/dashboard.module.css";
@@ -12,7 +12,8 @@ import { LeadActions } from "./LeadActions";
 
 /* Detail záujemcu: všetko z formulára (len na čítanie), stav, poznámky, pozvánka, zmazanie. Číta sa cez RLS
    — cudzie alebo neexistujúce id = 404. Obsah formulára sa vykresľuje ako obyčajný text (React escapuje).
-   Vybraná služba (service_name) pribudla v 0091 — bez stĺpca sa detail načíta bez nej. */
+   Vybraná služba (service_name) pribudla v 0091, väzba na klienta (client_id, converted_at) v 0104 — bez stĺpcov sa detail
+   načíta bez nich (a tlačidlo „Pridať ako klienta“ sa skryje). Ukazuje verziu súhlasu a dátum automatického zmazania. */
 
 const LEAD_COLS = "id, name, email, phone, goal, experience, availability, message, status, notes, consent_version, consent_at, invited_at, created_at";
 
@@ -34,6 +35,8 @@ interface LeadFull {
   invited_at: string | null;
   created_at: string;
   service_name?: string;
+  client_id?: string | null;
+  converted_at?: string | null;
 }
 
 export default async function ZaujemcaDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -47,7 +50,8 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
   const supabase = await createClient();
   const {
     res: { data, error },
-  } = await withColumnFallback([`${LEAD_COLS}, service_name`, LEAD_COLS], (cols) => supabase.from("trainer_leads").select(cols).eq("id", id).eq("trainer_id", user.id).maybeSingle());
+    level,
+  } = await withColumnFallback([`${LEAD_COLS}, service_name, client_id, converted_at`, `${LEAD_COLS}, service_name`, LEAD_COLS], (cols) => supabase.from("trainer_leads").select(cols).eq("id", id).eq("trainer_id", user.id).maybeSingle());
   if (error || !data) notFound();
   const lead = data as unknown as LeadFull;
 
@@ -60,9 +64,10 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
   const dateFmt = new Intl.DateTimeFormat(intlLocale(locale as Locale), { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bratislava" });
   const dayFmt = new Intl.DateTimeFormat(intlLocale(locale as Locale), { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Bratislava" });
 
+  const daysLeft = daysUntilLeadDeletion(new Date(lead.created_at));
   return (
     <>
-      <BackHead href="/dashboard/nastavenia?sekcia=zaujemcovia" label={t("back")}>
+      <BackHead href="/dashboard/zaujemcovia" label={t("back")}>
         <div className={styles.pageHead}>
           <h1 style={{ overflowWrap: "anywhere" }}>{lead.name}</h1>
           <p>{t("received", { date: dateFmt.format(new Date(lead.created_at)) })}</p>
@@ -109,7 +114,12 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
           </dl>
           <h3 className={l.sectionTitle}>{t("message")}</h3>
           <p className={l.message}>{lead.message || t("noMessage")}</p>
-          <p className={l.consent}>{t("consent", { date: dayFmt.format(new Date(lead.consent_at)), version: lead.consent_version })}</p>
+          <p className={l.consent} data-testid="lead-consent">
+            {t("consent", { date: dayFmt.format(new Date(lead.consent_at)), version: lead.consent_version })}
+          </p>
+          <p className={`${l.deleteOn} ${daysLeft <= LEAD_DELETE_WARN_DAYS ? l.deleteOnSoon : ""}`} data-testid="lead-delete-on">
+            {t("deleteOn", { date: dayFmt.format(leadDeleteDate(new Date(lead.created_at))) })}
+          </p>
         </section>
 
         <LeadActions
@@ -117,6 +127,11 @@ export default async function ZaujemcaDetailPage({ params }: { params: Promise<{
           status={lead.status}
           notes={lead.notes}
           invitedAt={lead.invited_at ? dateFmt.format(new Date(lead.invited_at)) : null}
+          clientId={lead.client_id ?? null}
+          convertedAt={lead.converted_at ? dateFmt.format(new Date(lead.converted_at)) : null}
+          // pred migráciou 0104 (chýba client_id) sa „Pridať ako klienta“ nenabízaj
+          personalInvite={level === 0}
+          canAddClient={level === 0 && canAddLeadAsClient(lead.status, lead.client_id)}
           replyHref={`mailto:${lead.email}`}
           mailReady={mailConfigured()}
         />

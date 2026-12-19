@@ -337,7 +337,7 @@ export function buildAttentionItems(data: AttentionData, locale: Locale = "sk"):
       id: "leads",
       tone: "alert",
       title: t("trainer.newLeads", { count: data.newLeads ?? 0 }),
-      href: "/dashboard/nastavenia?sekcia=zaujemcovia",
+      href: "/dashboard/zaujemcovia",
       links: [],
       markRead: false,
       dismiss: null,

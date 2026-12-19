@@ -93,31 +93,19 @@ test.describe("verejná stránka — aktivácia a záujemcovia (DB)", () => {
     await expect.poll(published, { timeout: 20_000 }).toEqual({ published: false, headline: "Iný nadpis" });
   });
 
-  test("odkaz Záujemcovia prepne záložku — aj opakovane a po ručnom prepnutí", async ({ page }) => {
+  test("odkaz Záujemcovia vedie na stránku záujemcov", async ({ page }) => {
     test.setTimeout(90_000);
-    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
-    const go = async () => {
-      await page.getByTestId("public-page-form").getByRole("link", { name: "Záujemcovia zo stránky" }).click();
-      await expect(tab("Záujemcovia zo stránky")).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
-      await expect(page.getByTestId("leads-list")).toBeVisible();
-      await expect(page).toHaveURL(/sekcia=zaujemcovia/);
-    };
     await page.goto("/dashboard/nastavenia?sekcia=stranka");
-    await go();
-    await tab("Verejná stránka").click();
-    await go();
-    // otvorené rovno na Záujemcoch → ručne na stránku → odkaz späť (adresa serveru sa nezmenila)
-    await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
-    await tab("Verejná stránka").click();
-    await expect(page.getByTestId("public-page-form")).toBeVisible();
-    await go();
+    await page.getByTestId("public-page-form").getByRole("link", { name: "Záujemcovia zo stránky" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/zaujemcovia$/, { timeout: 15_000 });
+    await expect(page.getByTestId("leads-list").or(page.getByTestId("leads-locked"))).toBeVisible();
   });
 
   test("stav záujemcu sa mení v dropdowne a uloží sa; „Pozvaný“ sa nedá vybrať", async ({ page }, info) => {
     await page.goto(`/dashboard/zaujemcovia/${leadId}`);
     const select = page.getByRole("combobox", { name: "Zmeniť stav" });
     await expect(select).toHaveValue("new");
-    await expect(select.locator("option")).toHaveText(["Nový", "Kontaktovaný", "Pozvaný", "Uzavretý"]);
+    await expect(select.locator("option")).toHaveText(["Nový", "Kontaktovaný", "Pozvaný", "Klient", "Uzavretý"]);
     await expect(select.locator('option[value="invited"]')).toBeDisabled();
     await select.selectOption("contacted");
     await expect.poll(async () => (await admin!.from("trainer_leads").select("status").eq("id", leadId).single()).data?.status).toBe("contacted");
