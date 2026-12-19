@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { SectionTabs, type SectionTabItem } from "@/app/components/SectionTabs";
 import { AppLink as Link } from "../../components/AppLink";
@@ -33,15 +34,14 @@ import { trainerSubdomainBase } from "@/lib/publicPage/subdomain";
 import { readSocials } from "@/lib/publicPage/socials";
 import { LockedNotice } from "../LockedFeature";
 import { hasFullPageLook } from "@/lib/publicPage/visibility";
-import { LeadsPanel, type LeadRow } from "../zaujemcovia/LeadsPanel";
-import { isLeadStatus } from "@/lib/publicPage/leads";
 import brandingStyles from "./branding.module.css";
 
 const usdFormat = (v: number) => `$${v.toFixed(v < 1 ? 3 : 2)}`;
 
 export default async function NastaveniaPage({ searchParams }: { searchParams: Promise<{ sekcia?: string; stav?: string }> }) {
   const { sekcia, stav } = await searchParams;
-  const leadsFilter = isLeadStatus(stav) ? stav : "all";
+  // záložka Záujemcovia z Nastavení zanikla — zoznam je stránka /dashboard/zaujemcovia (starý odkaz ostáva funkčný, filter sa zachová)
+  if (sekcia === "zaujemcovia") redirect(`/dashboard/zaujemcovia${stav ? `?stav=${encodeURIComponent(stav)}` : ""}`);
   const supabase = await createClient();
   const [
     {
@@ -132,14 +132,6 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
     return { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady };
   });
 
-  // záujemcovia z verejnej stránky (RLS: len vlastní) — súbežne s ostatnými; pred 0083 tabuľka chýba → error, nie pád
-  // `service_name` pridáva 0091 — bez stĺpca sa zoznam načíta bez vybranej služby
-  const leadsP = user
-    ? withColumnFallback(["id, name, email, goal, status, created_at, service_name", "id, name, email, goal, status, created_at"], (cols) =>
-        supabase.from("trainer_leads").select(cols).eq("trainer_id", user.id).order("created_at", { ascending: false }).limit(300),
-      ).then(({ res: { data, error } }) => ({ rows: (error ? [] : (data ?? [])) as unknown as LeadRow[], error: !!error }))
-    : Promise.resolve({ rows: [] as LeadRow[], error: false });
-
   const siteHost = (() => {
     try {
       return new URL(mailSiteUrl()).host;
@@ -181,7 +173,7 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       ])
     : Promise.resolve([null, null] as const);
 
-  const [tb, tp, tc, { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt], leads, billing] =
+  const [tb, tp, tc, { brandingUnlocked, fullLook, brandingRow, publicInitial, inviteReady }, { welcomeRow, invitesLeft }, [aiUsage, deletionRequestedAt]] =
     await Promise.all([
       getTranslations("branding"),
       getTranslations("publicPage.settings"),
@@ -189,8 +181,6 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
       brandingBlockP,
       commsP,
       usageP,
-      leadsP,
-      billingP,
     ]);
 
   const grid = (children: ReactNode) => <div className={styles.settingsGrid}>{children}</div>;
@@ -318,13 +308,6 @@ export default async function NastaveniaPage({ searchParams }: { searchParams: P
           </div>
         )}
         </>,
-      ),
-    },
-    {
-      id: "zaujemcovia",
-      label: t("tabs.leads"),
-      content: grid(
-        user ? <LeadsPanel rows={leads.rows} error={leads.error} unlocked={!!billing && !billing.state.readOnly} filter={leadsFilter} /> : null,
       ),
     },
     {

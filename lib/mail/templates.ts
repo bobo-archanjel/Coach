@@ -261,6 +261,8 @@ export interface InviteMailInput {
   /** uvítací text z pozvánky trénera (už validovaný, max. 300 znakov); len pri Business */
   welcomeText?: string;
   unsubscribeUrl: string;
+  /** osobný odkaz záujemcu (/pozvanka/z/<token>): „Prijať pozvánku“ + text o pripojení jedným klikom (bez kódu FP) pre všetky tarify */
+  leadInvite?: boolean;
 }
 
 export function renderInviteMail(i: InviteMailInput): RenderedMail {
@@ -275,8 +277,8 @@ export function renderInviteMail(i: InviteMailInput): RenderedMail {
     greeting: i.recipientName ? fmt(m.invite.greeting, { name: i.recipientName }) : m.invite.greetingNoName,
     paragraphs: [fmt(m.invite.intro, { trainer })],
     quote: i.branded && i.welcomeText ? i.welcomeText : undefined,
-    cta: { label: i.branded ? m.invite.ctaBranded : m.invite.ctaDefault, url: i.link },
-    afterCta: [i.branded ? m.invite.stepsBranded : m.invite.stepsDefault, m.invite.ignore],
+    cta: { label: i.branded || i.leadInvite ? m.invite.ctaBranded : m.invite.ctaDefault, url: i.link },
+    afterCta: [i.leadInvite ? m.invite.stepsLead : i.branded ? m.invite.stepsBranded : m.invite.stepsDefault, m.invite.ignore],
     fallbackLink: { label: m.linkFallback, url: i.link },
     reasons: [fmt(m.invite.reason, { trainer })],
     unsubscribe: { label: m.invite.unsubscribe, url: i.unsubscribeUrl },
@@ -362,6 +364,8 @@ export interface LeadMailInput {
   lead: { name: string; email: string; phone: string | null; goal: string; experience: string; availability: string; message: string; service?: string };
   /** odkaz do sekcie Záujemcovia v dashboarde */
   link: string;
+  /** true = záujemca doplnil správu k existujúcemu záujemcovi (iný predmet a nadpis) */
+  followup?: boolean;
 }
 
 /** E-mail trénerovi o novom záujemcovi. Vždy v štýle FitPilot (notifikácia pre trénera, nie pre klienta). */
@@ -378,14 +382,14 @@ export function renderLeadMail(i: LeadMailInput, siteUrl: string): RenderedMail 
   if (i.lead.availability) lines.push(fmt(l.availability, { value: i.lead.availability }));
   const doc: MailDoc = {
     lang: i.locale,
-    preheader: l.preheader,
-    heading: l.heading,
+    preheader: i.followup ? l.followupPreheader : l.preheader,
+    heading: i.followup ? l.followupHeading : l.heading,
     greeting: fmt(l.greeting, { name: cleanLine(i.trainerName) || brand.name }),
-    paragraphs: [fmt(l.intro, { lead: i.lead.name }), lines.join("\n")],
+    paragraphs: [fmt(i.followup ? l.followupIntro : l.intro, { lead: i.lead.name }), lines.join("\n")],
     quote: i.lead.message ? i.lead.message : undefined,
     cta: { label: l.cta, url: i.link },
     afterCta: [l.hint],
     reasons: [l.reason],
   };
-  return finish(doc, brand, fmt(l.subject, { name: cleanHeaderText(i.lead.name, 60) }));
+  return finish(doc, brand, fmt(i.followup ? l.followupSubject : l.subject, { name: cleanHeaderText(i.lead.name, 60) }));
 }

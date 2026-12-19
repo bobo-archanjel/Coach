@@ -64,8 +64,15 @@
   font-size: 16px;
   font-weight: 750;
   text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
   box-shadow: var(--accent-glow);
   transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.16s ease;
+}
+.cta:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .cta:hover {
   filter: brightness(1.04);

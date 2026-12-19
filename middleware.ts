@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
-import { INVITE_COOKIE, inviteCookieOptions, isInviteSlug } from "@/lib/invite/pending";
+import { INVITE_COOKIE, LEAD_INVITE_COOKIE, inviteCookieOptions, isInviteSlug, isLeadToken } from "@/lib/invite/pending";
 import { isHandleShape, isReservedHandle } from "@/lib/publicPage/handle";
 import { buildTrainerPublicUrl, parseTrainerHost, trainerSubdomainBase } from "@/lib/publicPage/subdomain";
 import { siteUrl } from "@/lib/site";
@@ -54,9 +54,19 @@ export async function middleware(request: NextRequest) {
   // Cookie sa nastavuje len pre správny tvar odkazu; či odkaz naozaj platí, rozhoduje stránka
   // (404) a pri spárovaní databáza (claim_invite). Session sa tu netýka — nič nevolá na Auth.
   if (request.nextUrl.pathname.startsWith("/pozvanka/")) {
-    const slug = request.nextUrl.pathname.split("/")[2];
+    const [, , slug, leadToken] = request.nextUrl.pathname.split("/");
     const response = NextResponse.next({ request });
     if (isInviteSlug(slug)) response.cookies.set(INVITE_COOKIE, slug, inviteCookieOptions());
+    // osobná pozvánka záujemcu (/pozvanka/z/<token>, 0104) — rovnaká pamäť „odkiaľ prišiel“, platnosť overí stránka a DB
+    // len pri otvorení stránky (GET) a ak sa hodnota mení: zmena cookie v odpovedi server action („Pripojiť sa“) by
+    // stránku prekreslila — po spárovaní je token neplatný, takže by namiesto úspechu ukázala „neplatná pozvánka“
+    else if (
+      slug === "z" &&
+      isLeadToken(leadToken) &&
+      request.method === "GET" &&
+      request.cookies.get(LEAD_INVITE_COOKIE)?.value !== leadToken
+    )
+      response.cookies.set(LEAD_INVITE_COOKIE, leadToken, inviteCookieOptions());
     return response;
   }
   // Supabase (updateSession) len pre /dashboard a /portal — nikdy pre verejné stránky ani subdomény.
@@ -81,6 +91,7 @@ export const config = {
     "/dashboard/:path*",
     "/portal/:path*",
     "/pozvanka/:slug",
+    "/pozvanka/z/:token",
     "/t/:handle",
     {
       source: "/((?!_next/|_vercel/|brand/|fonts/|wasm/|food-data/|favicon|.*\\.[a-zA-Z0-9]{2,8}$).*)",

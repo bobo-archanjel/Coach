@@ -75,6 +75,15 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-19** — **Záujemcovia → klienti: osobná pozvánka, stav Klient, vlastná stránka záujemcov** (`feature/zaujemcovia-konverzia`, **migrácia `0104_leads_konverzia.sql`**).
+  - Pozvánka záujemcovi má osobný odkaz `/pozvanka/z/<token>` pre všetky tarify (30 dní, v DB len sha256 hash): po registrácii sa pripojí jedným klikom, bez kódu FP-…. Business so značkou, inak neutrálny vzhľad. RPC `claim_lead_invite` (pravidlá ako `claim_invite`); middleware si odkaz pamätá (cookie `fp_lead_invite`) a portál po prihlásení ponúkne návrat.
+  - Nový stav záujemcu **Klient** (len spárovaním): `client_id`, `converted_at`, v detaile „Otvoriť klienta“, filter a odznak v zozname.
+  - „Pridať ako klienta“ v detaile záujemcu: klient bez účtu (cieľ z formulára, e-mail a telefón do súkromnej poznámky trénera); pri pripojení cez pozvánku sa použije ten istý riadok. Pri staršom účte (> 7 dní alebo s dátami) sa nič z dát klienta nemaže, prázdny trénerov riadok sa uprace.
+  - Záujemcovia majú vlastnú stránku `/dashboard/zaujemcovia` so vstupom na stránke Klienti („Záujemcovia zo stránky (N nových)“); záložka v Nastaveniach zrušená, `?sekcia=zaujemcovia` presmeruje. E-mail trénerovi vedie priamo na záujemcu.
+  - Formulár: ten istý e-mail do 24 h = doplnenie správy (max. 3, návštevník vidí bežnú hlášku); nad 10/h alebo 40/deň na trénera sa záujemca uloží bez e-mailu, odmieta sa až nad 60/h alebo 200/deň. Pri súhlase sa ukladá `LEAD_CONSENT_VERSION`.
+  - Detail ukazuje dátum automatického zmazania, zoznam štítok „Zmaže sa o N dní“ (≤ 30 dní).
+  - Test `zaujemcovia-konverzia`; upravené `nastavenia-zalozky`, `public-page`, `stranka-aktivacia`, `stranka-farby`, `zaujemcovia-opravy`.
+
 - **2026-12-17** — **AI generátor tréningov: partia ku každému dňu, AI zhrnutie pokroku pri záložkách** (`feature/ai-treningy-partie`, bez migrácie).
   - AI plán: tréner zvolí počet dní (1–7) a ku každému dňu partiu (push, pull, nohy, horná/dolná časť, celé telo, ruky, hrudník, chrbát, ramená). Predvyplnený návrh podľa počtu dní (`defaultDaySplit`), pri zmene počtu sa ručne zvolené partie zachovajú.
   - Zrušené celoplánové zameranie (vyvážené / viac horná / viac dolná) a voľba „podľa pohlavia“ — viacerí klienti dostanú rovnaké rozdelenie dní, údaje klienta ďalej idú do promptu.

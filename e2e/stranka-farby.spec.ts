@@ -380,7 +380,7 @@ test.describe.serial("farby, zvýraznená služba a služba záujemcu (DB)", () 
     const withId = (rows ?? []).find((r) => r.name === "QA Farby So Službou")!.id as string;
     const withoutId = (rows ?? []).find((r) => r.name === "QA Farby Bez Služby")!.id as string;
 
-    await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
+    await page.goto("/dashboard/zaujemcovia");
     const rowWith = page.getByTestId("lead-row").filter({ hasText: "QA Farby So Službou" });
     await expect(rowWith).toContainText("Osobný tréning");
     const rowWithout = page.getByTestId("lead-row").filter({ hasText: "QA Farby Bez Služby" });

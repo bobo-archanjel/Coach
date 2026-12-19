@@ -77,7 +77,9 @@
       "trainerBusy": "Tréner teraz prijíma veľa správ. Skús to o chvíľu.",
       "duplicate": "Z tejto adresy už trénerovi správa dnes prišla. Ozve sa ti.",
       "unavailable": "Odoslanie sa teraz nepodarilo. Skús to o chvíľu."
-    }
+    },
+    "followupLabel": "Doplnenie",
+    "_consentNote": "POZOR: pri zmene textu súhlasu (lead.consent) zvýš LEAD_CONSENT_VERSION v lib/publicPage/leads.ts — verzia sa ukladá pri každom záujemcovi."
   },
   "settings": {
     "title": "Verejná stránka",
@@ -208,7 +210,8 @@
       "new": "Nový",
       "contacted": "Kontaktovaný",
       "invited": "Pozvaný",
-      "closed": "Uzavretý"
+      "closed": "Uzavretý",
+      "client": "Klient"
     },
     "setStatus": "Zmeniť stav",
     "received": "Prišlo {date}",
@@ -220,7 +223,7 @@
     "availability": "Kedy sa hodí",
     "message": "Správa",
     "noMessage": "Bez správy.",
-    "consent": "Súhlas so spracovaním údajov: {date} (podmienky z {version})",
+    "consent": "Súhlas so spracovaním údajov: {date} (znenie súhlasu: {version})",
     "reply": "Odpísať e-mailom",
     "notes": "Tvoje poznámky",
     "notesHint": "Vidíš ich len ty. Max. {max} znakov.",
@@ -257,8 +260,27 @@
       "hourLimit": "Dosiahol/-a si hodinový limit pozvánok.",
       "dayLimit": "Dosiahol/-a si denný limit pozvánok.",
       "globalLimit": "Odosielanie pozvánok je dočasne pozastavené. Skús to neskôr.",
-      "sendFailed": "Pozvánku sa nepodarilo odoslať."
-    }
+      "sendFailed": "Pozvánku sa nepodarilo odoslať.",
+      "addClientFailed": "Klienta sa nepodarilo pridať.",
+      "alreadyClient": "Záujemca už má klienta alebo je klient.",
+      "inviteIsClient": "Záujemca je už klient — pozvánka sa neposiela."
+    },
+    "deleteOn": "Automaticky sa zmaže {date}",
+    "deleteSoon": "{count, plural, =0 {Zmaže sa dnes} one {Zmaže sa o # deň} few {Zmaže sa o # dni} other {Zmaže sa o # dní}}",
+    "openClient": "Otvoriť klienta",
+    "addClient": "Pridať ako klienta",
+    "addingClient": "Pridávam…",
+    "addClientHint": "Vytvorí sa klient bez účtu s údajmi záujemcu. Keď sa záujemca zaregistruje cez tvoju pozvánku, pripojí sa k tomuto klientovi.",
+    "clientAdded": "Klient je pridaný.",
+    "isClient": "Záujemca je tvoj klient.",
+    "convertedAt": "Spárovaný {date}",
+    "inviteLinkHint": "Záujemca dostane e-mail s osobným odkazom — po registrácii sa jedným klikom pripojí k tebe.",
+    "inviteDoneClient": "Pozvánka sa už neposiela — záujemca je klient.",
+    "entry": "Záujemcovia zo stránky",
+    "entryNew": "{count, plural, one {# nový} few {# noví} other {# nových}}",
+    "filtersAria": "Filter stavu záujemcov",
+    "clientNote": "Z verejnej stránky (záujemca).\nE-mail: {email}\nTelefón: {phone}",
+    "backToClients": "Späť na klientov"
   },
   "preview": {
     "back": "Späť do nastavení",

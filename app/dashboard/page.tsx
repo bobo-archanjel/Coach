@@ -18,6 +18,7 @@ import { digestDismissKey, lateDismissKey, ONBOARDING_DISMISS_KEY } from "@/lib/
 import { DismissibleNotice, LateAlertPanel } from "./DashboardNotices";
 import { pluralSk } from "@/lib/portal/streak"; // i18n: len DEV náhľad
 import styles from "@/app/dashboard/dashboard.module.css";
+import leadsStyles from "./zaujemcovia/leads.module.css";
 
 /**
  * Údaje na karty klientov (feature/klienti-karty): tréningové plány trénera (bez skrytých
@@ -271,7 +272,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   // Nezávislé dopyty — zoznam klientov nepotrebuje neprečítané správy (a naopak,
   // RLS scopuje messages na klientov tohto trénera samo) — paralelne.
-  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed, { count: planCount }, safetyAlerts] = await Promise.all([
+  const [{ clients, lateStatus, cards }, { data: unreadRows }, healthDigest, dismissed, { count: planCount }, safetyAlerts, leadsTotal, leadsNew, tl] = await Promise.all([
     supabase
       .from("clients")
       .select("id, full_name, goal, created_at, paired_at, ended_at, deletion_requested_at, active_plan_id")
@@ -295,6 +296,10 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     // onboarding krok 2: stačí rozpracovaný plán (aj koncept) — meškanie počíta len zverejnené
     supabase.from("workout_plans").select("id", { count: "exact", head: true }).eq("trainer_id", user.id).is("edit_of", null),
     getSafetyAlerts(supabase, user.id),
+    // záujemcovia z verejnej stránky → vstup „Záujemcovia zo stránky (N nových)“ pri nadpise (pred 0083 tabuľka chýba → bez vstupu)
+    supabase.from("trainer_leads").select("id", { count: "exact", head: true }).eq("trainer_id", user.id),
+    supabase.from("trainer_leads").select("id", { count: "exact", head: true }).eq("trainer_id", user.id).eq("status", "new"),
+    getTranslations("publicPage.leads"),
   ]);
   const unread = new Map<string, number>();
   for (const r of unreadRows ?? []) unread.set(r.client_id, (unread.get(r.client_id) ?? 0) + 1);
@@ -383,6 +388,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       <div className={styles.pageHead}>
         <h1>{t("title")}</h1>
         <p>{t("countInCare", { count: clients?.length ?? 0 })}</p>
+        {!leadsTotal.error && (leadsTotal.count ?? 0) > 0 && (
+          <Link href="/dashboard/zaujemcovia" className={leadsStyles.entry} data-testid="leads-entry">
+            {tl("entry")}
+            {(leadsNew.count ?? 0) > 0 && <span className={leadsStyles.entryNew}>{tl("entryNew", { count: leadsNew.count ?? 0 })}</span>}
+          </Link>
+        )}
       </div>
 
       {!onboardingDone && !dismissed.has(ONBOARDING_DISMISS_KEY) && (
