@@ -11,6 +11,13 @@ export const INVITE_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
 const SLUG_RE = /^[a-f0-9]{20}$/;
 
+/* Osobná pozvánka záujemcu (/pozvanka/z/<token>, 0104): token = 32 náhodných bajtov v base64url (43 znakov).
+   Návšteva uloží token do cookie `fp_lead_invite`, aby portál po registrácii ponúkol návrat na pozvánku. */
+export const LEAD_INVITE_COOKIE = "fp_lead_invite";
+export const LEAD_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+export const isLeadToken = (value: unknown): value is string => typeof value === "string" && LEAD_TOKEN_RE.test(value);
+export const parseLeadInviteCookie = (value: string | null | undefined): string | null => (isLeadToken(value) ? value : null);
+
 /** Odkaz pozvánky = 20 malých hex znakov (80 bitov, 0075). */
 export function isInviteSlug(value: unknown): value is string {
   return typeof value === "string" && SLUG_RE.test(value);

@@ -281,10 +281,11 @@ export function dashboardSkeleton(pathname: string, thread = false): ReactNode {
       return <Calendar />;
     case "sablony":
       return <Templates />;
-    // zoznam záujemcov je záložka Nastavení (stránka tam presmeruje)
     case "nastavenia":
-    case "zaujemcovia":
       return a ? <Cards /> : <Settings />;
+    // zoznam záujemcov (vstup z Klientov) a detail záujemcu
+    case "zaujemcovia":
+      return <Cards />;
     case "predplatne":
       return <Subscription />;
     case "analytika":

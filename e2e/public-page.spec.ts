@@ -330,7 +330,7 @@ test.describe("limity odosielania formulára", () => {
 
   test("pod limitmi je ok", () => {
     expect(decideLeadSubmit(zero)).toBe("ok");
-    expect(decideLeadSubmit({ ipHour: L.perIpHour - 1, ipDay: L.perIpDay - 1, trainerHour: L.perTrainerHour - 1, trainerDay: L.perTrainerDay - 1, emailInWindow: 0 })).toBe("ok");
+    expect(decideLeadSubmit({ ipHour: L.perIpHour - 1, ipDay: L.perIpDay - 1, trainerHour: L.perTrainerHourQuiet - 1, trainerDay: L.perTrainerDayQuiet - 1, emailInWindow: 0 })).toBe("ok");
   });
 
   test("každý limit zvlášť", () => {
@@ -338,11 +338,11 @@ test.describe("limity odosielania formulára", () => {
     expect(decideLeadSubmit({ ...zero, ipDay: L.perIpDay })).toBe("ip_day");
     expect(decideLeadSubmit({ ...zero, trainerHour: L.perTrainerHour })).toBe("trainer_hour");
     expect(decideLeadSubmit({ ...zero, trainerDay: L.perTrainerDay })).toBe("trainer_day");
-    expect(decideLeadSubmit({ ...zero, emailInWindow: 1 })).toBe("duplicate");
+    expect(decideLeadSubmit({ ...zero, emailInWindow: 1 + L.maxFollowups })).toBe("duplicate");
   });
 
-  test("poradie: duplicita → IP hodina → IP deň → tréner hodina → tréner deň (ako v SQL)", () => {
-    const all = { ipHour: 99, ipDay: 99, trainerHour: 99, trainerDay: 99, emailInWindow: 1 };
+  test("poradie: duplicita (po vyčerpaní doplnení) → IP hodina → IP deň → tréner hodina → tréner deň (ako v SQL)", () => {
+    const all = { ipHour: 999, ipDay: 999, trainerHour: 999, trainerDay: 999, emailInWindow: 1 + L.maxFollowups };
     expect(decideLeadSubmit(all)).toBe("duplicate");
     expect(decideLeadSubmit({ ...all, emailInWindow: 0 })).toBe("ip_hour");
     expect(decideLeadSubmit({ ...all, emailInWindow: 0, ipHour: 0 })).toBe("ip_day");
@@ -362,8 +362,8 @@ test.describe("limity odosielania formulára", () => {
 // ------------------------------------------------------------------ stavy záujemcu
 
 test.describe("stavy záujemcu", () => {
-  test("štyri stavy", () => {
-    expect([...LEAD_STATUSES]).toEqual(["new", "contacted", "invited", "closed"]);
+  test("päť stavov (klient pribúda s 0104)", () => {
+    expect([...LEAD_STATUSES]).toEqual(["new", "contacted", "invited", "client", "closed"]);
     expect(isLeadStatus("new")).toBe(true);
     expect(isLeadStatus("deleted")).toBe(false);
     expect(isLeadStatus(null)).toBe(false);
@@ -635,7 +635,7 @@ test.describe("notifikácie a texty", () => {
     expect(attentionTotal(data)).toBe(3);
     const items = buildAttentionItems(data, "sk");
     const item = items.find((i) => i.id === "leads");
-    expect(item?.href).toBe("/dashboard/nastavenia?sekcia=zaujemcovia");
+    expect(item?.href).toBe("/dashboard/zaujemcovia");
     expect(item?.title).toContain("3");
     expect(buildAttentionItems({ unread: 0, late: [], digest: null, newLeads: 0 }, "sk")).toEqual([]);
     expect(attentionTotal({ unread: 0, late: [], digest: null })).toBe(0);

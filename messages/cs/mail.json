@@ -16,7 +16,8 @@
     "stepsDefault": "Po registraci najdeš v Profilu svůj kód (FP-…). Pošli ho trenérovi a ten tě přidá.",
     "ignore": "Pokud jsi tuto pozvánku nečekal/a, e-mail ignoruj — bez registrace se nic nestane.",
     "reason": "Tento e-mail ti poslal(a) {trainer} přes FitPilot. Když odpovíš, odpověď dostane přímo on/ona.",
-    "unsubscribe": "Nechci dostávat pozvánky přes FitPilot"
+    "unsubscribe": "Nechci dostávat pozvánky přes FitPilot",
+    "stepsLead": "Po registraci se jedním kliknutím připojíš k trenérovi."
   },
   "weekly": {
     "subject": "Tvůj týden: {range}",
@@ -71,7 +72,12 @@
       "beginner": "začátečník",
       "intermediate": "mírně pokročilý",
       "advanced": "pokročilý"
-    }
+    },
+    "followupSubject": "Zájemce doplnil zprávu: {name}",
+    "followupPreheader": "Zájemce z tvé veřejné stránky napsal další zprávu.",
+    "followupHeading": "Zájemce doplnil zprávu",
+    "followupIntro": "{lead} doplnil/-a zprávu ke svému formuláři na tvé veřejné stránce.",
+    "followupMessage": "Doplněná zpráva:"
   },
   "unsubscribe": {
     "title": "Odhlášení z e-mailů",

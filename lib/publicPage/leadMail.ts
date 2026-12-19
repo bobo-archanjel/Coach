@@ -5,15 +5,22 @@ import { buildFrom, buildMessage, buildReplyTo } from "@/lib/mail/message";
 import { renderLeadMail } from "@/lib/mail/templates";
 import { sendMail } from "@/lib/mail/transport";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import type { LeadInput } from "./leads";
+import { leadMailLink, type LeadInput } from "./leads";
 
 /**
  * E-mail trénerovi o novom záujemcovi (adresa z jeho účtu). Bez nastaveného SMTP je to zalogovaný no-op
  * (sendMail), nikdy nevyhodí výnimku — záujemca je v tom čase už uložený, e-mail je len bonus k zvončeku.
- * Počet e-mailov je prirodzene ohraničený limitmi formulára (reserve_lead_submit: max. 10/hod a 40/deň na trénera).
+ * Počet e-mailov ohraničuje mäkký limit formulára (reserve_lead_submit: nad 10/hod alebo 40/deň na trénera sa e-mail už
+ * neposiela — záujemca sa uloží a zvonček ho ukáže; volajúci to rozhoduje cez `ok_quiet`).
+ * `opts.leadId` = odkaz vedie rovno na detail záujemcu (inak na zoznam); `opts.followup` = doplnenie správy.
  * Odpoveď (Reply-To) ide priamo záujemcovi. `service` = služba vybraná vo formulári (už overená, inak prázdna).
  */
-export async function sendLeadNotification(admin: SupabaseClient, trainerId: string, lead: LeadInput & { service?: string }): Promise<void> {
+export async function sendLeadNotification(
+  admin: SupabaseClient,
+  trainerId: string,
+  lead: LeadInput & { service?: string },
+  opts: { leadId?: string | null; followup?: boolean } = {},
+): Promise<void> {
   try {
     const cfg = getSmtpConfig();
     if (!cfg) return;
@@ -27,7 +34,7 @@ export async function sendLeadNotification(admin: SupabaseClient, trainerId: str
     const locale: Locale = isLocale(localeRaw) ? localeRaw : "sk";
     const site = mailSiteUrl();
     const rendered = renderLeadMail(
-      { locale, trainerName: ((profile as { full_name?: string | null } | null)?.full_name ?? "").trim(), lead, link: `${site}/dashboard/zaujemcovia` },
+      { locale, trainerName: ((profile as { full_name?: string | null } | null)?.full_name ?? "").trim(), lead, link: leadMailLink(site, opts.leadId), followup: opts.followup === true },
       site,
     );
     const message = buildMessage({

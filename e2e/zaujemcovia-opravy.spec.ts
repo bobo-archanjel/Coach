@@ -90,8 +90,8 @@ test.describe("záujemcovia: opravy (reálna DB)", () => {
     expect(sufBox!.x).toBeGreaterThan(inputBox!.x); // suffix je vpravo od poľa
     await page.locator("#pp-handle").locator("xpath=ancestor::div[1]").scrollIntoViewIfNeeded();
     await shot(page, `handle-${page.viewportSize()!.width}${process.env.ZS_DARK ? "-dark" : ""}`);
-    await page.goto("/dashboard/nastavenia?sekcia=zaujemcovia");
-    await expect(page.getByRole("tab", { name: "Záujemcovia zo stránky" })).toHaveAttribute("aria-selected", "true");
+    await page.goto("/dashboard/zaujemcovia");
+    await expect(page.getByTestId("leads-list")).toBeVisible();
     await shot(page, `nav-zaujemcovia-${page.viewportSize()!.width}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);

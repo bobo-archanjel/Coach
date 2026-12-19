@@ -49,7 +49,12 @@ export async function loadInviteQuota(admin: SupabaseClient, trainerId: string):
   return remainingInvites({ hour: rows.filter((r) => Date.parse(r.sent_at) > hourAgo).length, day: rows.length });
 }
 
-export async function sendInviteEmail(admin: SupabaseClient, trainer: InviteTrainer, rawEmail: unknown, rawName: unknown): Promise<InviteResult> {
+/** Voliteľné nastavenia pozvánky. `leadPath` = osobný odkaz záujemcu (/pozvanka/z/<token>) — pre VŠETKY tarify, značka (logo, farby, uvítací text) len pri Business. */
+export interface InviteOptions {
+  leadPath?: string;
+}
+
+export async function sendInviteEmail(admin: SupabaseClient, trainer: InviteTrainer, rawEmail: unknown, rawName: unknown, opts: InviteOptions = {}): Promise<InviteResult> {
   const cfg = getSmtpConfig();
   const secret = getMailSecret();
   if (!cfg || !secret) return { ok: false, code: "notConfigured" };
@@ -95,12 +100,14 @@ export async function sendInviteEmail(admin: SupabaseClient, trainer: InviteTrai
       admin.from("profiles").select("locale").eq("id", trainer.id).maybeSingle(),
     ]);
     const slug = (tb.data as { invite_slug: string | null } | null)?.invite_slug ?? null;
-    const branded = trainer.business && !!slug && /^[a-f0-9]{20}$/.test(slug);
+    const leadLink = typeof opts.leadPath === "string" && opts.leadPath.startsWith("/pozvanka/z/") ? opts.leadPath : null;
+    // osobný odkaz záujemcu funguje pre každú tarifu; značka sa použije len pri Business
+    const branded = leadLink ? trainer.business : trainer.business && !!slug && /^[a-f0-9]{20}$/.test(slug);
     const localeRaw = (profile.data as { locale?: string } | null)?.locale;
     const locale: Locale = isLocale(localeRaw) ? localeRaw : "sk";
     const brand = mailBrandFrom(branding, site);
 
-    const link = branded ? `${site}/pozvanka/${slug}` : `${site}/prihlasenie#register`;
+    const link = leadLink ? `${site}${leadLink}` : branded ? `${site}/pozvanka/${slug}` : `${site}/prihlasenie#register`;
     const unsubscribeUrl = `${site}/api/mail/unsubscribe?t=${encodeURIComponent(signUnsubToken({ k: "invite", s: hash, l: locale }, secret))}`;
     const rendered = renderInviteMail({
       locale,
@@ -111,6 +118,7 @@ export async function sendInviteEmail(admin: SupabaseClient, trainer: InviteTrai
       branded,
       welcomeText: branding?.welcomeText || undefined,
       unsubscribeUrl,
+      leadInvite: leadLink !== null,
     });
     const message = buildMessage({
       from: buildFrom(brand.isTrainerBrand ? brand.name : null, cfg.fromAddress),

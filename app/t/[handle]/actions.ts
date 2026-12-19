@@ -6,19 +6,31 @@
 // atómové limity v DB (reserve_lead_submit: IP, tréner, duplicita) a až potom zápis cez service role
 // (na trainer_leads nie je žiadna INSERT politika pre anon/authenticated). Voliteľne vybraná služba sa
 // uloží len ako presný názov jednej zo služieb trénera (resolveLeadService), inak bez služby.
+// Tá istá adresa tomu istému trénerovi do 24 h = doplnenie správy k pôvodnému záujemcovi (návštevník vidí rovnakú
+// úspešnú hlášku — nič sa neprezradí); nad mäkkým limitom trénera sa záujemca uloží, ale e-mail sa nepošle (0104).
 
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
-import { isMissingColumnError } from "@/lib/columnFallback";
+import { isMissingColumnError, isMissingFunctionError } from "@/lib/columnFallback";
 import { allowWithinWindow } from "@/lib/rateLimitMemory";
 import { isHoneypotTripped } from "@/lib/turnstile";
 import { verifyTurnstile } from "@/lib/turnstileVerify";
-import { TERMS_VERSION } from "@/lib/legal/terms";
 import { isHandleShape } from "@/lib/publicPage/handle";
-import { LEAD_SUBMIT_LIMITS, resolveLeadService, validateLead, type LeadSubmitDecision } from "@/lib/publicPage/leads";
+import {
+  LEAD_CONSENT_VERSION,
+  LEAD_SUBMIT_LIMITS,
+  appendFollowup,
+  isFollowupDecision,
+  isLeadStatus,
+  isQuietDecision,
+  resolveLeadService,
+  statusAfterFollowup,
+  validateLead,
+  type LeadSubmitDecision,
+} from "@/lib/publicPage/leads";
 import { clientIp, hashValue } from "@/lib/publicPage/ip";
 import { sendLeadNotification } from "@/lib/publicPage/leadMail";
 
@@ -27,7 +39,7 @@ export interface LeadFormState {
   sent: boolean;
 }
 
-const DECISION_KEY: Record<Exclude<LeadSubmitDecision, "ok">, string> = {
+const DECISION_KEY: Record<Exclude<LeadSubmitDecision, "ok" | "ok_quiet" | "followup" | "followup_quiet">, string> = {
   duplicate: "duplicate",
   ip_hour: "tooMany",
   ip_day: "tooMany",
@@ -89,28 +101,90 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
   if (typeof trainerId !== "string") return { error: t("unavailable"), sent: false };
 
   const ipHash = hashValue("ip", ip);
-  const { data: reserved, error: resErr } = await admin.rpc("reserve_lead_submit", {
+  const emailHash = hashValue("email", parsed.value.email);
+  const L = LEAD_SUBMIT_LIMITS;
+  const reserve = await admin.rpc("reserve_lead_submit", {
     p_trainer: trainerId,
     p_ip_hash: ipHash,
-    p_email_hash: hashValue("email", parsed.value.email),
-    p_ip_hour_limit: LEAD_SUBMIT_LIMITS.perIpHour,
-    p_ip_day_limit: LEAD_SUBMIT_LIMITS.perIpDay,
-    p_trainer_hour_limit: LEAD_SUBMIT_LIMITS.perTrainerHour,
-    p_trainer_day_limit: LEAD_SUBMIT_LIMITS.perTrainerDay,
-    p_email_cooldown_hours: LEAD_SUBMIT_LIMITS.emailCooldownHours,
+    p_email_hash: emailHash,
+    p_email: parsed.value.email,
+    p_ip_hour_limit: L.perIpHour,
+    p_ip_day_limit: L.perIpDay,
+    p_trainer_hour_quiet: L.perTrainerHourQuiet,
+    p_trainer_day_quiet: L.perTrainerDayQuiet,
+    p_trainer_hour_hard: L.perTrainerHour,
+    p_trainer_day_hard: L.perTrainerDay,
+    p_email_cooldown_hours: L.emailCooldownHours,
+    p_max_followups: L.maxFollowups,
   });
+  let reserved = reserve.data as unknown;
+  let resErr = reserve.error;
+  if (resErr && isMissingFunctionError(resErr)) {
+    // pred migráciou 0104: staré správanie (jeden limit na trénera = mäkké hodnoty, duplicita = chyba, bez doplnenia)
+    ({ data: reserved, error: resErr } = await admin.rpc("reserve_lead_submit", {
+      p_trainer: trainerId,
+      p_ip_hash: ipHash,
+      p_email_hash: emailHash,
+      p_ip_hour_limit: L.perIpHour,
+      p_ip_day_limit: L.perIpDay,
+      p_trainer_hour_limit: L.perTrainerHourQuiet,
+      p_trainer_day_limit: L.perTrainerDayQuiet,
+      p_email_cooldown_hours: L.emailCooldownHours,
+    }));
+  }
   if (resErr) {
     console.error("publicPage.submitLead reserve:", resErr.message);
     return { error: t("unavailable"), sent: false };
   }
-  const row = (Array.isArray(reserved) ? reserved[0] : reserved) as { status: string; attempt_id: string | null } | null;
+  const row = (Array.isArray(reserved) ? reserved[0] : reserved) as { status: LeadSubmitDecision; attempt_id: string | null; lead_id?: string | null } | null;
   if (!row) return { error: t("unavailable"), sent: false };
-  if (row.status !== "ok" || !row.attempt_id) {
-    const key = DECISION_KEY[row.status as Exclude<LeadSubmitDecision, "ok">];
+  const decision = row.status;
+  const accepted = decision === "ok" || decision === "ok_quiet" || decision === "followup" || decision === "followup_quiet";
+  if (!accepted || !row.attempt_id) {
+    const key = DECISION_KEY[decision as keyof typeof DECISION_KEY];
     return { error: t((key ?? "unavailable") as "unavailable"), sent: false };
   }
-
+  const attemptId = row.attempt_id;
   const v = parsed.value;
+  const failed = async (msg: string): Promise<LeadFormState> => {
+    console.error("publicPage.submitLead:", msg);
+    // rezervácia limitu sa vráti, nech chyba servera nepripraví návštevníka o pokus
+    await admin.from("trainer_lead_attempts").delete().eq("id", attemptId);
+    return { error: t("unavailable"), sent: false };
+  };
+
+  // ---- doplnenie správy k existujúcemu záujemcovi
+  if (isFollowupDecision(decision)) {
+    const leadId = row.lead_id;
+    if (!leadId) return failed("followup without lead_id");
+    const tl = await getTranslations("publicPage.lead");
+    let updated = false;
+    for (let attempt = 0; attempt < 2 && !updated; attempt++) {
+      const { data: cur, error: curErr } = await admin.from("trainer_leads").select("message, status, service_name").eq("id", leadId).eq("trainer_id", trainerId).maybeSingle();
+      if (curErr && isMissingColumnError(curErr)) break;
+      if (curErr || !cur) return failed(`followup read: ${curErr?.message ?? "missing"}`);
+      const joined = appendFollowup(String(cur.message ?? ""), v.message, new Date(), tl("followupLabel"));
+      if (joined === cur.message) {
+        updated = true; // prázdne doplnenie — nič sa nemení (pokus sa započítal)
+        break;
+      }
+      const status = isLeadStatus(cur.status) ? cur.status : "new";
+      const next = statusAfterFollowup(status);
+      const patch: Record<string, unknown> = { message: joined };
+      if (next !== status) Object.assign(patch, { status: next, status_changed_at: new Date().toISOString() });
+      // optimistická kontrola: medzitým sa správa nezmenila (súbežné doplnenie)
+      const { data: done, error: upErr } = await admin.from("trainer_leads").update(patch).eq("id", leadId).eq("message", cur.message).select("id");
+      if (upErr) return failed(`followup update: ${upErr.message}`);
+      updated = (done?.length ?? 0) > 0;
+      if (updated && !isQuietDecision(decision) && v.message) {
+        after(() => sendLeadNotification(admin, trainerId, { ...v, service: String(cur.service_name ?? "") }, { leadId, followup: true }));
+      }
+    }
+    if (!updated) return failed("followup conflict");
+    return { error: null, sent: true };
+  }
+
+  // ---- nový záujemca
   const service = await pickedService(admin, trainerId, formData.get("service"));
   const lead = {
     trainer_id: trainerId,
@@ -121,22 +195,21 @@ export async function submitLeadAction(_prev: LeadFormState, formData: FormData)
     experience: v.experience,
     availability: v.availability,
     message: v.message,
-    consent_version: TERMS_VERSION,
+    consent_version: LEAD_CONSENT_VERSION,
     consent_at: new Date().toISOString(),
     ip_hash: ipHash,
   };
   const withService: Record<string, unknown> = service ? { ...lead, service_name: service } : lead;
-  let { error: insErr } = await admin.from("trainer_leads").insert(withService);
+  const insert = (rec: Record<string, unknown>) => admin.from("trainer_leads").insert(rec).select("id").single();
+  let { data: created, error: insErr } = await insert(withService);
   // pred migráciou 0091 stĺpec service_name chýba → záujemca sa uloží bez služby (nesmie sa stratiť)
-  if (insErr && service && isMissingColumnError(insErr)) ({ error: insErr } = await admin.from("trainer_leads").insert(lead));
-  if (insErr) {
-    console.error("publicPage.submitLead insert:", insErr.message);
-    // rezervácia limitu sa vráti, nech chyba servera nepripraví návštevníka o pokus
-    await admin.from("trainer_lead_attempts").delete().eq("id", row.attempt_id);
-    return { error: t("unavailable"), sent: false };
-  }
+  if (insErr && service && isMissingColumnError(insErr)) ({ data: created, error: insErr } = await insert(lead));
+  if (insErr || !created) return failed(`insert: ${insErr?.message ?? "no row"}`);
 
-  // e-mail trénerovi až po odoslaní odpovede (zvonček v appke berie počet z DB, e-mail je bonus)
-  after(() => sendLeadNotification(admin, trainerId, { ...v, service }));
+  // e-mail trénerovi až po odoslaní odpovede (zvonček v appke berie počet z DB, e-mail je bonus); nad mäkkým limitom bez e-mailu
+  if (!isQuietDecision(decision)) {
+    const leadId = (created as { id?: string }).id ?? null;
+    after(() => sendLeadNotification(admin, trainerId, { ...v, service }, { leadId }));
+  }
   return { error: null, sent: true };
 }

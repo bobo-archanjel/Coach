@@ -16,7 +16,7 @@ import styles from "./dashboard.module.css";
 
 // Poradie v menu (aj v spodnej lište na mobile): Správy hneď za Jedálničkami (feature/builder-cleanup).
 const NAV_ITEMS: { href: string; label: "clients" | "plans" | "mealPlans" | "calendar" | "templates" | "messages"; icon: NavIconName; tour: string | null; match: (p: string) => boolean }[] = [
-  { href: "/dashboard", label: "clients", icon: "users", tour: "nav-clients", match: (p: string) => p === "/dashboard" || p.startsWith("/dashboard/klienti") || p.startsWith("/dashboard/vyzvy") },
+  { href: "/dashboard", label: "clients", icon: "users", tour: "nav-clients", match: (p: string) => p === "/dashboard" || p.startsWith("/dashboard/klienti") || p.startsWith("/dashboard/vyzvy") || p.startsWith("/dashboard/zaujemcovia") },
   { href: "/dashboard/treningy", label: "plans", icon: "dumbbell", tour: "nav-treningy", match: (p: string) => p.startsWith("/dashboard/treningy") },
   { href: "/dashboard/jedalnicky", label: "mealPlans", icon: "utensils", tour: "nav-vyziva", match: (p: string) => p.startsWith("/dashboard/jedalnicky") },
   { href: "/dashboard/spravy", label: "messages", icon: "message", tour: "nav-spravy", match: (p: string) => p.startsWith("/dashboard/spravy") },
@@ -45,8 +45,7 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
-  // Záujemcovia (zoznam aj detail) sú záložka Nastavení
-  const settingsActive = pathname.startsWith("/dashboard/nastavenia") || pathname.startsWith("/dashboard/zaujemcovia");
+  const settingsActive = pathname.startsWith("/dashboard/nastavenia");
   // počet zo servera (layout), kým zvonček nenačíta novší — potom naživo (nová správa, prečítané)
   const unread = useLiveUnread(unreadCount)?.total ?? unreadCount;
 
