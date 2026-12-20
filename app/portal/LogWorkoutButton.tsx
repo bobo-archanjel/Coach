@@ -7,6 +7,8 @@ import type { PortalExercise } from "@/lib/portal/types";
 import type { ExerciseHistory } from "@/lib/gamification/progression";
 import { finishWorkoutAction, type ActionState } from "./actions";
 import { publishWorkoutProgress } from "./workoutProgress";
+import { findIncompleteSets, removeEmptyIncomplete } from "@/lib/workouts/incompleteSets";
+import { IncompleteNotice, focusFirstIncomplete } from "./IncompleteNotice";
 import styles from "./portal.module.css";
 import {
   WORKOUT_STARTED_EVENT,
@@ -106,6 +108,11 @@ export function LogWorkoutButton({
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(finishWorkoutAction, initialState);
   const [showInvalid, setShowInvalid] = useState(false);
+  // pokus o ukončenie s neúplnými sériami → scroll/fokus na prvú (po vykreslení rozbalených cvikov)
+  const [attemptTick, setAttemptTick] = useState(0);
+  useEffect(() => {
+    if (attemptTick > 0) focusFirstIncomplete();
+  }, [attemptTick]);
 
   // Esc zavrie potvrdenie (= "Pokračovať", nie "Ukončiť") — bezpečný default pre
   // klávesnicu, rovnaké správanie ako panel stopiek.
@@ -163,9 +170,19 @@ export function LogWorkoutButton({
   const allExercises = formExercises(exercises, values);
   const emptyNames = summary.emptyExercises.map((i) => allExercises[i]?.name).filter(Boolean);
 
+  // neúplné série (bez opakovaní / bez váhy pri cviku s váhou) — pred ukončením ich klient doplní alebo odstráni
+  const incomplete = findIncompleteSets(allExercises, values.rows);
+  const emptyIncomplete = incomplete.filter((s) => s.empty).length;
+
   const askFinish = () => {
-    if (summary.invalidCount > 0) {
+    if (summary.invalidCount > 0 || incomplete.length > 0) {
       setShowInvalid(true);
+      if (incomplete.length > 0) {
+        // zbalený cvik s neúplnou sériou sa rozbalí, nech je pole vidieť
+        const hidden = new Set(incomplete.map((s) => s.exIdx));
+        setValues((v) => ({ ...v, collapsed: (v.collapsed ?? []).filter((i) => !hidden.has(i)) }));
+        setAttemptTick((n) => n + 1);
+      }
       return;
     }
     setConfirmOpen(true);
@@ -180,7 +197,14 @@ export function LogWorkoutButton({
       {/* čas štartu pre „Tréning v číslach“ (server ho overí: 1–360 min) */}
       <input type="hidden" name="started_at" value={getWorkoutStartedAt(dayId) ?? ""} readOnly />
 
-      <WorkoutSetsFields exercises={exercises} values={values} onChange={setValues} showInvalid={showInvalid} checkable hints={hints} />
+      <IncompleteNotice
+        count={incomplete.length}
+        attempted={showInvalid}
+        emptyCount={emptyIncomplete}
+        mode="finish"
+        onRemoveEmpty={() => setValues((v) => ({ ...v, rows: removeEmptyIncomplete(v.rows, findIncompleteSets(formExercises(exercises, v), v.rows)) }))}
+      />
+      <WorkoutSetsFields exercises={exercises} values={values} onChange={setValues} showInvalid={showInvalid} checkable hints={hints} requireComplete />
 
       <button
         type="button"

@@ -370,6 +370,10 @@ export async function finishWorkoutAction(_prevState: ActionState, formData: For
   }
   // Predtým sa neplatný vstup ticho zahodil/orezal a uložil — dnes by ostal zamknutý.
   if (entries === null) return { error: await tErr("client.invalidSetValue") };
+  // Séria bez opakovaní (cvik na čas: bez sekúnd) kazí štatistiku — obrana, keby klient poslal starý formulár.
+  if (entries.some((e) => e.sets.some((x) => x.reps === null && x.durationS == null && x.distanceM == null))) {
+    return { error: await tErr("client.incompleteSet") };
+  }
 
   const rpeRaw = Number(formData.get("rpe"));
   const rpe = Number.isInteger(rpeRaw) && rpeRaw >= 1 && rpeRaw <= 10 ? rpeRaw : null;
@@ -464,6 +468,10 @@ export async function updateWorkoutLogAction(input: {
     entries = null;
   }
   if (entries === null) return { error: await tErr("client.invalidSetValue") };
+  // Séria bez opakovaní (cvik na čas: bez sekúnd) kazí štatistiku — obrana, keby klient poslal starý formulár.
+  if (entries.some((e) => e.sets.some((x) => x.reps === null && x.durationS == null && x.distanceM == null))) {
+    return { error: await tErr("client.incompleteSet") };
+  }
 
   const rpeRaw = Number(input.rpe);
   const rpe = input.rpe && Number.isInteger(rpeRaw) && rpeRaw >= 1 && rpeRaw <= 10 ? rpeRaw : null;

@@ -15,6 +15,7 @@ import {
   WEIGHT_MAX_KG,
   type SetDraftRow,
 } from "@/lib/workouts/setInput";
+import { setGap } from "@/lib/workouts/incompleteSets";
 import { TrainerTip } from "./TrainerTip";
 import { timedSeconds } from "@/lib/workouts/timedReps";
 import { isNewPersonalRecord, progressionHint, type ExerciseHistory } from "@/lib/gamification/progression";
@@ -161,7 +162,7 @@ const CloseIcon = () => (
 
 /** Váha z plánu ako placeholder ("60" / "62,5") — klient vidí, čo má dvíhať. */
 function weightPlaceholder(kg: number | null, locale: Locale): string {
-  return kg != null ? kg.toLocaleString(intlLocale(locale), { maximumFractionDigits: 2 }) : "kg";
+  return kg != null ? kg.toLocaleString(intlLocale(locale), { maximumFractionDigits: 2 }) : "–"; // jednotka „kg“ je už vedľa poľa
 }
 
 const numToField = (n: number | null | undefined) =>
@@ -306,6 +307,8 @@ export function WorkoutSetsFields({
   showInvalid,
   checkable = false,
   hints,
+  requireComplete = false,
+  ignoreEmptyFor,
 }: {
   exercises: PortalExercise[];
   values: WorkoutFormValues;
@@ -315,6 +318,10 @@ export function WorkoutSetsFields({
   checkable?: boolean;
   /** história cvikov dňa (gamifikácia v2): nápoveda „Minule … skús …“ a okamžitá kontrola rekordu pri odškrtnutej sérii */
   hints?: Record<string, ExerciseHistory>;
+  /** neúplné série (bez opakovaní/sekúnd, pri cviku s váhou bez váhy) sa označia „doplň“ (lib/workouts/incompleteSets.ts) */
+  requireComplete?: boolean;
+  /** cviky, ktorých úplne prázdne riadky sa nepovažujú za neúplné (Upraviť hodnoty: cvik bez pôvodného zápisu) */
+  ignoreEmptyFor?: ReadonlySet<number>;
 }) {
   const t = useTranslations("workout");
   const th = useTranslations("gamification.hints");
@@ -598,8 +605,14 @@ export function WorkoutSetsFields({
                 const repsErr = parseReps(row.reps).error;
                 const weightErr = parseWeight(row.weight).error;
                 const rowErr = showInvalid ? (repsErr ?? weightErr) : null;
+                const gap = setGap(row, ex.weighted === true);
+                const skipGap = gap.empty && ignoreEmptyFor?.has(exIdx) === true;
+                const needReps = requireComplete && gap.missingReps && !skipGap;
+                const needWeight = requireComplete && gap.missingWeight && !skipGap;
+                const needCls = (need: boolean, err: unknown) =>
+                  err ? (showInvalid ? styles.setFieldInvalid : "") : need ? (showInvalid ? styles.setFieldInvalid : styles.setFieldNeeds) : "";
                 return (
-                  <div key={rowIdx}>
+                  <div key={rowIdx} data-incomplete={needReps || needWeight ? "" : undefined}>
                     <div className={styles.setRow}>
                       {checkable ? (
                         // číslo série = odškrtnutie (odcvičená séria → krúžok na karte Dnes)
@@ -616,27 +629,29 @@ export function WorkoutSetsFields({
                       ) : (
                         <span className={styles.setNum}>{rowIdx + 1}</span>
                       )}
-                      <label className={`${styles.setField} ${showInvalid && repsErr ? styles.setFieldInvalid : ""}`}>
+                      <label className={`${styles.setField} ${needCls(needReps, repsErr)}`}>
                         <input
                           type="text"
                           inputMode="numeric"
                           autoComplete="off"
                           placeholder={timed ? (plannedSecs != null ? String(plannedSecs) : t("secondsPlaceholder")) : (ex.plannedReps ?? t("repsPlaceholder"))}
                           aria-label={t(timed ? "secondsAria" : "repsAria", { name: ex.name, n: rowIdx + 1 })}
-                          aria-invalid={showInvalid && repsErr ? true : undefined}
+                          aria-invalid={showInvalid && (repsErr || needReps) ? true : undefined}
+                          data-missing={needReps ? "reps" : undefined}
                           value={row.reps}
                           onChange={(e) => updateRow(exIdx, rowIdx, "reps", e.target.value)}
                         />
                         <span>{timed ? "s" : "op."}</span>
                       </label>
-                      <label className={`${styles.setField} ${showInvalid && weightErr ? styles.setFieldInvalid : ""}`}>
+                      <label className={`${styles.setField} ${needCls(needWeight, weightErr)}`}>
                         <input
                           type="text"
                           inputMode="decimal"
                           autoComplete="off"
                           placeholder={weightPlaceholder(ex.loadKg, locale)}
                           aria-label={t("weightAria", { name: ex.name, n: rowIdx + 1 })}
-                          aria-invalid={showInvalid && weightErr ? true : undefined}
+                          aria-invalid={showInvalid && (weightErr || needWeight) ? true : undefined}
+                          data-missing={needWeight ? "weight" : undefined}
                           value={row.weight}
                           onChange={(e) => updateRow(exIdx, rowIdx, "weight", e.target.value)}
                         />

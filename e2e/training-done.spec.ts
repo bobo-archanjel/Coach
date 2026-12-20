@@ -293,6 +293,10 @@ test.describe("portál — formulár pri ukončení (?preview=ok)", () => {
       await reps(page, "Drep s veľkou činkou", set).fill("");
       await kg(page, "Drep s veľkou činkou", set).fill("");
     }
+    // prázdne série blokujú ukončenie (feature/trening-presne-hodnoty) — hromadne sa odstránia
+    await finish(page);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await page.getByTestId("incomplete-remove-empty").click();
     await finish(page);
     await expect(page.getByRole("alertdialog")).toContainText("Bez zápisu: Drep s veľkou činkou");
   });
@@ -353,11 +357,16 @@ test.describe("portál — formulár pri ukončení (?preview=ok)", () => {
     await page.getByRole("button", { name: "Pridať cvik na koniec tréningu" }).click();
     await page.getByLabel("Názov pridaného cviku").fill("Kliky");
     await page.getByRole("button", { name: "Pridať", exact: true }).click();
+    // prázdne série (Kliky aj zvyšok Tlakov) blokujú ukončenie — odstránia sa hromadne
+    await finish(page);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await page.getByTestId("incomplete-remove-empty").click();
     await finish(page);
     await expect(page.getByRole("alertdialog")).toContainText("Bez zápisu: Kliky");
     await page.getByRole("button", { name: "Pokračovať v tréningu" }).click();
 
-    // odobratie prvého pridaného: Kliky sa posunú a ostanú prázdne, Tlaky zmiznú aj zo zápisu
+    // odobratie prvého pridaného: Kliky dostanú novú sériu, Tlaky zmiznú aj zo zápisu
+    await page.locator("[data-added]").filter({ hasText: "Kliky" }).getByRole("button", { name: "Pridať sériu" }).click();
     await reps(page, "Kliky", 1).fill("15");
     await page.getByRole("button", { name: `Odobrať cvik ${added}` }).click();
     await expect(reps(page, added, 1)).toHaveCount(0);

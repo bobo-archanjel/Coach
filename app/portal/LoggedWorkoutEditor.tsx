@@ -1,11 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { LoggedExercise, PortalExercise } from "@/lib/portal/types";
 import { formatEditDeadline } from "@/lib/workouts/completed";
 import { updateWorkoutLogAction } from "./actions";
-import { WorkoutSetsFields, buildEntriesPayload, formValuesFromLog, type WorkoutFormValues } from "./WorkoutSetsFields";
+import { WorkoutSetsFields, buildEntriesPayload, formExercises, formValuesFromLog, type WorkoutFormValues } from "./WorkoutSetsFields";
+import { findIncompleteSets, removeEmptyIncomplete } from "@/lib/workouts/incompleteSets";
+import { IncompleteNotice, focusFirstIncomplete } from "./IncompleteNotice";
 import styles from "./portal.module.css";
 
 /**
@@ -35,14 +37,26 @@ export function LoggedWorkoutEditor({
   const locale = useLocale();
   const [values, setValues] = useState<WorkoutFormValues>(() => formValuesFromLog(exercises, logged, rpe, note));
   const [showInvalid, setShowInvalid] = useState(false);
+  const [attemptTick, setAttemptTick] = useState(0);
+  useEffect(() => {
+    if (attemptTick > 0) focusFirstIncomplete();
+  }, [attemptTick]);
+  // cvik bez pôvodného zápisu má len prázdne riadky podľa plánu — tie sa za neúplné nepočítajú
+  const [untouched] = useState<ReadonlySet<number>>(
+    () => new Set(Object.entries(values.rows).filter(([, list]) => list.every((r) => !r.reps.trim() && !r.weight.trim())).map(([k]) => Number(k))),
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const { summary, entries } = buildEntriesPayload(exercises, values);
 
+  const allExercises = formExercises(exercises, values);
+  const incomplete = findIncompleteSets(allExercises, values.rows, { ignoreEmptyFor: untouched });
+
   const save = () => {
-    if (summary.invalidCount > 0) {
+    if (summary.invalidCount > 0 || incomplete.length > 0) {
       setShowInvalid(true);
+      if (incomplete.length > 0) setAttemptTick((n) => n + 1);
       return;
     }
     setError(null);
@@ -67,7 +81,14 @@ export function LoggedWorkoutEditor({
     <div className={styles.logForm}>
       <p className={styles.editDeadline}>{t("editDeadline", { deadline: formatEditDeadline(editableUntil, undefined, locale) })}</p>
 
-      <WorkoutSetsFields exercises={exercises} values={values} onChange={setValues} showInvalid={showInvalid} />
+      <IncompleteNotice
+        count={incomplete.length}
+        attempted={showInvalid}
+        emptyCount={incomplete.filter((s) => s.empty).length}
+        mode="save"
+        onRemoveEmpty={() => setValues((v) => ({ ...v, rows: removeEmptyIncomplete(v.rows, findIncompleteSets(formExercises(exercises, v), v.rows, { ignoreEmptyFor: untouched })) }))}
+      />
+      <WorkoutSetsFields exercises={exercises} values={values} onChange={setValues} showInvalid={showInvalid} requireComplete ignoreEmptyFor={untouched} />
 
       <div className={styles.editActions}>
         <button type="button" className={styles.swBtnGhost} onClick={onClose} disabled={pending}>
