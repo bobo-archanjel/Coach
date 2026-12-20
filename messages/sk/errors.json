@@ -151,6 +151,7 @@
     "recordNotFound": "Záznam sa nenašiel.",
     "gramsRange": "Zadaj gramáž (1–5000 g).",
     "invalidSetValue": "Niektorá zapísaná hodnota nie je platná — skontroluj série a skús to znova.",
+    "incompleteSet": "Niektorá séria nemá zapísané opakovania (alebo sekundy) — doplň ich alebo sériu odstráň a skús to znova.",
     "missingRecordId": "Chýba identifikátor záznamu.",
     "planNameRequired": "Zadaj názov tréningového plánu.",
     "foodNameRequired": "Zadaj názov potraviny (max 120 znakov).",

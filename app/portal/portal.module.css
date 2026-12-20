@@ -1455,6 +1455,44 @@
   border-color: var(--error);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 18%, transparent);
 }
+.setFieldNeeds input {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-solid));
+}
+.incompleteBox {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-solid));
+  color: var(--paper);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.incompleteBoxStrong {
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 8%, var(--surface-solid));
+}
+.incompleteBox p {
+  margin: 0;
+}
+.incompleteBox p + p {
+  margin-top: 6px;
+  color: var(--paper-faint);
+}
+.incompleteRemove {
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-solid);
+  color: var(--paper);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
 .setError {
   margin: 4px 0 0 30px;
   font-size: 12px;

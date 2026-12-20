@@ -82,5 +82,10 @@
   "statVolume": "objem",
   "statRpe": "náročnosť",
   "showExercises": "Zobraziť cviky",
-  "hideExercises": "Skryť cviky"
+  "hideExercises": "Skryť cviky",
+  "incompleteNotice": "Pri {count, plural, one {# sérii} other {# sériách}} chýbajú presné opakovania alebo váha. Zapíš, koľko si naozaj spravil — inak tréning neukončíš.",
+  "incompleteBlock": "Doplň opakovania alebo váhu pri {count, plural, one {# sérii} other {# sériách}}, alebo ich odstráň.",
+  "incompletePartial": "Čiastočne vyplnené série doplň, alebo ich odstráň krížikom.",
+  "incompleteRemove": "Odstrániť nevyplnené série",
+  "incompleteSave": "Doplň opakovania alebo váhu pri {count, plural, one {# sérii} other {# sériách}}, alebo ich odstráň, a potom ulož."
 }
