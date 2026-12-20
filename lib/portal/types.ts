@@ -93,6 +93,9 @@ export interface PortalExercise {
   restSeconds: number | null;
   /** cvik na čas bez plánovaného času — klient si ho pridal počas tréningu s voľbou „Čas“ */
   timed?: boolean;
+  /** cvik z knižnice s vybavením, pri ktorom sa očakáva váha (lib/workouts/incompleteSets.ts) —
+   *  chýbajúca váha je pri ukončení tréningu „neúplná séria“; chýba = váha nepovinná */
+  weighted?: boolean;
   /** superséria — id skupiny (lib/workouts/superset.ts); null = samostatný cvik */
   superset?: string | null;
 }

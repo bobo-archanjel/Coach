@@ -1,3 +1,4 @@
+import { isWeightedEquipment } from "@/lib/workouts/incompleteSets";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { getUserLocale } from "@/lib/i18n/server";
@@ -210,6 +211,22 @@ function toPortalExercise(entry: ExerciseEntry, position: number, L: PortalLabel
     restSeconds: entry.rest_seconds ?? null,
     superset: cleanSupersetId(entry.superset),
   };
+}
+
+/**
+ * Doplní `weighted` (cvik z knižnice s vybavením, pri ktorom sa očakáva váha) jedným dopytom
+ * na `exercises` podľa exerciseId. Pri chybe dopytu ostáva `weighted` nenastavené (váha nepovinná).
+ */
+async function markWeightedExercises(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  lists: PortalExercise[][],
+): Promise<void> {
+  const ids = Array.from(new Set(lists.flat().map((e) => e.exerciseId).filter((id): id is string => !!id)));
+  if (ids.length === 0) return;
+  const { data, error } = await supabase.from("exercises").select("id, equipment").in("id", ids);
+  if (error || !data) return;
+  const weighted = new Set(data.filter((r) => isWeightedEquipment(r.equipment as string | null)).map((r) => r.id as string));
+  for (const e of lists.flat()) if (e.exerciseId && weighted.has(e.exerciseId)) e.weighted = true;
 }
 
 function parseEntries(raw: unknown): ExerciseEntry[] {
@@ -685,6 +702,13 @@ export async function getPortalData(): Promise<PortalResult> {
         text: note.body,
       };
     }
+
+    // cviky „s váhou“ (exercises.equipment) pre pravidlo neúplnej série — jeden dopyt na všetky cviky karty Dnes
+    await markWeightedExercises(supabase, [
+      session?.exercises ?? [],
+      ...(session?.otherToday ?? []).map((w) => w.exercises),
+      ...todayWorkouts.map((w) => w.exercises),
+    ]);
 
     const data: PortalData = {
       clientFirstName: firstName ?? "",

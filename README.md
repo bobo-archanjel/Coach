@@ -75,6 +75,12 @@ Neplatná hodnota pre danú stránku sa ticho ignoruje (padá sa na reálne dát
 
 _Najnovšie hore. Formát: `YYYY-MM-DD — čo sa zmenilo`._
 
+- **2026-12-20** — **Tréning klienta: presné opakovania a váha sú povinné** (`feature/trening-presne-hodnoty`, bez migrácie).
+  - Séria je neúplná, keď chýbajú opakovania (pri cviku na čas sekundy) alebo váha pri cviku s váhou (knižnica `equipment`: barbell, dumbbell, kettlebells, e-z curl bar, machine, cable, medicine ball; vlastná váha, guma a vlastné cviky váhu nevyžadujú; 0 je platná). Pravidlo: `lib/workouts/incompleteSets.ts`, príznak `PortalExercise.weighted` z `lib/portal/data.ts` (jeden dopyt).
+  - Po „Začať“ oznam s počtom neúplných sérií a označené polia; „Ukončiť tréning“ sa zablokuje, posunie na prvú neúplnú sériu a ponúkne „Odstrániť nevyplnené série“. Rovnako „Upraviť hodnoty“. Server odmietne sériu bez opakovaní aj sekúnd.
+  - Série s presnými hodnotami od trénera sa pri ukončení bez odškrtnutia ďalej ukladajú podľa plánu (zámer). Prázdne pole váhy bez plánu ukazuje „–“ namiesto „kg“.
+  - Test `trening-presne-hodnoty`; `training-done` (K17, pridanie cviku) najprv odstráni prázdne série.
+
 - **2026-12-19** — **Záujemcovia → klienti: osobná pozvánka, stav Klient, vlastná stránka záujemcov** (`feature/zaujemcovia-konverzia`, **migrácia `0104_leads_konverzia.sql`**).
   - Pozvánka záujemcovi má osobný odkaz `/pozvanka/z/<token>` pre všetky tarify (30 dní, v DB len sha256 hash): po registrácii sa pripojí jedným klikom, bez kódu FP-…. Business so značkou, inak neutrálny vzhľad. RPC `claim_lead_invite` (pravidlá ako `claim_invite`); middleware si odkaz pamätá (cookie `fp_lead_invite`) a portál po prihlásení ponúkne návrat.
   - Nový stav záujemcu **Klient** (len spárovaním): `client_id`, `converted_at`, v detaile „Otvoriť klienta“, filter a odznak v zozname.
